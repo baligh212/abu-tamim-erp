@@ -1,0 +1,22 @@
+{
+  "background_color": "#040B1C",
+  "description": "مبيعات وتقسيط ومرتجعات بإشعارات دائن وماسح باركود/IMEI ومخزون وصيانة وعقود شركات ومحاسبة بعملات منفصلة — بداية فارغة وبياناتك تُدخلها أنت.",
+  "dir": "rtl",
+  "display": "standalone",
+  "icons": [
+    {
+      "purpose": "any",
+      "sizes": "any",
+      "src": "assets/icon.svg",
+      "type": "image/svg+xml"
+    }
+  ],
+  "id": "./index.html",
+  "lang": "ar",
+  "name": "منصة إدارة متاجر وصيانة هواتف ERP",
+  "orientation": "any",
+  "scope": "./",
+  "short_name": "ERP الهواتف",
+  "start_url": "./index.html",
+  "theme_color": "#0052FF"
+}
