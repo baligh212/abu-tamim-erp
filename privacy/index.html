@@ -21,7 +21,7 @@
   <section id="ar" lang="ar" dir="rtl">
 <h2>سياسة الخصوصية — تطبيق ابوتميم ERP</h2>
 <p><strong>تاريخ السريان:</strong> 2026-12-15</p>
-<p><strong>التطبيق:</strong> ابوتميم ERP (<code dir="ltr">net.abutamim.erp</code>) الإصدار 12.0.0 — إدارة محلات الهواتف والصيانة والمحاسبة</p>
+<p><strong>التطبيق:</strong> ابوتميم ERP (<code dir="ltr">net.abutamim.erp</code>) الإصدار 13.0.0 — إدارة محلات الهواتف والصيانة والمحاسبة</p>
 <p><strong>وسيلة التواصل:</strong> واتساب ابوتميم للهواتف الذكية: <span dir="ltr">+967770937093</span> (<a href="https://wa.me/967770937093" dir="ltr">https://wa.me/967770937093</a>)</p>
 <p><strong>رابط هذه السياسة:</strong> <a href="https://baligh212.github.io/abu-tamim-erp/privacy/" dir="ltr">https://baligh212.github.io/abu-tamim-erp/privacy/</a></p>
 <p>هذه السياسة منشورة على الرابط العام <a href="https://baligh212.github.io/abu-tamim-erp/privacy/" dir="ltr">https://baligh212.github.io/abu-tamim-erp/privacy/</a> وهو الرابط المستخدم في بيانات المتاجر.</p>
@@ -64,6 +64,8 @@
 <p>تستطيع إنشاء رابط بوابة لعميلك لمتابعة صيانته وأقساطه ونقاطه وفواتيره. الرابط يحمل لقطة بيانات ذلك العميل فقط، فمن يملك الرابط يستطيع رؤية اللقطة — شاركه مع العميل نفسه فقط ولا تنشره. التحديث الحي للقطة لا يحدث إلا إن فعّلت مزامنة خادمك بنفسك؛ دون ذلك تبقى اللقطة كما كانت وقت إنشاء الرابط.</p>
 <h2>المتجر الإلكتروني وروابط السداد والنسخ المشفر (v12)</h2>
 <p>رابط المتجر ورابط السداد لقطتان يولّدهما المحل ويشاركهما مع عملائه: يعرضان الأصناف بأسعار المفرد وبيانات محافظ يدخلها المحل، ولا يجمعان بيانات دفع ولا يعالجان أي دفع داخل التطبيق. طلبات المتجر تُحفظ على خادم المحل الخاص فقط إن فعّله. النسخ المشفر AES-256-GCM ملف بيد المستخدم وكلمة سره لا تغادر جهازه ولا يمكن استردادها.</p>
+<h2>دفع التاجر وتشخيص الأعطال والتقييم والأرشيف (v13)</h2>
+<p>دفع المحافظ المحلية لا يعمل إلا بحساب تاجر وبوابة يضبطها المحل بنفسه: يتحقق خادم المحل من توقيع HMAC-SHA256 لإشعار البوابة قبل الاعتماد، ودون حساب تاجر يبقى التحويل يدوياً بمرجع يرسله العميل «بانتظار مطابقة التاجر» — التطبيق نفسه لا يعالج دفعاً ولا يحتفظ ببيانات بطاقات، ومفاتيح البوابة تبقى على جهاز المحل أو خادمه ولا تدخل النسخ الاحتياطية. تشخيص الأعطال محلي من بيانات مخزونك؛ تحليل صورة الجهاز اختياري عبر Gemini بمفتاحك الشخصي فقط، وعندها تُرسل الصورة المضغوطة والأعراض إلى Google. تقييم رضا العميل وأرشيف المستندات والتراخيص وأهداف الفريق بيانات يدخلها المحل أو عميله عبر رابط يشاركه المحل، وتُحفظ محلياً أو على خادم المحل إن فعّله. طلبات المتجر الأوفلاين تُحفظ في صندوق صادر على جهاز العميل وتُرفع لخادم المحل عند عودة الإنترنت بمعرّف فريد يمنع التكرار.</p>
 <h2>النسخ الاحتياطي بيدك</h2>
 <p>النسخ الاحتياطي والاستيراد والتصدير من داخل التطبيق مسؤوليتك أنت: الملفات التي تصدّرها تحفظها حيث تختار، وحمايتها عليك — وقد تحوي صوراً وتوقيعات وبيانات هوية بائعين إن سجلتها. ننصح بتصدير نسخة احتياطية دورياً وحفظها في مكان آمن، لأن حذف التطبيق أو فقدان الجهاز دون نسخة احتياطية يعني فقدان البيانات.</p>
 <h2>حذف البيانات</h2>
@@ -83,7 +85,7 @@
 <section id="en" lang="en" dir="ltr">
 <h2>Privacy Policy — AbuTamim ERP</h2>
 <p><strong>Effective date:</strong> 2026-12-15</p>
-<p><strong>App:</strong> AbuTamim ERP (<code dir="ltr">net.abutamim.erp</code>) version 12.0.0 — phone shop, repair, and accounting management</p>
+<p><strong>App:</strong> AbuTamim ERP (<code dir="ltr">net.abutamim.erp</code>) version 13.0.0 — phone shop, repair, and accounting management</p>
 <p><strong>Contact:</strong> WhatsApp (AbuTamim Smartphones): <span dir="ltr">+967770937093</span> (<a href="https://wa.me/967770937093" dir="ltr">https://wa.me/967770937093</a>)</p>
 <p><strong>Policy URL:</strong> <a href="https://baligh212.github.io/abu-tamim-erp/privacy/" dir="ltr">https://baligh212.github.io/abu-tamim-erp/privacy/</a></p>
 <p>This policy is published at <a href="https://baligh212.github.io/abu-tamim-erp/privacy/" dir="ltr">https://baligh212.github.io/abu-tamim-erp/privacy/</a> — the URL used in store listings.</p>
@@ -124,6 +126,8 @@
 <p>Manual repair-tracking links and WhatsApp reminders are started by you from your account and are subject to WhatsApp&#x27;s privacy policy. Optional official WhatsApp notifications work only if you enable them yourself with your own keys (your Meta WhatsApp Cloud API account with your number and token, or your own server/webhook): then the invoice, repair, and delivery messages you configured are sent from your device or server to your customer via Meta, subject to Meta/WhatsApp policies, and your token stays on your device or in your server environment only, never reaches the developer, and is not included in backups. Without your keys the app sends no automatic WhatsApp message.</p>
 <h2>Lightweight customer portal link</h2>
 <p>You can create a portal link for your customer to follow their repairs, installments, points, and invoices. The link carries a snapshot of that customer&#x27;s data only, so anyone holding the link can view the snapshot — share it only with that customer and do not publish it. Live snapshot updates happen only if you enable sync to your own server; otherwise the snapshot stays as it was when the link was created.</p>
+<h2>Merchant payment, fault diagnosis, ratings and archive (v13)</h2>
+<p>Local-wallet payment works only with a merchant account and gateway the shop configures itself: the shop server verifies the gateway webhook HMAC-SHA256 signature before approval, and without a merchant account transfers stay manual with a customer-sent reference "awaiting merchant matching" — the app itself processes no payment and holds no card data, and gateway keys stay on the shop device or server and never enter backups. Fault diagnosis is local from your stock data; device-image analysis is optional via Gemini with your own key only, in which case the compressed image and symptoms go to Google. Customer ratings, the document/license archive and team goals are data entered by the shop or its customer via a link the shop shares, stored locally or on the shop server if enabled. Offline store orders are kept in an outbox on the customer device and uploaded to the shop server when connectivity returns, with a unique id preventing duplicates.</p>
 <h2>Backups are in your hands</h2>
 <p>Backup, import, and export from inside the app are your responsibility: exported files are stored wherever you choose, and protecting them is up to you — they may contain photos, signatures, and seller identity details if you recorded them. We recommend exporting a backup regularly and keeping it somewhere safe, because deleting the app or losing the device without a backup means losing the data.</p>
 <h2>Deleting your data</h2>
