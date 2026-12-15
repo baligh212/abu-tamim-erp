@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>منصة ERP وإدارة المتجر v7.0.0</title>
+<title>منصة ERP وإدارة المتجر v8.0.0</title>
 <meta name="theme-color" content="#0a1f44">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
@@ -108,7 +108,7 @@ html.dark h2,html.dark h3{color:var(--navy)}
 <button class="hdrIcon" id="hdrAlerts" onclick="go('alerts')" aria-label="التنبيهات">🔔</button>
 <button class="hdrIcon" onclick="go('search')" aria-label="بحث شامل">🔍</button>
 <button class="hdrIcon" onclick="toggleDark()" aria-label="الوضع الليلي">🌙</button>
-<span class="ver">v7.0.0</span>
+<span class="ver">v8.0.0</span>
 </header>
 <main id="view"></main>
 <nav class="bottom" id="bottomNav"></nav>
@@ -118,7 +118,7 @@ html.dark h2,html.dark h3{color:var(--navy)}
 <input type="file" id="importFile" accept=".json,application/json" style="display:none">
 <script>
 "use strict";
-const APP_VERSION="7.0.0";
+const APP_VERSION="8.0.0";
 const LEGACY_KEY="ATM_ERP_V30";
 const AUTH_KEY="ATM_ERP_V40_AUTH";
 const GUEST_KEY="ATM_ERP_V40_GUEST";
@@ -1907,7 +1907,7 @@ function handleImportFile(file){
         S=normalizeState(data,currentUser?currentUser.businessName:"");
       }else{
         const inc=normalizeState(data,"");
-        ["warehouses","accounts","products","customers","suppliers","sales","purchases","tickets","transactions","debts","journal","returns","quotes","contracts","contractInvoices","installments","stockMovements","cashClosings","staff","auditLog","warrantyClaims"]
+        ["warehouses","accounts","products","customers","suppliers","sales","purchases","tickets","transactions","debts","journal","returns","quotes","contracts","contractInvoices","installments","stockMovements","cashClosings","staff","auditLog","warrantyClaims","parkedCarts"]
         .forEach(k=>{const ids=new Set(S[k].map(x=>x.id));
           inc[k].forEach(x=>{if(x&&x.id&&!ids.has(x.id))S[k].push(x)})});
         ["productCategories","incomeCategories","expenseCategories"].forEach(k=>{
@@ -2938,7 +2938,7 @@ if(document.readyState!=="loading")initApp();
     out.settings.printThermal = !!out.settings.printThermal;
     out.settings.syncUrl = out.settings.syncUrl || "";
     out.settings.syncEmail = out.settings.syncEmail || "";
-    ["installments","stockMovements","cashClosings","staff","auditLog","warrantyClaims"].forEach(k => {
+    ["installments","stockMovements","cashClosings","staff","auditLog","warrantyClaims","parkedCarts"].forEach(k => {
       if (!Array.isArray(out[k])) out[k] = [];
     });
     out.seq = Object.assign({ installment: 0, transfer: 0, closing: 0, claim: 0 }, out.seq || {});
@@ -5405,6 +5405,1076 @@ if(document.readyState!=="loading")initApp();
       manageContractFleet,
       exportJournalCsv,
       exportInstallmentsCsv
+    });
+  }
+  render();
+})();
+</script>
+<!-- ==================== ترقية المنصة إلى الإصدار v8.0.0 (الواجهة الرئيسية والمصادقة والمزايا المطورة) ==================== -->
+<style id="atm-v8-styles">
+  /* ١. تصميم شاشة التسجيل وتسجيل الدخول المحدثة (vAuth v8) */
+  .auth-shell {
+    max-width: 520px;
+    margin: 12px auto 36px;
+  }
+  .auth-hero {
+    background: linear-gradient(135deg, #071633 0%, #0f2b63 55%, #1565d8 100%);
+    color: #fff;
+    border-radius: 22px;
+    padding: 22px 18px 18px;
+    text-align: center;
+    box-shadow: 0 10px 28px rgba(10, 31, 68, .24);
+    margin-bottom: 14px;
+    position: relative;
+    overflow: hidden;
+  }
+  .auth-hero-logo {
+    width: 78px;
+    height: 78px;
+    border-radius: 50%;
+    background: #fff;
+    padding: 3px;
+    margin: 0 auto 10px;
+    box-shadow: 0 0 0 4px rgba(47, 139, 255, .35), 0 6px 18px rgba(0,0,0,.25);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .auth-hero-logo img {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+  .auth-hero h1 {
+    margin: 0 0 4px;
+    font-size: 21px;
+    font-weight: 900;
+    letter-spacing: -.2px;
+  }
+  .auth-hero p {
+    margin: 0 0 12px;
+    font-size: 13px;
+    opacity: .9;
+  }
+  .auth-trust-pills {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+  }
+  .auth-trust-pill {
+    background: rgba(255,255,255,.14);
+    border: 1px solid rgba(255,255,255,.22);
+    color: #fff;
+    border-radius: 99px;
+    padding: 4px 10px;
+    font-size: 11.5px;
+    font-weight: 700;
+  }
+  .auth-seg {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    background: var(--card);
+    border: 1.5px solid var(--line);
+    border-radius: 14px;
+    padding: 4px;
+    gap: 4px;
+    margin-bottom: 12px;
+  }
+  .auth-seg button {
+    border: 0;
+    background: transparent;
+    color: var(--mut);
+    font-family: inherit;
+    font-size: 14.5px;
+    font-weight: 800;
+    padding: 10px 8px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: .15s;
+  }
+  .auth-seg button.on {
+    background: var(--blue);
+    color: #fff;
+    box-shadow: 0 2px 8px rgba(21, 101, 216, .25);
+  }
+  .acc-picker-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+    gap: 8px;
+    margin: 6px 0 14px;
+  }
+  .acc-chip {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    background: var(--bg);
+    border: 1.5px solid var(--line);
+    border-radius: 13px;
+    padding: 9px 10px;
+    cursor: pointer;
+    text-align: right;
+    font-family: inherit;
+    color: var(--ink);
+    transition: .15s;
+  }
+  .acc-chip:hover, .acc-chip.on {
+    border-color: var(--blue);
+    background: #e9f2ff;
+  }
+  html.dark .acc-chip:hover, html.dark .acc-chip.on {
+    background: #1d3260;
+    border-color: var(--blue2);
+  }
+  .acc-avatar {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, var(--blue), var(--blue2));
+    color: #fff;
+    font-weight: 900;
+    font-size: 15px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+  }
+  .acc-meta { min-width: 0; flex: 1; }
+  .acc-meta b { display: block; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .acc-meta span { display: block; font-size: 11px; color: var(--mut); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .pw-field { position: relative; }
+  .pw-field input { padding-left: 46px; }
+  .pw-toggle {
+    position: absolute;
+    left: 6px;
+    top: 50%;
+    transform: translateY(-50%);
+    border: 0;
+    background: transparent;
+    font-size: 18px;
+    cursor: pointer;
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    color: var(--mut);
+  }
+  .pw-meter {
+    height: 6px;
+    border-radius: 99px;
+    background: var(--line);
+    overflow: hidden;
+    margin: -4px 0 8px;
+  }
+  .pw-meter-bar { height: 100%; width: 0%; transition: width .2s ease, background .2s ease; }
+
+  /* ٢. تصميم الواجهة الرئيسية التنفيذية المحدثة (vHome v8) */
+  .home-hero {
+    background: linear-gradient(135deg, #081a3a 0%, #102e63 60%, #1565d8 100%);
+    color: #fff;
+    border-radius: 20px;
+    padding: 18px 16px;
+    margin-bottom: 14px;
+    box-shadow: 0 8px 24px rgba(10, 31, 68, .18);
+  }
+  .home-hero-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .home-hero-id {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+  }
+  .home-hero-id img, .home-hero-id .hero-ic {
+    width: 54px;
+    height: 54px;
+    border-radius: 50%;
+    background: #fff;
+    color: #0a1f44;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 26px;
+    object-fit: cover;
+    border: 2px solid #60a5fa;
+    flex: 0 0 auto;
+  }
+  .home-hero-greeting b { font-size: 18px; display: block; }
+  .home-hero-greeting span { font-size: 12.5px; opacity: .88; }
+  .hero-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+  .hero-pill {
+    background: rgba(255,255,255,.14);
+    border: 1px solid rgba(255,255,255,.22);
+    color: #fff;
+    padding: 5px 11px;
+    border-radius: 99px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .hero-pill.warn { background: rgba(232, 161, 58, .28); border-color: #fbbf24; color: #fef3c7; }
+  .hero-pill.ok   { background: rgba(14, 159, 110, .28); border-color: #34d399; color: #d1fae5; }
+  .hero-quick-actions {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+    gap: 8px;
+  }
+  .hero-act-btn {
+    background: rgba(255,255,255,.13);
+    border: 1px solid rgba(255,255,255,.22);
+    color: #fff;
+    border-radius: 12px;
+    padding: 10px 10px;
+    font-family: inherit;
+    font-size: 13.5px;
+    font-weight: 800;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: .15s;
+  }
+  .hero-act-btn:hover { background: rgba(255,255,255,.23); }
+  .hero-act-btn.primary { background: #fff; color: #0a1f44; border-color: #fff; }
+
+  .kpi-grid-v8 {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .kpi-box-v8 {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 13px;
+    display: flex;
+    align-items: flex-start;
+    gap: 11px;
+    box-shadow: 0 2px 6px rgba(16, 46, 99, .04);
+  }
+  .kpi-ic-v8 {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    flex: 0 0 auto;
+    background: #e8f1ff;
+    color: #0f4fa8;
+  }
+  html.dark .kpi-ic-v8 { background: #1b3464; color: #9ec5ff; }
+  .kpi-body-v8 { min-width: 0; flex: 1; }
+  .kpi-body-v8 .kl { font-size: 12.5px; color: var(--mut); font-weight: 700; }
+  .kpi-body-v8 .kv { font-size: 18px; font-weight: 900; color: var(--navy); margin-top: 2px; word-break: break-word; }
+  .kpi-body-v8 .kc { font-size: 11.5px; color: var(--blue); font-weight: 700; }
+
+  .trend-card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 14px;
+    margin-bottom: 14px;
+  }
+  .cmd-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 11px 10px;
+    border-bottom: 1px solid var(--line);
+    cursor: pointer;
+    border-radius: 10px;
+  }
+  .cmd-item:hover { background: rgba(21, 101, 216, .08); }
+  .parked-banner {
+    background: #fffbeb;
+    border: 1.5px solid #f59e0b;
+    color: #92400e;
+    border-radius: 14px;
+    padding: 10px 12px;
+    margin-bottom: 10px;
+  }
+  html.dark .parked-banner { background: #3b2a0e; border-color: #d97706; color: #fde68a; }
+</style>
+
+<script id="atm-v8-upgrade">
+"use strict";
+(function(){
+  const V8_VERSION = "8.0.0";
+  const DEVICE_DARK_KEY = "ATM_ERP_DEVICE_DARK";
+  const V8_LOGO_URI = "data:image/webp;base64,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";
+
+  document.title = "منصة ERP وإدارة المتجر v" + V8_VERSION;
+  const verBadge = document.querySelector("header .ver");
+  if (verBadge) verBadge.textContent = "v" + V8_VERSION;
+
+  /* إضافة زر لوحة الأوامر السريعة (⚡) في الترويسة */
+  const searchHdrBtn = document.querySelector("header button[onclick=\"go('search')\"]");
+  if (searchHdrBtn && !$("hdrCmdBtn")) {
+    const cb = document.createElement("button");
+    cb.id = "hdrCmdBtn";
+    cb.className = "hdrIcon";
+    cb.setAttribute("aria-label", "لوحة الأوامر السريعة Ctrl+K");
+    cb.title = "لوحة الأوامر السريعة (Ctrl+K)";
+    cb.textContent = "⚡";
+    cb.onclick = () => openCommandPalette();
+    searchHdrBtn.parentNode.insertBefore(cb, searchHdrBtn);
+  }
+
+  Object.assign(F, {
+    homePeriod: "today",
+    homeHubTab: "ready",
+    authSelectedUser: "",
+    regCur: "YER",
+    regUseAtmLogo: false
+  });
+
+  /* ١. توسيع الحالة الافتراضية وتطبيعها للإصدار v8.0.0 */
+  const _v7DefaultState = defaultState;
+  defaultState = function(businessName){
+    const st = _v7DefaultState(businessName);
+    st.settings.lastBackupAt = "";
+    st.settings.autoLockMinutes = 0;
+    st.parkedCarts = [];
+    return st;
+  };
+
+  const _v7NormalizeState = normalizeState;
+  normalizeState = function(data, businessName){
+    const out = _v7NormalizeState(data, businessName);
+    out.settings.lastBackupAt = out.settings.lastBackupAt || "";
+    out.settings.autoLockMinutes = Math.max(0, Math.floor(parseNum(out.settings.autoLockMinutes)));
+    if (!Array.isArray(out.parkedCarts)) out.parkedCarts = [];
+    return out;
+  };
+  S = normalizeState(S);
+
+  /* حفظ المظهر الليلي على مستوى الجهاز حتى يعمل في شاشة الدخول أيضاً */
+  try {
+    const devDark = localStorage.getItem(DEVICE_DARK_KEY);
+    if (devDark === "1" && view === "auth") S.settings.dark = true;
+  } catch (e) {}
+
+  const _v7ToggleDark = toggleDark;
+  toggleDark = function(){
+    _v7ToggleDark();
+    try { localStorage.setItem(DEVICE_DARK_KEY, S.settings.dark ? "1" : "0"); } catch (e) {}
+  };
+
+  /* فحص صلاحيات المناوبة الموحد في v8 */
+  function activeShift(){
+    return window.__atmActiveStaff || null;
+  }
+  function canSeeFinanceV8(){
+    const st = activeShift();
+    return !st || st.role === "مدير" || st.role === "محاسب";
+  }
+  function canManageAdminV8(){
+    const st = activeShift();
+    return !st || st.role === "مدير";
+  }
+
+  /* ٢. حماية محاولات الدخول الخاطئة المتكررة (Local Rate-Limit Cooldown) */
+  let failedLoginCount = 0, loginCooldownUntil = 0;
+
+  /* ٣. تصميم واجهة التسجيل وتسجيل الدخول المحدثة بالكامل (vAuth v8.0.0) */
+  window.togglePwVis = function(inputId, btn){
+    const el = $(inputId); if (!el) return;
+    const show = el.type === "password";
+    el.type = show ? "text" : "password";
+    if (btn) btn.textContent = show ? "🙈" : "👁️";
+  };
+
+  window.updatePwStrength = function(){
+    const p1 = $("au_pass") ? $("au_pass").value : "";
+    const p2 = $("au_pass2") ? $("au_pass2").value : "";
+    const bar = $("au_pw_bar"), txt = $("au_pw_hint");
+    if (!bar || !txt) return;
+    let score = 0;
+    if (p1.length >= 4) score += 25;
+    if (p1.length >= 8) score += 30;
+    if (/[A-Za-z\u0600-\u06FF]/.test(p1) && /[0-9]/.test(p1)) score += 25;
+    if (/[^A-Za-z0-9\u0600-\u06FF]/.test(p1)) score += 20;
+    const col = score < 35 ? "#e0483e" : (score < 75 ? "#e8a13a" : "#0e9f6e");
+    bar.style.width = Math.min(100, score) + "%";
+    bar.style.background = col;
+    const matchMsg = p2 ? (p1 === p2 ? " • ✅ متطابقتان" : " • ⚠️ غير متطابقتين") : "";
+    txt.textContent = (!p1 ? "أدخل 4 أحرف على الأقل (يفضل 8 أحرف وأرقام)" :
+      (score < 35 ? "ضعيفة — أضف أحرفاً أو أرقاماً" : (score < 75 ? "متوسطة القوة" : "قوية وممتازة"))) + matchMsg;
+  };
+
+  window.pickAuthAccount = function(username){
+    F.authSelectedUser = username;
+    authTab = "login";
+    render();
+    setTimeout(() => { if ($("au_pass")) $("au_pass").focus(); }, 40);
+  };
+
+  vAuth = function(){
+    const users = loadAuth().users;
+    if (!users.length && authTab === "login" && !lockedUsername) authTab = "register";
+    const preUser = lockedUsername || F.authSelectedUser || (users.length === 1 ? users[0].username : "");
+
+    let h = "<div class='auth-shell'>" +
+      "<div class='auth-hero'>" +
+      "<div class='auth-hero-logo'><img src='" + V8_LOGO_URI + "' alt='شعار المنصة'></div>" +
+      "<h1>منصة ERP لإدارة متاجر وصيانة الهواتف</h1>" +
+      "<p>مبيعات POS • تقسيط • مخزون IMEI • ورشة صيانة • محاسبة متوازنة — v" + V8_VERSION + "</p>" +
+      "<div class='auth-trust-pills'>" +
+      "<span class='auth-trust-pill'>🔒 عزل كامل للحسابات</span>" +
+      "<span class='auth-trust-pill'>💱 عملات منفصلة YER/SAR/USD</span>" +
+      "<span class='auth-trust-pill'>⚡ يعمل ١٠٠٪ دون إنترنت</span></div></div>";
+
+    h += "<div class='auth-seg' role='tablist'>" +
+      "<button class='" + (authTab === "login" ? "on" : "") + "' onclick=\"authTab='login';render()\">🔓 تسجيل الدخول" + (users.length ? " (" + users.length + ")" : "") + "</button>" +
+      "<button class='" + (authTab === "register" ? "on" : "") + "' onclick=\"authTab='register';render()\">✨ إنشاء حساب نشاط</button></div>";
+
+    h += "<div class='card' style='padding:18px 16px'>";
+    if (authTab === "login") {
+      if (lockedUsername) {
+        h += "<div class='parked-banner' style='margin-bottom:12px'>🔒 <b>الجلسة مقفلة لحماية البيانات</b> — أدخل كلمة سر الحساب <b>" + esc(lockedUsername) + "</b> للمتابعة، أو بدّل الحساب أدناه.</div>";
+      }
+      if (users.length) {
+        h += "<label>اختر الحساب المحفوظ على هذا الجهاز</label><div class='acc-picker-grid'>" +
+          users.map(u => {
+            const isSel = preUser && preUser.toLowerCase() === u.username.toLowerCase();
+            const initial = String(u.businessName || u.username || "أ").trim().slice(0, 1).toUpperCase();
+            return "<button type='button' class='acc-chip " + (isSel ? "on" : "") + "' onclick=\"pickAuthAccount(decodeURIComponent('" + encodeURIComponent(u.username).replace(/'/g, "%27") + "'))\">" +
+              "<span class='acc-avatar'>" + esc(initial) + "</span>" +
+              "<span class='acc-meta'><b>" + esc(u.businessName || u.username) + "</b><span>@" + esc(u.username) + "</span></span></button>";
+          }).join("") + "</div>";
+      } else {
+        h += emptyBox("🏪", "لا توجد حسابات محلية بعد على هذا الجهاز — انتقل لتبويب «إنشاء حساب نشاط» للبدء.");
+      }
+
+      h += "<label>اسم المستخدم</label>" +
+        "<input id='au_user' autocomplete='username' placeholder='اسم المستخدم' value='" + esc(preUser) + "' onkeydown=\"if(event.key==='Enter'){if($('au_pass'))$('au_pass').focus()}\">" +
+        "<label>كلمة السر</label>" +
+        "<div class='pw-field'><input id='au_pass' type='password' autocomplete='current-password' placeholder='أدخل كلمة السر' onkeydown=\"if(event.key==='Enter')loginUser()\">" +
+        "<button type='button' class='pw-toggle' onclick=\"togglePwVis('au_pass',this)\" aria-label='إظهار كلمة السر'>👁️</button></div>" +
+        "<button class='btn block' style='margin-top:4px' onclick='loginUser()'>🔓 دخول آمن إلى المنصة</button>";
+    } else {
+      h += "<label>اسم النشاط / المؤسسة *</label>" +
+        "<input id='au_biz' placeholder='مثال: محل الهواتف الذكية' onkeydown=\"if(event.key==='Enter')registerUser()\">" +
+        "<div class='grid2'><div><label>اسم المستخدم للدخول *</label><input id='au_user' autocomplete='username' placeholder='مثال: admin'></div>" +
+        "<div><label>العملة الافتراضية للنشاط</label><select id='au_cur' onchange=\"F.regCur=this.value\">" + curOptions(F.regCur || "YER") + "</select></div></div>" +
+        "<label>رقم الهاتف أو البريد (اختياري — يظهر في الفواتير)</label>" +
+        "<input id='au_contact' placeholder='رقم التواصل أو البريد'>" +
+        "<div class='grid2'><div><label>كلمة السر * (4+ أحرف)</label>" +
+        "<div class='pw-field'><input id='au_pass' type='password' autocomplete='new-password' oninput='updatePwStrength()' onkeydown=\"if(event.key==='Enter')registerUser()\">" +
+        "<button type='button' class='pw-toggle' onclick=\"togglePwVis('au_pass',this)\">👁️</button></div></div>" +
+        "<div><label>تأكيد كلمة السر *</label>" +
+        "<div class='pw-field'><input id='au_pass2' type='password' autocomplete='new-password' oninput='updatePwStrength()' onkeydown=\"if(event.key==='Enter')registerUser()\">" +
+        "<button type='button' class='pw-toggle' onclick=\"togglePwVis('au_pass2',this)\">👁️</button></div></div></div>" +
+        "<div class='pw-meter'><div class='pw-meter-bar' id='au_pw_bar'></div></div>" +
+        "<div class='sub' id='au_pw_hint' style='margin-bottom:10px'>أدخل 4 أحرف على الأقل (يفضل 8 أحرف وأرقام)</div>" +
+        "<label style='display:flex;align-items:center;gap:8px;font-weight:600;margin-bottom:12px'><input type='checkbox' id='au_use_logo' style='width:auto;margin:0' " + (F.regUseAtmLogo ? "checked" : "") + "> تفعيل الشعار المدمج في الترويسة والفواتير (اختياري — قابل للتغيير لاحقاً)</label>" +
+        "<button class='btn ok block' onclick='registerUser()'>✅ إنشاء الحساب والبدء فوراً</button>" +
+        "<p class='sub' style='margin-top:8px'>يبدأ حسابك <b>فارغاً تماماً</b> بلا منتجات أو أسعار تجريبية، ويُنشأ له صندوق نقدي افتراضي بعملتك المختارة.</p>";
+    }
+    h += "</div>";
+
+    h += "<div class='grid2'>" +
+      "<button class='btn sec' onclick='enterGuest()'>👤 تجربة وضع الضيف</button>" +
+      "<button class='btn sec' onclick='openAuthRestoreGuide()'>📂 استعادة نسخة JSON</button></div>" +
+      "<p class='sub' style='text-align:center;margin-top:12px;line-height:1.8'>🔐 الحسابات وكلمات السر مجزّأة بملح عشوائي (<code>SHA-256</code>) ومحفوظة على جهازك فقط. احتفظ بنسخة احتياطية <code>JSON</code> دورياً من الإعدادات.</p></div>";
+    return h;
+  };
+
+  window.openAuthRestoreGuide = function(){
+    openModal("📂 استعادة حساب من نسخة احتياطية JSON",
+      "<p style='line-height:1.9'>بما أن الحسابات محلية ومشفرة بدون خادم سحابي، لاستعادة نسخة احتياطية على جهاز جديد اتبع خطوتين سريعتين:</p>" +
+      "<ol style='line-height:2;padding-right:20px'><li>أنشئ حساباً محلياً جديداً باسم نشاطك وكلمة سر جديدة من تبويب <b>«إنشاء حساب نشاط»</b> (أو ادخل لحسابك الحالي).</li>" +
+      "<li>من <b>الإعدادات ← النسخة الاحتياطية</b> اختر <b>«استبدال بيانات هذا الحساب»</b> وارفع ملف <code>JSON</code> وستعود كافة المنتجات والفواتير والقيود فوراً.</li></ol>" +
+      "<button class='btn block' onclick=\"closeModal();authTab='register';render()\">✨ الذهاب لإنشاء الحساب الآن</button>");
+  };
+
+  /* ترقية loginUser و registerUser لدعم حماية التخمين والعملة الافتراضية والشعار */
+  const _v7LoginUser = loginUser;
+  loginUser = async function(){
+    const now = Date.now();
+    if (now < loginCooldownUntil) {
+      const sec = Math.ceil((loginCooldownUntil - now) / 1000);
+      return toast("⏳ تم إيقاف المحاولات مؤقتاً للحماية — انتظر " + sec + " ثانية");
+    }
+    const prevUser = currentUser;
+    const attempted = !!(val("au_user") && $("au_pass") && $("au_pass").value);
+    await _v7LoginUser();
+    if (attempted && !currentUser && !prevUser) {
+      failedLoginCount++;
+      if (failedLoginCount >= 5) {
+        loginCooldownUntil = Date.now() + 30000;
+        failedLoginCount = 0;
+        toast("🔒 5 محاولات خاطئة — قُفل الدخول مؤقتاً لمدة 30 ثانية");
+      }
+    } else if (currentUser) {
+      failedLoginCount = 0;
+      loginCooldownUntil = 0;
+    }
+  };
+
+  const _v7RegisterUser = registerUser;
+  registerUser = async function(){
+    const chosenCur = val("au_cur") || F.regCur || "YER";
+    const wantLogo = $("au_use_logo") ? $("au_use_logo").checked : false;
+    const contactVal = val("au_contact");
+    const beforeUsers = loadAuth().users.length;
+    await _v7RegisterUser();
+    if (currentUser && loadAuth().users.length > beforeUsers) {
+      if (CURS[chosenCur]) {
+        S.settings.defaultCurrency = chosenCur;
+        if (S.accounts && S.accounts.length === 1 && parseNum(S.accounts[0].opening) === 0 && S.transactions.length === 0) {
+          S.accounts[0].currency = chosenCur;
+        }
+      }
+      if (wantLogo) S.settings.logoDataUrl = V8_LOGO_URI;
+      if (contactVal && /^[0-9+\s\-]{6,}$/.test(contactVal)) {
+        if (!S.settings.phone) S.settings.phone = contactVal;
+        if (!S.settings.whatsapp) S.settings.whatsapp = contactVal;
+      }
+      save(); render();
+    }
+  };
+
+  /* ٤. تطوير الواجهة الرئيسية التنفيذية (vHome v8.0.0) + مخطط 7 أيام + مركز المتابعة + RBAC */
+  function greetingByHour(){
+    const hr = new Date().getHours();
+    return hr < 12 ? "صباح الخير" : (hr < 17 ? "طاب يومك" : "مساء الخير");
+  }
+
+  function backupHealthInfo(){
+    const last = S.settings && S.settings.lastBackupAt;
+    if (!last) return { cls: "warn", text: "⚠️ لم تُصدّر نسخة احتياطية بعد" };
+    const days = Math.floor((Date.now() - new Date(last).getTime()) / 86400000);
+    if (isNaN(days) || days > 7) return { cls: "warn", text: "⏰ آخر نسخة احتياطية منذ " + (isNaN(days) ? "فترة" : days + " يوم") };
+    return { cls: "ok", text: "✅ النسخة الاحتياطية محدّثة" + (days === 0 ? " (اليوم)" : " (" + days + " يوم)") };
+  }
+
+  function render7DaySalesChart(){
+    const days = [];
+    const base = new Date(todayStr() + "T00:00:00");
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date(base); d.setDate(d.getDate() - i);
+      const ds = d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+      days.push({ date: ds, short: ds.slice(5) });
+    }
+    const activeCurs = Object.keys(CURS).filter(c => S.sales.some(s => s.currency === c));
+    if (!activeCurs.length) return "";
+
+    return "<div class='trend-card'><div class='view-toolbar' style='margin-bottom:8px'>" +
+      "<b>📈 اتجاه صافي المبيعات لآخر 7 أيام (لكل عملة منفصلة)</b>" +
+      "<button class='btn sec sm' onclick=\"go('reports')\">التقارير التفصيلية</button></div>" +
+      activeCurs.map(cur => {
+        const vals = days.map(d => round2(S.sales.filter(s => s.currency === cur && s.date === d.date).reduce((sum, s) => sum + saleNetTotal(S, s), 0)));
+        const maxV = Math.max(1, ...vals);
+        const sum7 = round2(vals.reduce((a, b) => a + b, 0));
+        const W = 560, H = 115, bw = 46, gap = 32, x0 = 24;
+        let bars = "";
+        vals.forEach((v, idx) => {
+          const x = x0 + idx * (bw + gap);
+          const bh = v > 0 ? Math.max(6, Math.round((v / maxV) * 68)) : 3;
+          const y = 84 - bh;
+          const fill = idx === 6 ? "#1565d8" : (v > 0 ? "#60a5fa" : "#cbd5e1");
+          bars += "<rect x='" + x + "' y='" + y + "' width='" + bw + "' height='" + bh + "' rx='6' fill='" + fill + "'/>" +
+            (v > 0 ? "<text x='" + (x + bw/2) + "' y='" + (y - 5) + "' text-anchor='middle' font-size='10' fill='currentColor' font-weight='700'>" + esc(fmt(v)) + "</text>" : "") +
+            "<text x='" + (x + bw/2) + "' y='103' text-anchor='middle' font-size='10.5' fill='#64748f'>" + days[idx].short + "</text>";
+        });
+        return "<div style='margin-top:8px'><div class='sub' style='display:flex;justify-content:space-between;margin-bottom:4px'>" +
+          "<span>العملة: <b>" + curLabel(cur) + "</b></span><span>إجمالي 7 أيام: <b>" + money(sum7, cur) + "</b></span></div>" +
+          "<svg viewBox='0 0 " + W + " " + H + "' width='100%' style='max-height:130px;display:block;overflow:visible'>" + bars + "</svg></div>";
+      }).join("") + "</div>";
+  }
+
+  function kpiCardsForCurrencyMap(title, icon, bgStyle, totals, defaultCur){
+    const keys = Object.keys(CURS).filter(c => totals[c]);
+    if (!keys.length) {
+      return "<div class='kpi-box-v8'><span class='kpi-ic-v8' style='" + bgStyle + "'>" + icon + "</span>" +
+        "<div class='kpi-body-v8'><div class='kl'>" + esc(title) + "</div><div class='kv'>0</div><div class='kc'>" + curLabel(defaultCur) + "</div></div></div>";
+    }
+    return keys.map(c =>
+      "<div class='kpi-box-v8'><span class='kpi-ic-v8' style='" + bgStyle + "'>" + icon + "</span>" +
+      "<div class='kpi-body-v8'><div class='kl'>" + esc(title) + "</div><div class='kv'>" + fmt(totals[c]) + "</div><div class='kc'>" + curLabel(c) + "</div></div></div>"
+    ).join("");
+  }
+
+  vHome = function(){
+    const t = todayStr(), m = t.slice(0, 7);
+    const st = activeShift();
+    const financeAllowed = canSeeFinanceV8();
+    const al = computeAlerts(S, t);
+    const alertTotal = al.lowStock.length + al.overdueDebts.length + al.readyTickets.length +
+      al.overdueTickets.length + al.warrantyExpired.length + al.contractsSoon.length +
+      al.contractsExpired.length + (al.installmentsOverdue ? al.installmentsOverdue.length : 0);
+
+    const openTickets = S.tickets.filter(x => TICKET_TERMINAL.concat(["جاهز للاستلام"]).indexOf(x.status) < 0).length;
+    const readyTickets = al.readyTickets;
+    const activeInst = (S.installments || []).filter(p => p.status === "نشط").length;
+    const debts = debtsUnified();
+    const activeContracts = (S.contracts || []).filter(c => c.status === "نشط").length;
+    const bk = backupHealthInfo();
+    const parkedCount = (S.parkedCarts || []).length;
+
+    const who = st ? (st.name + " (" + st.role + ")") : (isGuest ? "ضيف" : (currentUser ? currentUser.username : "المالك"));
+    const heroLogo = (S.settings && S.settings.logoDataUrl)
+      ? "<img src='" + esc(S.settings.logoDataUrl) + "' alt='شعار'>"
+      : "<div class='hero-ic'>🏪</div>";
+
+    /* ١. بطاقة الترحيب والقيادة التنفيذية */
+    let h = "<div class='home-hero'><div class='home-hero-top'>" +
+      "<div class='home-hero-id'>" + heroLogo +
+      "<div class='home-hero-greeting'><b>" + greetingByHour() + "، " + esc(who) + " 👋</b>" +
+      "<span>" + esc(S.settings.name || "منصة إدارة المتجر") + " • 📅 " + esc(t) + "</span></div></div>" +
+      "<div class='hero-pills'>" +
+      (canManageAdminV8() ? "<button class='hero-pill " + bk.cls + "' onclick='exportBackup()'>" + esc(bk.text) + "</button>" : "") +
+      (parkedCount ? "<button class='hero-pill warn' onclick='openParkedCarts()'>⏸️ فواتير معلّقة: " + parkedCount + "</button>" : "") +
+      "<button class='hero-pill' onclick='openCommandPalette()'>⚡ أوامر سريعة</button></div></div>" +
+      "<div class='hero-quick-actions'>" +
+      "<button class='hero-act-btn primary' onclick=\"go('pos')\">🧾 بيع سريع POS</button>" +
+      "<button class='hero-act-btn' onclick='ticketForm()'>🔧 تذكرة صيانة</button>" +
+      "<button class='hero-act-btn' onclick=\"openBarcodeScanner('pos')\">📷 مسح باركود</button>" +
+      "<button class='hero-act-btn' onclick=\"go('warranty')\">🛡️ فحص IMEI</button>" +
+      "</div></div>";
+
+    /* ٢. شبكة أيقونات الوصول السريع الموحدة */
+    const homeTiles = [
+      { icon: "🛍️", label: "المتجر", sub: "كتالوج وسلة", color: "", count: S.products.length, onclick: "go('store')" },
+      { icon: "🧾", label: "كاشير POS", sub: parkedCount ? (parkedCount + " سلة معلقة") : "بيع فوري", color: "c-emerald", count: parkedCount, onclick: "go('pos')" },
+      { icon: "📷", label: "ماسح الكاميرا", sub: "باركود و IMEI", color: "c-cyan", onclick: "openBarcodeScanner('pos')" },
+      { icon: "🔧", label: "ورشة الصيانة", sub: readyTickets.length ? (readyTickets.length + " جاهز للتسليم") : "التذاكر والفحص", color: "c-amber", count: openTickets, onclick: "go('maintenance')" },
+      { icon: "📅", label: "الأقساط", sub: "جدولة وتحصيل", color: "c-purple", count: (al.installmentsOverdue && al.installmentsOverdue.length) ? al.installmentsOverdue.length : activeInst, alert: !!(al.installmentsOverdue && al.installmentsOverdue.length), onclick: "go('installments')" },
+      { icon: "📦", label: "المخزون", sub: "مستودعات وجرد", color: "", count: al.lowStock.length, alert: al.lowStock.length > 0, onclick: "go('inventory')" },
+      ...(financeAllowed ? [
+        { icon: "💰", label: "المالية", sub: "حسابات وقيود", color: "c-emerald", onclick: "go('finance')" },
+        { icon: "📒", label: "الديون والذمم", sub: "تحصيل وسداد", color: "c-rose", count: debts.length, alert: al.overdueDebts.length > 0, onclick: "go('debts')" },
+        { icon: "📊", label: "التقارير", sub: "الأرباح والتحليل", color: "", onclick: "go('reports')" }
+      ] : []),
+      { icon: "👥", label: "العملاء والموردون", sub: "كشوف الحساب", color: "c-cyan", count: S.customers.length + S.suppliers.length, onclick: "go('parties')" },
+      { icon: "🏢", label: "عقود الشركات", sub: "أساطيل B2B", color: "c-amber", count: activeContracts, onclick: "go('contracts')" },
+      { icon: "🔔", label: "التنبيهات", sub: "متابعة فورية", color: "c-rose", count: alertTotal, alert: alertTotal > 0, onclick: "go('alerts')" }
+    ];
+
+    h += "<div class='view-toolbar' style='margin-bottom:4px'><h2 style='margin:0'>⊞ شبكة الأقسام السريعة</h2>" +
+      "<button class='btn sec sm' onclick=\"S.settings.showHomeGrid=!S.settings.showHomeGrid;save();render()\">" +
+      (S.settings.showHomeGrid ? "طي الشبكة" : "⊞ عرض الشبكة") + "</button></div>";
+    if (S.settings.showHomeGrid) {
+      const colsCls = "cols-" + ((S.settings && S.settings.gridCols) || "auto");
+      h += "<div class='app-icon-grid " + colsCls + "'>" + homeTiles.map(tl => {
+        const cntHtml = (tl.count && Number(tl.count) > 0) ? "<span class='tile-cnt " + (tl.alert ? "alert" : "") + "'>" + esc(tl.count) + "</span>" : "";
+        return "<button type='button' class='icon-tile' onclick=\"" + tl.onclick + "\">" + cntHtml +
+          "<span class='tile-ic " + (tl.color || "") + "'>" + tl.icon + "</span>" +
+          "<span class='tile-lbl'>" + esc(tl.label) + "</span>" +
+          (tl.sub ? "<span class='tile-sub'>" + esc(tl.sub) + "</span>" : "") + "</button>";
+      }).join("") + "</div>";
+    }
+
+    /* ٣. المؤشرات المالية والتشغيلية حسب صلاحية المناوب */
+    if (financeAllowed) {
+      const pMatch = dStr => F.homePeriod === "today" ? (dStr === t) : (F.homePeriod === "month" ? String(dStr).slice(0, 7) === m : true);
+      const pTitle = F.homePeriod === "today" ? "اليوم" : (F.homePeriod === "month" ? "هذا الشهر" : "الإجمالي");
+      const salesP = totalsByCurrency(S.sales.filter(s => pMatch(s.date)), s => saleNetTotal(S, s), s => s.currency);
+      const incP = totalsByCurrency(S.transactions.filter(x => x.type === "income" && pMatch(x.date)), x => x.amount, x => x.currency);
+      const expP = totalsByCurrency(S.transactions.filter(x => x.type === "expense" && pMatch(x.date)), x => x.amount, x => x.currency);
+      const toUs = totalsByCurrency(debts.filter(d => d.direction === "toUs"), d => d.rem, d => d.currency);
+      const byUs = totalsByCurrency(debts.filter(d => d.direction === "byUs"), d => d.rem, d => d.currency);
+      const defC = S.settings.defaultCurrency || "YER";
+
+      h += "<div class='view-toolbar' style='margin-top:8px'><h3 style='margin:0'>📊 ملخص الأداء المالي (" + pTitle + ")</h3>" +
+        "<div class='view-switch'>" +
+        [["today","اليوم"],["month","هذا الشهر"],["all","الكل"]].map(p =>
+          "<button class='" + (F.homePeriod === p[0] ? "on" : "") + "' onclick=\"F.homePeriod='" + p[0] + "';render()\">" + p[1] + "</button>"
+        ).join("") + "</div></div>";
+
+      h += "<div class='kpi-grid-v8'>" +
+        kpiCardsForCurrencyMap("صافي المبيعات (" + pTitle + ")", "🛍️", "", salesP, defC) +
+        kpiCardsForCurrencyMap("المقبوضات الداخلة (" + pTitle + ")", "📥", "background:#e1f8ef;color:#087a52", incP, defC) +
+        kpiCardsForCurrencyMap("المصروفات الخارجة (" + pTitle + ")", "📤", "background:#ffe9e7;color:#b02a21", expP, defC) +
+        kpiCardsForCurrencyMap("ديون لنا عند العملاء", "📒", "background:#fff4df;color:#9a6410", toUs, defC) +
+        (Object.keys(byUs).length ? kpiCardsForCurrencyMap("ديون علينا للموردين", "🏭", "background:#f1eaff;color:#5b21b6", byUs, defC) : "") +
+        "</div>";
+
+      h += render7DaySalesChart();
+
+      h += "<h3>🏦 أرصدة الصناديق والحسابات الحية</h3>";
+      if (!S.accounts.length) h += "<div class='card'>" + emptyBox("💰", "لا توجد حسابات بعد") + "</div>";
+      else h += "<div class='kpi-grid-v8'>" + S.accounts.map(a =>
+        "<div class='kpi-box-v8' style='cursor:pointer' onclick=\"F.finTab='accounts';go('finance')\">" +
+        "<span class='kpi-ic-v8' style='background:#e0f7ff;color:#0369a1'>" + (a.type === "بنك" ? "🏦" : a.type === "محفظة" ? "📱" : "💵") + "</span>" +
+        "<div class='kpi-body-v8'><div class='kl'>" + esc(a.name) + " (" + esc(a.type) + ")</div>" +
+        "<div class='kv'>" + fmt(accountBalance(a, S.transactions)) + "</div>" +
+        "<div class='kc'>" + curLabel(a.currency) + "</div></div></div>"
+      ).join("") + "</div>";
+    } else {
+      /* لوحة تشغيلية آمنة للكاشير أو فني الصيانة بدون كشف أرصدة الخزائن والأرباح */
+      const todayInvoicesCount = S.sales.filter(s => s.date === t).length;
+      h += "<h3>⚡ ملخص الوردية التشغيلي (" + esc(t) + ")</h3><div class='kpi-grid-v8'>" +
+        "<div class='kpi-box-v8'><span class='kpi-ic-v8'>🧾</span><div class='kpi-body-v8'><div class='kl'>فواتير بيع اليوم</div><div class='kv'>" + todayInvoicesCount + "</div><div class='kc'>فاتورة مسجلة</div></div></div>" +
+        "<div class='kpi-box-v8'><span class='kpi-ic-v8' style='background:#fff4df;color:#9a6410'>🔧</span><div class='kpi-body-v8'><div class='kl'>تذاكر صيانة قيد العمل</div><div class='kv'>" + openTickets + "</div><div class='kc'>تذكرة مفتوحة</div></div></div>" +
+        "<div class='kpi-box-v8'><span class='kpi-ic-v8' style='background:#e1f8ef;color:#087a52'>✅</span><div class='kpi-body-v8'><div class='kl'>أجهزة جاهزة للتسليم</div><div class='kv'>" + readyTickets.length + "</div><div class='kc'>بانتظار العميل</div></div></div>" +
+        "<div class='kpi-box-v8'><span class='kpi-ic-v8' style='background:#ffe9e7;color:#b02a21'>📦</span><div class='kpi-body-v8'><div class='kl'>أصناف منخفضة المخزون</div><div class='kv'>" + al.lowStock.length + "</div><div class='kc'>تحتاج متابعة</div></div></div></div>";
+    }
+
+    /* ٤. مركز المتابعة الفورية المدمج (Live Action Center) */
+    const dueList = (al.installmentsOverdue || []).slice(0, 6);
+    h += "<h3>🎯 مركز المتابعة والإجراءات الفورية</h3>" +
+      "<div class='tabs'>" +
+      "<button class='" + (F.homeHubTab === "ready" ? "on" : "") + "' onclick=\"F.homeHubTab='ready';render()\">🔧 جاهزة للاستلام (" + readyTickets.length + ")</button>" +
+      "<button class='" + (F.homeHubTab === "low" ? "on" : "") + "' onclick=\"F.homeHubTab='low';render()\">📦 مخزون منخفض (" + al.lowStock.length + ")</button>" +
+      "<button class='" + (F.homeHubTab === "due" ? "on" : "") + "' onclick=\"F.homeHubTab='due';render()\">📅 أقساط متأخرة (" + (al.installmentsOverdue ? al.installmentsOverdue.length : 0) + ")</button></div>" +
+      "<div class='card'>";
+
+    if (F.homeHubTab === "ready") {
+      if (!readyTickets.length) h += emptyBox("✅", "لا توجد أجهزة جاهزة بانتظار الاستلام حالياً");
+      else h += readyTickets.slice(0, 8).map(tk =>
+        "<div class='item'><div class='grow'><b>" + esc(tk.number) + " — " + esc(tk.customerName) + "</b>" +
+        "<div class='sub'>📱 " + esc(tk.device) + " | التكلفة: " + money(tk.cost, tk.currency) + "</div></div>" +
+        (tk.phone ? "<button class='btn ok sm' onclick=\"notifyReadyTicketWhatsApp('" + tk.id + "')\">💬 إبلاغ واتساب</button>" : "") +
+        "<button class='btn sec sm' onclick=\"ticketDetail('" + tk.id + "')\">فتح</button></div>"
+      ).join("");
+    } else if (F.homeHubTab === "low") {
+      if (!al.lowStock.length) h += emptyBox("✅", "جميع الأصناف فوق حد المخزون المنخفض (" + esc(S.settings.lowStock) + ")");
+      else h += al.lowStock.slice(0, 10).map(p =>
+        "<div class='item'><div class='grow'><b>" + esc(p.name) + "</b><div class='sub'>" + esc(whName(p.warehouseId)) + "</div></div>" +
+        "<span class='badge " + (prodQty(p) === 0 ? "bad" : "warn") + "'>المتبقي: " + prodQty(p) + "</span>" +
+        "<button class='btn sec sm' onclick=\"productForm('" + p.id + "')\">تغذية</button></div>"
+      ).join("");
+    } else {
+      if (!dueList.length) h += emptyBox("✅", "لا توجد أقساط متأخرة عن تاريخ استحقاقها");
+      else h += dueList.map(x =>
+        "<div class='item'><div class='grow'><b>" + esc(x.plan.customerName) + "</b> — قسط #" + x.item.seq +
+        "<div class='sub'>الاستحقاق: " + esc(x.item.dueDate) + " | فاتورة " + esc(x.plan.saleNumber) + "</div></div>" +
+        "<span class='money'>" + money(x.rem, x.plan.currency) + "</span>" +
+        "<button class='btn ok sm' onclick=\"payInstallmentModal('" + x.plan.id + "','" + x.item.id + "')\">تحصيل</button></div>"
+      ).join("");
+    }
+    h += "</div>";
+    return h;
+  };
+
+  /* إشعار جاهزية جهاز الصيانة عبر واتساب بنقرة واحدة */
+  window.notifyReadyTicketWhatsApp = function(ticketId){
+    const tk = S.tickets.find(x => x.id === ticketId); if (!tk) return;
+    const rem = remaining(tk.cost, paidForRef(S.transactions, "ticket", tk.id));
+    const msg = bizHeaderText() + "\nمرحباً " + tk.customerName + "،\nنود إبلاغكم بأن جهازكم (" + tk.device + " — تذكرة رقم " + tk.number + ") أصبح جاهزاً للاستلام ✅" +
+      (rem > 0 ? "\nالمبلغ المتبقي عند الاستلام: " + money(rem, tk.currency) : "\nالفاتورة مسددة بالكامل.") + "\nنسعد بخدمتكم.";
+    whatsappShare(msg, tk.phone);
+  };
+
+  /* ٥. ميزة تعليق واستئناف الفواتير في الكاشير والمتجر (Parked / Held Carts) */
+  window.parkCurrentCart = function(kind){
+    const cart = cartOf(kind);
+    if (!cart.length) return toast("السلة فارغة — لا يوجد ما يُعلّق");
+    const cust = val("cart_customer") || "عميل بدون اسم";
+    const phone = val("cart_phone") || "";
+    const disc = num("cart_discount");
+    S.parkedCarts = S.parkedCarts || [];
+    S.parkedCarts.unshift({
+      id: uid("pk"),
+      kind: kind,
+      customerName: cust,
+      phone: phone,
+      discount: disc,
+      at: new Date().toTimeString().slice(0, 5),
+      items: cart.map(i => ({ productId: i.productId, qty: i.qty, imei: i.imei || "" }))
+    });
+    if (kind === "pos") posCart = []; else storeCart = [];
+    if (window.__atmLogAudit) window.__atmLogAudit("تعليق فاتورة", cust + " (" + S.parkedCarts[0].items.length + " صنف)");
+    save(); render(); toast("⏸️ عُلّقت السلة مؤقتاً لخدمة عميل آخر");
+  };
+
+  window.resumeParkedCart = function(parkId, targetKind){
+    const idx = (S.parkedCarts || []).findIndex(x => x.id === parkId);
+    if (idx < 0) return;
+    const pk = S.parkedCarts[idx];
+    const kind = targetKind || pk.kind || "pos";
+    /* التحقق من أن الأصناف ما زالت متوفرة قبل استعادتها */
+    const validItems = [];
+    pk.items.forEach(it => {
+      const p = prodById(it.productId);
+      if (!p) return;
+      if (p.track === "imei") {
+        if ((p.imeis || []).indexOf(it.imei) >= 0) validItems.push({ productId: p.id, qty: 1, imei: it.imei });
+      } else if (prodQty(p) > 0) {
+        validItems.push({ productId: p.id, qty: Math.min(it.qty, prodQty(p)), imei: "" });
+      }
+    });
+    if (!validItems.length) {
+      S.parkedCarts.splice(idx, 1);
+      save(); render();
+      return toast("⚠️ الأصناف المعلقة بيعت ولم تعد متوفرة بالمخزون");
+    }
+    const existing = cartOf(kind).slice();
+    validItems.forEach(vi => {
+      if (vi.imei) { if (!existing.some(x => x.imei === vi.imei)) existing.push(vi); }
+      else {
+        const ex = existing.find(x => x.productId === vi.productId && !x.imei);
+        if (ex) ex.qty = Math.min(parseNum(ex.qty) + vi.qty, prodQty(prodById(vi.productId)) || vi.qty);
+        else existing.push(vi);
+      }
+    });
+    if (kind === "pos") posCart = existing; else storeCart = existing;
+    S.parkedCarts.splice(idx, 1);
+    closeModal();
+    save(); render();
+    setTimeout(() => {
+      if ($("cart_customer")) $("cart_customer").value = pk.customerName === "عميل بدون اسم" ? "" : pk.customerName;
+      if ($("cart_phone")) $("cart_phone").value = pk.phone || "";
+      if ($("cart_discount") && pk.discount) $("cart_discount").value = pk.discount;
+    }, 30);
+    toast("▶️ استُعيدت الفاتورة المعلقة (" + pk.customerName + ")");
+  };
+
+  window.discardParkedCart = function(parkId){
+    S.parkedCarts = (S.parkedCarts || []).filter(x => x.id !== parkId);
+    save(); render(); toast("حُذفت السلة المعلقة");
+    if (window.__atmParkedModalOpen) openParkedCarts(window.__atmParkedKind || "pos");
+  };
+
+  /* قائمة الفواتير المعلقة كنافذة: زر الرجوع يغلقها أولاً قبل أي تنقل */
+  window.openParkedCarts = function(kind){
+    const targetKind = kind || "pos";
+    const list = S.parkedCarts || [];
+    window.__atmParkedModalOpen = true;
+    window.__atmParkedKind = targetKind;
+    if (!list.length) {
+      openModal("⏸️ الفواتير المعلّقة", emptyBox("✅", "لا توجد فواتير معلّقة حالياً") +
+        "<button class='btn block' onclick='closeModal()'>إغلاق</button>");
+      return;
+    }
+    openModal("⏸️ الفواتير المعلّقة (" + list.length + ")",
+      list.map(pk =>
+        "<div class='item'><div class='grow'><b>" + esc(pk.customerName) + "</b>" +
+        "<div class='sub'>" + pk.items.length + " صنف • عُلّقت " + esc(pk.at) + (pk.phone ? " • " + esc(pk.phone) : "") + "</div></div>" +
+        "<button class='btn ok sm' onclick=\"resumeParkedCart('" + pk.id + "','" + targetKind + "')\">▶️ استئناف</button>" +
+        "<button class='btn bad sm' onclick=\"discardParkedCart('" + pk.id + "')\">✕</button></div>"
+      ).join("") +
+      "<p class='sub'>الاستئناف يدمج الأصناف المعلّقة في السلة الحالية دون حذف ما فيها، ويتحقق من توفر المخزون أولاً.</p>" +
+      "<button class='btn sec block' onclick='closeModal()'>إغلاق</button>");
+  };
+
+  const _v7CartHtml = cartHtml;
+  cartHtml = function(kind){
+    let parkedBar = "";
+    const list = S.parkedCarts || [];
+    if (list.length) {
+      parkedBar = "<div class='parked-banner'><b>⏸️ فواتير معلّقة بانتظار الاستكمال (" + list.length + ")</b>" +
+        list.map(pk =>
+          "<div style='display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:6px;padding-top:6px;border-top:1px dashed rgba(146,64,14,.25)'>" +
+          "<span style='font-size:13px'><b>" + esc(pk.customerName) + "</b> (" + pk.items.length + " صنف • " + esc(pk.at) + ")</span>" +
+          "<span style='display:flex;gap:4px'><button class='btn ok sm' onclick=\"resumeParkedCart('" + pk.id + "','" + kind + "')\">▶️ استئناف</button>" +
+          "<button class='btn bad sm' onclick=\"discardParkedCart('" + pk.id + "')\">✕</button></span></div>"
+        ).join("") + "</div>";
+    }
+    let base = _v7CartHtml(kind);
+    if (cartOf(kind).length) {
+      base = base.replace(
+        `onclick="cartClear('${kind}')">تفريغ السلة</button>`,
+        `onclick="cartClear('${kind}')">تفريغ السلة</button><button class='btn warn block' style='margin-top:8px' onclick="parkCurrentCart('${kind}')">⏸️ تعليق الفاتورة مؤقتاً لخدمة عميل آخر</button>`
+      );
+    }
+    return parkedBar + base;
+  };
+
+  /* ٦. لوحة الأوامر والوصول السريع (Command Palette — Ctrl+K / ⚡) */
+  window.openCommandPalette = function(){
+    if (!currentUser && !isGuest) return;
+    openModal("⚡ لوحة الأوامر والقفز السريع (Ctrl+K)",
+      "<input id='cmd_q' placeholder='اكتب اسم قسم، أمر، منتج، عميل، فاتورة، أو تذكرة...' oninput='renderCommandResults(this.value)'>" +
+      "<div id='cmd_results' style='max-height:55vh;overflow-y:auto'></div>");
+    renderCommandResults("");
+    setTimeout(() => { if ($("cmd_q")) $("cmd_q").focus(); }, 40);
+  };
+
+  window.renderCommandResults = function(rawQ){
+    const box = $("cmd_results"); if (!box) return;
+    const q = String(rawQ || "").trim().toLowerCase();
+    const fin = canSeeFinanceV8();
+    const cmds = [
+      { ic: "🧾", title: "فتح نقطة البيع السريعة POS", sub: "بيع كاشير فوري", fn: "closeModal();go('pos')" },
+      { ic: "📷", title: "تشغيل ماسح الباركود و IMEI", sub: "كاميرا أو قارئ USB", fn: "closeModal();openBarcodeScanner('pos')" },
+      { ic: "🔧", title: "إنشاء تذكرة صيانة جديدة", sub: "استلام جهاز مع فحص 8 نقاط", fn: "closeModal();ticketForm()" },
+      { ic: "➕", title: "إضافة منتج جديد للمخزون", sub: "كمية أو أرقام IMEI", fn: "closeModal();productForm()" },
+      { ic: "📅", title: "إدارة الأقساط المجدولة", sub: "إنشاء وتحصيل الأقساط", fn: "closeModal();go('installments')" },
+      { ic: "🛡️", title: "بوابة فحص ضمان وأصالة IMEI", sub: "تحقق من سجلات الحساب", fn: "closeModal();go('warranty')" },
+      { ic: "🏢", title: "عقود الشركات وأساطيل B2B", sub: "إدارة العقود والفوترة", fn: "closeModal();go('contracts')" },
+      ...((S.parkedCarts || []).length ? [{ ic: "⏸️", title: "الفواتير المعلّقة (" + S.parkedCarts.length + ")", sub: "استئناف فاتورة كاشير معلّقة", fn: "openParkedCarts('pos')" }] : []),
+      { ic: "🌓", title: "تبديل الوضع الليلي / النهاري", sub: "تغيير مظهر الشاشة", fn: "closeModal();toggleDark()" },
+      ...(fin ? [
+        { ic: "🔒", title: "إقفال ومطابقة الصندوق اليومي Z-Report", sub: "جرد الوردية النقدي", fn: "closeModal();F.finTab='closing';go('finance')" },
+        { ic: "📒", title: "الديون والذمم المستحقة", sub: "تحصيل وسداد وتذكير واتساب", fn: "closeModal();go('debts')" },
+        { ic: "📊", title: "التقارير المالية ومؤشرات الربح", sub: "لكل عملة منفصلة", fn: "closeModal();go('reports')" }
+      ] : []),
+      ...(canManageAdminV8() ? [
+        { ic: "💾", title: "تصدير نسخة احتياطية JSON الآن", sub: "حفظ بيانات الحساب محلياً", fn: "closeModal();exportBackup()" }
+      ] : [])
+    ];
+
+    let rows = cmds.filter(c => !q || c.title.toLowerCase().includes(q) || c.sub.toLowerCase().includes(q));
+
+    if (q) {
+      S.products.filter(p => p.name.toLowerCase().includes(q) || String(p.sku || "").toLowerCase().includes(q)).slice(0, 5).forEach(p => {
+        rows.push({ ic: "📦", title: p.name, sub: "منتج • المتوفر: " + prodQty(p) + " • " + money(p.price, p.currency), fn: "closeModal();productForm('" + p.id + "')" });
+      });
+      S.tickets.filter(tk => tk.number.toLowerCase().includes(q) || tk.customerName.toLowerCase().includes(q) || tk.device.toLowerCase().includes(q)).slice(0, 5).forEach(tk => {
+        rows.push({ ic: "🔧", title: tk.number + " — " + tk.customerName, sub: tk.device + " (" + tk.status + ")", fn: "closeModal();ticketDetail('" + tk.id + "')" });
+      });
+      S.customers.filter(c => c.name.toLowerCase().includes(q) || String(c.phone || "").includes(q)).slice(0, 5).forEach(c => {
+        rows.push({ ic: "👤", title: c.name, sub: "عميل" + (c.phone ? " • " + c.phone : ""), fn: "closeModal();F.partyTab='customers';go('parties')" });
+      });
+      S.suppliers.filter(c => c.name.toLowerCase().includes(q) || String(c.phone || "").includes(q)).slice(0, 3).forEach(c => {
+        rows.push({ ic: "🏭", title: c.name, sub: "مورد" + (c.phone ? " • " + c.phone : ""), fn: "closeModal();F.partyTab='suppliers';go('parties')" });
+      });
+      S.sales.filter(s => s.number.toLowerCase().includes(q) || s.customerName.toLowerCase().includes(q)).slice(0, 5).forEach(s => {
+        rows.push({ ic: "🧾", title: "فاتورة " + s.number + " — " + s.customerName, sub: s.date + " • " + money(saleNetTotal(S, s), s.currency), fn: "closeModal();showInvoice('" + s.id + "')" });
+      });
+    }
+
+    if (!rows.length) {
+      box.innerHTML = emptyBox("🔍", "لا توجد أوامر أو سجلات مطابقة");
+      return;
+    }
+    box.innerHTML = rows.slice(0, 18).map(r =>
+      "<div class='cmd-item' onclick=\"" + r.fn + "\">" +
+      "<div style='display:flex;align-items:center;gap:10px'><span>" + r.ic + "</span><div><b>" + esc(r.title) + "</b><div class='sub'>" + esc(r.sub) + "</div></div></div>" +
+      "<span class='badge blue'>تنفيذ ↵</span></div>"
+    ).join("");
+  };
+
+  document.addEventListener("keydown", e => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+      if (currentUser || isGuest) {
+        e.preventDefault();
+        openCommandPalette();
+      }
+    }
+  });
+
+  /* ٧. تتبع تاريخ النسخ الاحتياطي + قفل الخمول التلقائي + تذكيرات واتساب للديون + حماية RBAC للمساعد والديون */
+  const _v7ExportBackup = exportBackup;
+  exportBackup = function(){
+    if (!canManageAdminV8()) return toast("تصدير النسخة الكاملة متاح للمالك/المدير فقط");
+    S.settings.lastBackupAt = nowISO();
+    save();
+    _v7ExportBackup();
+    render();
+  };
+
+  /* تذكير واتساب للديون + حماية شاشة الديون لغير الماليين */
+  window.sendDebtWhatsAppReminder = function(kind, id){
+    const d = debtsUnified().find(x => x.kind === kind && x.id === id);
+    if (!d || !d.phone) return toast("لا يوجد رقم هاتف مسجل لهذا الطرف");
+    const msg = bizHeaderText() + "\nتحية طيبة " + d.party + "،\nتذكير ودي بالرصيد المستحق (" + d.label + ")" +
+      (d.dueDate ? "\nتاريخ الاستحقاق: " + d.dueDate : "") +
+      "\nالمبلغ المتبقي: " + money(d.rem, d.currency) + "\nشكراً لتعاونكم.";
+    whatsappShare(msg, d.phone);
+  };
+
+  const _v7Debts = vDebts;
+  vDebts = function(){
+    if (!canSeeFinanceV8()) {
+      return "<h2>📒 الديون</h2><div class='card'>" + emptyBox("🔒", "سجل الديون والذمم التفصيلي متاح للمالك أو المحاسب فقط") + "</div>";
+    }
+    let h = _v7Debts();
+    debtsUnified().forEach(d => {
+      if (d.phone && d.direction === "toUs") {
+        const needle = `onclick="payDebtForm('${d.kind}','${d.id}')">تسديد</button>`;
+        const rep = needle + `<button class='btn sec sm' onclick="sendDebtWhatsAppReminder('${d.kind}','${d.id}')" title='تذكير واتساب'>💬</button>`;
+        h = h.replace(needle, rep);
+      }
+    });
+    return h;
+  };
+
+  /* تقييد المساعد المحلي عن كشف الأرباح والديون للمناوب غير المالي */
+  const _v7LocalAssistant = localAssistantAnswer;
+  localAssistantAnswer = function(question, state, today){
+    if (!canSeeFinanceV8() && /ربح|ديون|دين|مبيعات الشهر|إقفال|صندوق/.test(String(question || ""))) {
+      return "🔒 هذه المؤشرات المالية متاحة للمالك أو المحاسب فقط. يمكنك سؤالي عن المخزون المنخفض أو حالة تذاكر الصيانة.";
+    }
+    return _v7LocalAssistant(question, state, today);
+  };
+
+  /* قفل الخمول التلقائي (Auto-Lock on Inactivity) */
+  let lastActivityAt = Date.now();
+  ["click","keydown","touchstart","pointerdown","mousemove","scroll"].forEach(ev => {
+    document.addEventListener(ev, () => { lastActivityAt = Date.now(); }, { passive: true });
+  });
+  setInterval(() => {
+    if (!currentUser || view === "auth") return;
+    const mins = parseNum(S.settings && S.settings.autoLockMinutes);
+    if (mins > 0 && (Date.now() - lastActivityAt) >= mins * 60000) {
+      lastActivityAt = Date.now();
+      lockApp();
+      toast("🔒 قُفل التطبيق تلقائياً بسبب الخمول لحماية بياناتك");
+    }
+  }, 15000);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState !== "visible" || !currentUser || view === "auth") return;
+    const mins = parseNum(S.settings && S.settings.autoLockMinutes);
+    if (mins > 0 && (Date.now() - lastActivityAt) >= mins * 60000) {
+      lastActivityAt = Date.now();
+      lockApp();
+      toast("🔒 قُفل التطبيق تلقائياً بسبب الخمول لحماية بياناتك");
+    }
+  });
+
+  window.setAutoLockMinutes = function(m){
+    S.settings.autoLockMinutes = Math.max(0, Math.floor(parseNum(m)));
+    save(); render();
+    toast(S.settings.autoLockMinutes ? ("فُعّل القفل التلقائي بعد " + S.settings.autoLockMinutes + " دقيقة خمول") : "أُوقف القفل التلقائي");
+  };
+
+  const _v7Settings = vSettings;
+  vSettings = function(){
+    let base = _v7Settings();
+    if (!canManageAdminV8()) return base.replace(/v7\.0\.0/g, "v" + V8_VERSION);
+    const curLock = parseNum(S.settings.autoLockMinutes) || 0;
+    const bk = backupHealthInfo();
+    const secCard =
+      "<h3>🛡️ الأمان الذكي وصحة النسخ الاحتياطي (v" + V8_VERSION + ")</h3><div class='card'>" +
+      "<div class='item'><div class='grow'><b>حالة النسخة الاحتياطية المحلية</b><div class='sub'>" + esc(bk.text) +
+      (S.settings.lastBackupAt ? " — " + esc(S.settings.lastBackupAt.slice(0, 16).replace("T", " ")) : "") + "</div></div>" +
+      "<button class='btn sm' onclick='exportBackup()'>⬇️ نسخ الآن</button></div>" +
+      "<label style='display:block;margin-top:10px'>قفل التطبيق تلقائياً عند عدم الاستخدام (حماية المحل)</label>" +
+      "<div class='row' style='margin-top:6px'>" +
+      [[0,"إيقاف"],[5,"5 دقائق"],[15,"15 دقيقة"],[30,"30 دقيقة"]].map(op =>
+        "<button class='btn " + (curLock === op[0] ? "" : "sec") + " sm' onclick='setAutoLockMinutes(" + op[0] + ")'>" + op[1] + "</button>"
+      ).join("") + "</div></div>";
+    return base.replace("<h3>الحساب</h3>", secCard + "<h3>الحساب</h3>").replace(/v7\.0\.0/g, "v" + V8_VERSION);
+  };
+
+  /* ٨. ضبط الترويسة عند شاشة الدخول (إخفاء الأزرار المحمية قبل الدخول) */
+  const _v7Render = render;
+  render = function(){
+    _v7Render();
+    const inAuth = (view === "auth" || (!currentUser && !isGuest));
+    const alertsBtn = $("hdrAlerts");
+    const cmdBtn = $("hdrCmdBtn");
+    if (alertsBtn) alertsBtn.style.display = inAuth ? "none" : "inline-block";
+    if (searchHdrBtn) searchHdrBtn.style.display = inAuth ? "none" : "inline-block";
+    if (cmdBtn) cmdBtn.style.display = inAuth ? "none" : "inline-block";
+    if (!modalOpen) window.__atmParkedModalOpen = false;
+  };
+
+  if (window.ATM_APP) {
+    Object.assign(window.ATM_APP, {
+      version: V8_VERSION,
+      openCommandPalette,
+      parkCurrentCart,
+      resumeParkedCart,
+      openParkedCarts,
+      setAutoLockMinutes
     });
   }
   render();
