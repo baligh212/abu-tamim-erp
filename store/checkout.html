@@ -1,0 +1,32 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="متجر ابوتميم للهواتف الذكية في عدن المنصورة: هواتف، إكسسوارات، صيانة وبرمجة، شحن رصيد. اطلب عبر واتساب.">
+<meta name="theme-color" content="#0b5ed7"><meta property="og:title" content="ابوتميم للهواتف الذكية">
+<meta property="og:description" content="كل ما تحتاجه في عالم الهواتف في مكان واحد – عدن، المنصورة">
+<link rel="icon" href="https://graph.facebook.com/255250414973040/picture?type=large"><link rel="stylesheet" href="style.css"><title>عربة التسوق وإتمام الطلب – ابوتميم للهواتف الذكية</title></head><body><a class="skip" href="#main">تخطَّ إلى المحتوى</a>
+<header class="top"><div class="wrap top-in">
+<a class="brand" href="index.html"><img src="https://graph.facebook.com/255250414973040/picture?type=large" onerror="this.src='logo.png'" alt="شعار ابوتميم للهواتف الذكية" width="52" height="52"><span><b>ابوتميم</b><small>للهواتف الذكية</small></span></a>
+<nav aria-label="التنقل"><a href="index.html#products-sec">المنتجات</a><a href="index.html#services">الصيانة</a><a href="index.html#contact">تواصل</a></nav>
+<button class="cart-btn" onclick="openDrawer()" aria-label="فتح عربة التسوق">🛒 <span class="cart-count">0</span></button>
+</div></header>
+<main id="main" class="wrap narrow"><p><a href="index.html">← العودة للمتجر</a></p>
+<h1 class="sec">عربة التسوق وإتمام الطلب</h1>
+<div class="steps"><span class="on">1 العربة</span><span class="on">2 بياناتك</span><span>3 الإرسال واتساب</span></div>
+<section class="panel"><h2>طلبك</h2><section id="cart"></section>
+<p class="price">السعر عند التواصل – يُرسل الطلب عبر واتساب دون دفع إلكتروني.</p></section>
+<section class="panel"><h2>بيانات إتمام الطلب</h2>
+<form id="order" novalidate onsubmit="submitOrder(event)">
+<label>الاسم الكامل *<input name="name" required autocomplete="name" placeholder="مثال: محمد أحمد"></label>
+<label>رقم الهاتف *<input name="phone" required inputmode="tel" autocomplete="tel" placeholder="7xxxxxxxx"></label>
+<label>العنوان<textarea name="address" rows="2" autocomplete="street-address" placeholder="الحي / الشارع / علامة قريبة"></textarea></label>
+<label>ملاحظات<textarea name="notes" rows="2" placeholder="أي تفاصيل إضافية عن طلبك"></textarea></label>
+<p class="err" id="err" role="alert"></p>
+<button class="btn wide big" type="submit">إتمام الطلب عبر واتساب 💚</button></form></section></main><div class="overlay" id="overlay" onclick="closeDrawer()"></div>
+<aside class="drawer" id="drawer" aria-label="عربة التسوق"><div class="drawer-h"><h2>عربة التسوق</h2><button class="ghost" onclick="closeDrawer()" aria-label="إغلاق العربة">✕</button></div>
+<section id="drawer-cart"></section><p class="price">السعر عند التواصل</p>
+<a class="btn wide" href="checkout.html">إتمام الطلب ←</a></aside><footer id="contact"><div class="wrap foot">
+<div><b>ابوتميم للهواتف الذكية</b><p>أبوتميم... دائماً أقرب إليكم</p></div>
+<div><b>الموقع</b><p>عدن – المنصورة – شارع السجن – جولة العمري – أمام مستوصف السلام</p></div>
+<div><b>تواصل</b><p>📞 <a href="tel:+967777057748">777057748</a><br>💚 <a href="https://wa.me/967770937093">واتساب 770937093</a></p></div>
+</div></footer><a class="wa-float" href="https://wa.me/967770937093" aria-label="تواصل واتساب">💚</a>
+<div class="toast" id="toast" role="status"></div><script src="app.js"></script></body></html>
