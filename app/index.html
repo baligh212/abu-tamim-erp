@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>منصة أبوتميم ERP وإدارة المتجر v11.0.0</title>
+<title>منصة أبوتميم ERP وإدارة المتجر v12.0.0</title>
 <meta name="theme-color" content="#0a1f44">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
@@ -108,7 +108,7 @@ html.dark h2,html.dark h3{color:var(--navy)}
 <button class="hdrIcon" id="hdrAlerts" onclick="go('alerts')" aria-label="التنبيهات">🔔</button>
 <button class="hdrIcon" onclick="go('search')" aria-label="بحث شامل">🔍</button>
 <button class="hdrIcon" onclick="toggleDark()" aria-label="الوضع الليلي">🌙</button>
-<span class="ver">v11.0.0</span>
+<span class="ver">v12.0.0</span>
 </header>
 <main id="view"></main>
 <nav class="bottom" id="bottomNav"></nav>
@@ -118,7 +118,7 @@ html.dark h2,html.dark h3{color:var(--navy)}
 <input type="file" id="importFile" accept=".json,application/json" style="display:none">
 <script>
 "use strict";
-const APP_VERSION="11.0.0";
+const APP_VERSION="12.0.0";
 const LEGACY_KEY="ATM_ERP_V30";
 const AUTH_KEY="ATM_ERP_V40_AUTH";
 const GUEST_KEY="ATM_ERP_V40_GUEST";
@@ -1907,12 +1907,12 @@ function handleImportFile(file){
         S=normalizeState(data,currentUser?currentUser.businessName:"");
       }else{
         const inc=normalizeState(data,"");
-        ["warehouses","accounts","products","customers","suppliers","sales","purchases","tickets","transactions","debts","journal","returns","quotes","contracts","contractInvoices","installments","stockMovements","cashClosings","staff","auditLog","warrantyClaims","parkedCarts","branches","attendance","payrolls","purchaseOrders","loyaltyLog","buybacks","supplierRma","currencyExchanges","drivers","deliveryOrders","fiscalClosings","whatsappLogs","deliveryZones"]
+        ["warehouses","accounts","products","customers","suppliers","sales","purchases","tickets","transactions","debts","journal","returns","quotes","contracts","contractInvoices","installments","stockMovements","cashClosings","staff","auditLog","warrantyClaims","parkedCarts","branches","attendance","payrolls","purchaseOrders","loyaltyLog","buybacks","supplierRma","currencyExchanges","drivers","deliveryOrders","fiscalClosings","whatsappLogs","deliveryZones","bundles","recurringExpenses","vouchers","serviceSubscriptions","paymentMethods","paymentLinks","webOrders"]
         .forEach(k=>{const ids=new Set(S[k].map(x=>x.id));
           inc[k].forEach(x=>{if(x&&x.id&&!ids.has(x.id))S[k].push(x)})});
         ["productCategories","incomeCategories","expenseCategories"].forEach(k=>{
           inc[k].forEach(c=>{if(S[k].indexOf(c)<0)S[k].push(c)})});
-        ["sale","purchase","ticket","ret","quote","contract","contractInv","installment","transfer","closing","claim","po","payroll","buyback","rma","fx","delivery","fiscal"].forEach(k=>{
+        ["sale","purchase","ticket","ret","quote","contract","contractInv","installment","transfer","closing","claim","po","payroll","buyback","rma","fx","delivery","fiscal","bundle","voucher","sub","webOrder"].forEach(k=>{
           S.seq[k]=Math.max(parseNum(S.seq[k]),parseNum(inc.seq[k]))});
       }
       save();render();toast(importMode==="replace"?"استُبدلت بيانات هذا الحساب بالنسخة المستوردة":"دُمجت النسخة المستوردة في هذا الحساب");
@@ -8102,7 +8102,7 @@ if(document.readyState!=="loading")initApp();
     const out = _prevNormalizeState(data, businessName);
     out.settings.printer = Object.assign({ width: 80, address: "", name: "", autoDrawer: false }, out.settings.printer || {});
     if ([58,80].indexOf(parseNum(out.settings.printer.width)) < 0) out.settings.printer.width = 80;
-    ["buybacks","supplierRma","currencyExchanges","drivers","deliveryOrders","fiscalClosings","whatsappLogs","deliveryZones"].forEach(k => { if (!Array.isArray(out[k])) out[k] = []; });
+    ["buybacks","supplierRma","currencyExchanges","drivers","deliveryOrders","fiscalClosings","whatsappLogs","deliveryZones","bundles","recurringExpenses","vouchers","serviceSubscriptions","paymentMethods","paymentLinks","webOrders"].forEach(k => { if (!Array.isArray(out[k])) out[k] = []; });
     out.seq = Object.assign({ buyback: 0, rma: 0, fx: 0 }, out.seq || {});
     (out.products || []).forEach(p => {
       p.priceWholesale = Math.max(0, parseNum(p.priceWholesale));
@@ -9418,7 +9418,7 @@ if(document.readyState!=="loading")initApp();
     }
     delete out.settings.whatsappApi.accessToken;
     delete out.settings.whatsappApi.webhookUrl;
-    ["drivers","deliveryOrders","fiscalClosings","whatsappLogs","deliveryZones"].forEach(k => {
+    ["drivers","deliveryOrders","fiscalClosings","whatsappLogs","deliveryZones","bundles","recurringExpenses","vouchers","serviceSubscriptions","paymentMethods","paymentLinks","webOrders"].forEach(k => {
       if (!Array.isArray(out[k])) out[k] = [];
     });
     out.seq = Object.assign({ delivery: 0, fiscal: 0 }, out.seq || {});
@@ -12558,6 +12558,2559 @@ if(document.readyState!=="loading")initApp();
       printFiscalClosingCertificate
     });
   }
+  render();
+})();
+</script>
+<!-- ==================== ترقية المنصة الشاملة إلى الإصدار v12.0.0 (توافق الجوال الكامل + 17 منظومة ذكية) ==================== -->
+<style id="atm-v12-styles">
+  /* ==================== أولاً: إصلاح شامل لشاشات العرض على الجوال (320px - 640px) ==================== */
+  html, body {
+    max-width: 100%;
+    overflow-x: clip;
+  }
+  main {
+    width: 100%;
+    padding: 12px 12px calc(106px + env(safe-area-inset-bottom));
+  }
+  .card, .modal, .stat, .prod-tile, .icon-tile, .kpi-box-v8 {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .row > *, .grid > *, .grid2 > * {
+    min-width: 0;
+  }
+  /* حاوية تمرير أفقي ناعم لكافة الجداول العريضة حتى لا تكسر عرض الجوال */
+  .tbl-scroll {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    border-radius: 10px;
+    margin: 4px 0;
+  }
+  .tbl-scroll table {
+    min-width: 420px;
+  }
+  .tabs, .view-switch {
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .tabs::-webkit-scrollbar, .view-switch::-webkit-scrollbar { display: none; }
+
+  /* تحسين النوافذ المنبثقة مع لوحة مفاتيح الجوال */
+  #modalWrap {
+    padding-top: env(safe-area-inset-top);
+  }
+  .modal {
+    max-height: 88vh;
+    max-height: 88dvh;
+    overscroll-behavior: contain;
+  }
+
+  /* ضبط الترويسة والشبكات والصفوف على شاشات الجوال */
+  @media (max-width: 600px) {
+    header {
+      gap: 6px !important;
+      padding: 8px 10px !important;
+    }
+    header .logoIc, header img {
+      width: 36px !important;
+      height: 36px !important;
+      font-size: 20px !important;
+    }
+    #backBtn {
+      min-width: 36px !important;
+      height: 36px !important;
+      font-size: 18px !important;
+      border-radius: 10px !important;
+    }
+    header .t b { font-size: 14.5px !important; }
+    header .t span { font-size: 10.5px !important; }
+    #hdrCmdBtn { display: none !important; }
+    #hdrStoreBtn, .v10-store-pill {
+      max-width: 88px !important;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      padding: 4px 7px !important;
+      font-size: 11px !important;
+    }
+    #hdrStaffBtn, .staff-bar {
+      max-width: 72px !important;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      padding: 4px 7px !important;
+      font-size: 11px !important;
+    }
+    .hdrIcon {
+      min-width: 34px !important;
+      height: 34px !important;
+      font-size: 15.5px !important;
+      border-radius: 9px !important;
+      padding: 0 !important;
+    }
+    .item {
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .item .grow {
+      flex: 1 1 56%;
+      min-width: 155px;
+    }
+    .voice-fab {
+      width: 44px !important;
+      height: 44px !important;
+      font-size: 19px !important;
+      bottom: calc(74px + env(safe-area-inset-bottom)) !important;
+      left: 12px !important;
+    }
+    nav.bottom button {
+      font-size: 11.5px;
+      padding: 6px 1px;
+    }
+    nav.bottom button .ic { font-size: 20px; }
+    th, td { padding: 7px 5px; font-size: 12.5px; }
+  }
+
+  @media (max-width: 460px) {
+    .grid2:not(.keep2) {
+      grid-template-columns: 1fr !important;
+      gap: 8px;
+    }
+    .chk-grid {
+      grid-template-columns: 1fr !important;
+    }
+    .app-icon-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+      gap: 8px !important;
+    }
+    .icon-tile {
+      padding: 11px 5px 10px !important;
+      min-height: 96px !important;
+      border-radius: 15px !important;
+    }
+    .tile-ic {
+      width: 42px !important;
+      height: 42px !important;
+      font-size: 21px !important;
+      margin-bottom: 6px !important;
+    }
+    .tile-lbl { font-size: 12px !important; word-break: break-word; }
+    .tile-sub { font-size: 10px !important; }
+    .entity-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      gap: 8px !important;
+    }
+    .entity-grid.wide {
+      grid-template-columns: 1fr !important;
+    }
+    .kpi-grid-v8 {
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      gap: 8px !important;
+    }
+    .kpi-box-v8 { padding: 10px !important; gap: 8px !important; }
+    .kpi-ic-v8 { width: 36px !important; height: 36px !important; font-size: 17px !important; }
+    .kpi-body-v8 .kv { font-size: 15.5px !important; }
+    .v11-auth-tools-grid { grid-template-columns: 1fr 1fr !important; gap: 7px !important; }
+    .btn { padding: 11px 14px; font-size: 15px; min-height: 46px; }
+  }
+  @media (max-width: 345px) {
+    .app-icon-grid, .entity-grid, .kpi-grid-v8, .v11-auth-tools-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    }
+  }
+
+  /* ==================== ثانياً: أنماط المنظومات الـ 17 الجديدة في v12.0.0 ==================== */
+  .live-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #10b981;
+    box-shadow: 0 0 0 3px rgba(16, 185, 129, .28);
+    margin-left: 4px;
+  }
+  /* كاشير 3 لمسات السريع */
+  .qpos-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+    gap: 8px;
+    margin-bottom: 130px;
+  }
+  @media (max-width: 420px) {
+    .qpos-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  .qpos-tile {
+    background: var(--card);
+    border: 1.5px solid var(--line);
+    border-radius: 15px;
+    padding: 10px 8px;
+    text-align: center;
+    cursor: pointer;
+    font-family: inherit;
+    color: var(--ink);
+    position: relative;
+    transition: transform .1s, border-color .15s;
+  }
+  .qpos-tile:active { transform: scale(.95); }
+  .qpos-tile.in-cart { border-color: var(--ok); background: rgba(14, 159, 110, .07); }
+  .qpos-qty-badge {
+    position: absolute;
+    top: 6px;
+    left: 6px;
+    background: var(--ok);
+    color: #fff;
+    border-radius: 99px;
+    min-width: 22px;
+    height: 22px;
+    line-height: 22px;
+    font-size: 12px;
+    font-weight: 900;
+    padding: 0 6px;
+  }
+  .qpos-dock {
+    position: fixed;
+    bottom: calc(64px + env(safe-area-inset-bottom));
+    right: 10px;
+    left: 10px;
+    max-width: 1040px;
+    margin: 0 auto;
+    z-index: 42;
+    background: var(--navy);
+    color: #fff;
+    border-radius: 18px;
+    padding: 10px 12px;
+    box-shadow: 0 10px 28px rgba(6, 18, 41, .38);
+  }
+  html.dark .qpos-dock { background: #0b1730; border: 1px solid var(--blue2); }
+
+  /* لوحة كانبان ورشة الصيانة الحية (Kanban & SLA) */
+  .kanban-wrap {
+    display: flex;
+    gap: 10px;
+    overflow-x: auto;
+    padding-bottom: 12px;
+    -webkit-overflow-scrolling: touch;
+    scroll-snap-type: x mandatory;
+  }
+  .kanban-col {
+    flex: 0 0 272px;
+    max-width: 84vw;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 10px;
+    scroll-snap-align: start;
+  }
+  html.dark .kanban-col { background: #101a30; }
+  .kanban-card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 13px;
+    padding: 10px;
+    margin-top: 8px;
+    box-shadow: 0 2px 6px rgba(10, 31, 68, .05);
+  }
+  .sla-ok   { background: #dcfce7; color: #166534; }
+  .sla-warn { background: #fef3c7; color: #92400e; }
+  .sla-late { background: #fee2e2; color: #991b1b; font-weight: 900; }
+  html.dark .sla-ok   { background: #0d3a2a; color: #7fe3bb; }
+  html.dark .sla-warn { background: #4a3510; color: #ffd28a; }
+  html.dark .sla-late { background: #4a1712; color: #ffb3ab; }
+
+  /* شريط القراءة فقط للمحاسب الخارجي */
+  .readonly-ribbon {
+    background: linear-gradient(90deg, #7c2d12, #b45309);
+    color: #fff;
+    text-align: center;
+    font-size: 12px;
+    font-weight: 800;
+    padding: 5px 10px;
+  }
+</style>
+
+<input type="file" id="v12EncRestoreInput" accept=".json,.atmbak,application/json" style="display:none">
+<input type="file" id="v12BulkCsvInput" accept=".csv,text/csv,text/plain" style="display:none">
+
+<script id="atm-v12-upgrade">
+"use strict";
+(function(){
+  const V12_VERSION = "12.0.0";
+  document.title = "منصة أبوتميم ERP وإدارة المتجر v" + V12_VERSION;
+  const verEl = document.querySelector("header .ver");
+  if (verEl) verEl.textContent = "v" + V12_VERSION;
+
+  /* ==================== ٠. مغلّف الجداول التلقائي للجوال + فحص القراءة فقط للمحاسب الخارجي ==================== */
+  function wrapTablesForMobile(root){
+    if (!root) return;
+    root.querySelectorAll("table").forEach(tbl => {
+      if (tbl.parentElement && tbl.parentElement.classList.contains("tbl-scroll")) return;
+      if (tbl.closest("#printArea")) return;
+      const wrap = document.createElement("div");
+      wrap.className = "tbl-scroll";
+      tbl.parentNode.insertBefore(wrap, tbl);
+      wrap.appendChild(tbl);
+    });
+  }
+
+  function isReadOnlyAuditor(){
+    const st = window.__atmActiveStaff;
+    return !!(st && st.role === "محاسب خارجي");
+  }
+  function blockIfReadOnly(){
+    if (isReadOnlyAuditor()) {
+      toast("🔒 حساب «محاسب خارجي» بصلاحية قراءة ومراجعة وتصدير فقط — لا يُسمح بالتعديل أو الحفظ");
+      return true;
+    }
+    return false;
+  }
+  function isFiscalLockedV12(d){
+    const c = S.settings && S.settings.closedThroughDate;
+    return !!(c && d && String(d).slice(0, 10) <= c);
+  }
+
+  Object.assign(F, {
+    qposCat: "",
+    qposQ: "",
+    qposPayMode: "cash",
+    kanbanEng: "",
+    storefrontSlug: "",
+    shopQ: "",
+    shopCat: "",
+    taxPeriod: "month",
+    couponCodeIn: ""
+  });
+
+  /* ==================== ١. تهيئة مخازن البيانات الجديدة في v12.0.0 ==================== */
+  const _v11DefaultState = defaultState;
+  defaultState = function(businessName){
+    const st = _v11DefaultState(businessName);
+    st.settings.defaultSlaHours = 24;
+    st.settings.taxConfig = { enabled: false, ratePct: 0, taxNumber: "", label: "ضريبة القيمة المضافة" };
+    st.settings.fxRefRates = { baseCurrency: "YER", USD_TO_YER: 0, SAR_TO_YER: 0, USD_TO_SAR: 0, updatedAt: "" };
+    st.settings.ownerDigest = { autoShowDaily: true, lastShownDate: "", ownerWhatsapp: "" };
+    st.settings.storefront = { enabled: true, slug: "", welcomeNote: "أهلاً بكم في متجرنا الإلكتروني — اختر منتجاتك وأرسل طلبك مباشرة عبر واتساب", allowDelivery: true };
+    st.settings.restrictManualDiscount = false;
+    st.bundles = [];
+    st.recurringExpenses = [];
+    st.vouchers = [];
+    st.serviceSubscriptions = [];
+    st.paymentMethods = [];
+    st.paymentLinks = [];
+    st.webOrders = [];
+    st.seq = Object.assign(st.seq || {}, { bundle: 0, voucher: 0, sub: 0, webOrder: 0 });
+    return st;
+  };
+
+  const _v11NormalizeState = normalizeState;
+  normalizeState = function(data, businessName){
+    const out = _v11NormalizeState(data, businessName);
+    out.settings.defaultSlaHours = Math.max(1, parseNum(out.settings.defaultSlaHours || 24));
+    out.settings.taxConfig = Object.assign({ enabled: false, ratePct: 0, taxNumber: "", label: "ضريبة القيمة المضافة" }, out.settings.taxConfig || {});
+    out.settings.fxRefRates = Object.assign({ baseCurrency: "YER", USD_TO_YER: 0, SAR_TO_YER: 0, USD_TO_SAR: 0, updatedAt: "" }, out.settings.fxRefRates || {});
+    out.settings.ownerDigest = Object.assign({ autoShowDaily: true, lastShownDate: "", ownerWhatsapp: "" }, out.settings.ownerDigest || {});
+    out.settings.storefront = Object.assign({ enabled: true, slug: "", welcomeNote: "أهلاً بكم في متجرنا الإلكتروني — اختر منتجاتك وأرسل طلبك مباشرة عبر واتساب", allowDelivery: true }, out.settings.storefront || {});
+    out.settings.restrictManualDiscount = !!out.settings.restrictManualDiscount;
+    ["bundles","recurringExpenses","vouchers","serviceSubscriptions","paymentMethods","paymentLinks","webOrders"].forEach(k => {
+      if (!Array.isArray(out[k])) out[k] = [];
+    });
+    out.seq = Object.assign({ bundle: 0, voucher: 0, sub: 0, webOrder: 0 }, out.seq || {});
+    (out.products || []).forEach(p => {
+      if (typeof p.showInStorefront !== "boolean") p.showInStorefront = true;
+    });
+    (out.tickets || []).forEach(t => {
+      if (!t.slaHours) t.slaHours = out.settings.defaultSlaHours || 24;
+    });
+    return out;
+  };
+  S = normalizeState(S);
+
+  /* تطبيق حارس القراءة فقط على الحفظ والعمليات الحساسة عندما يكون المناوب محاسباً خارجياً */
+  const _v11Save = save;
+  save = function(){
+    if (isReadOnlyAuditor()) return;
+    return _v11Save();
+  };
+  ["productForm","purchaseForm","ticketForm","txForm","accountForm","debtForm","partyForm","contractForm"].forEach(fnName => {
+    if (typeof window[fnName] === "function") {
+      const orig = window[fnName];
+      window[fnName] = function(){
+        if (blockIfReadOnly()) return;
+        return orig.apply(this, arguments);
+      };
+    }
+  });
+
+  /* إضافة خيار «محاسب خارجي» (قراءة فقط) إلى نموذج إضافة الموظفين */
+  const _v11StaffForm = window.staffForm;
+  window.staffForm = function(){
+    if (blockIfReadOnly()) return;
+    _v11StaffForm();
+    const sel = $("sf_role");
+    if (sel && !Array.from(sel.options).some(o => o.value === "محاسب خارجي")) {
+      const opt = document.createElement("option");
+      opt.value = "محاسب خارجي";
+      opt.textContent = "محاسب خارجي (قراءة ومراجعة فقط)";
+      sel.appendChild(opt);
+    }
+  };
+
+  /* السماح للمحاسب الخارجي بقراءة التقارير والمالية دون تعديل */
+  function canReadFinanceV12(){
+    const st = window.__atmActiveStaff;
+    return !st || st.role === "مدير" || st.role === "محاسب" || st.role === "محاسب خارجي";
+  }
+  function canManageAdminV12(){
+    const st = window.__atmActiveStaff;
+    return !st || st.role === "مدير";
+  }
+
+  /* ==================== ٢. المزامنة الحية اللحظية بين أجهزتك (Live SSE Stream + Heartbeat) ==================== */
+  let _liveEvtSource = null;
+  let _liveConnected = false;
+
+  function syncTokenV12(){
+    return sessionStorage.getItem("ATM_ERP_V60_SYNCTOK_" + (isGuest ? "guest" : (currentUser ? currentUser.id : "anon"))) || "";
+  }
+
+  window.startLiveSyncStreamV12 = function(){
+    if (_liveEvtSource) { try { _liveEvtSource.close(); } catch (_) {} _liveEvtSource = null; }
+    _liveConnected = false;
+    const base = ((S.settings && S.settings.syncUrl) || "").replace(/\/+$/, "");
+    const tok = syncTokenV12();
+    if (!base || !tok || typeof EventSource === "undefined" || (!currentUser && !isGuest)) return;
+    try {
+      const url = base + "/api/sync/stream?token=" + encodeURIComponent(tok);
+      const es = new EventSource(url);
+      _liveEvtSource = es;
+      es.onopen = () => { _liveConnected = true; };
+      es.addEventListener("sync_update", (ev) => {
+        try {
+          const info = JSON.parse(ev.data || "{}");
+          const myDevId = (JSON.parse(localStorage.getItem("ATM_ERP_V11_DEVICE_META") || "{}")).id || "";
+          if (info.device_id && info.device_id === myDevId) return;
+          const remoteRev = parseNum(info.sync_revision);
+          const localRev = parseNum(S.settings.syncRevision);
+          const lastSynced = parseNum(S.settings.lastSyncedRevision);
+          if (remoteRev > lastSynced) {
+            if (localRev <= lastSynced && !isReadOnlyAuditor()) {
+              /* الجهاز الحالي ليس عليه تعديلات غير مرفوعة: اسحب التحديث الحي بصمت */
+              fetch(base + "/api/sync/pull", { headers: { "Authorization": "Bearer " + tok } })
+                .then(r => r.ok ? r.json() : null)
+                .then(d => {
+                  if (d && d.snapshot) {
+                    S = normalizeState(d.snapshot, currentUser ? currentUser.businessName : "");
+                    S.settings.lastSyncedRevision = parseNum(S.settings.syncRevision);
+                    _v11Save();
+                    render();
+                    toast("🟢 مزامنة حية: حُدّثت البيانات للتو من جهاز «" + (info.device_name || "آخر") + "»");
+                  }
+                }).catch(() => {});
+            } else {
+              toast("☁️ وصل تحديث جديد من جهاز «" + (info.device_name || "آخر") + "» — افتح مركز المزامنة للمراجعة");
+            }
+          }
+        } catch (_) {}
+      });
+      es.onerror = () => { _liveConnected = false; };
+    } catch (_) {}
+  };
+
+  /* إعادة ربط قناة المزامنة الحية عند ربط جلسة الخادم */
+  if (typeof window.loginServerSync === "function") {
+    const _v11LoginSync = window.loginServerSync;
+    window.loginServerSync = async function(){
+      await _v11LoginSync();
+      startLiveSyncStreamV12();
+    };
+  }
+  setInterval(() => {
+    if ((currentUser || isGuest) && S.settings && S.settings.syncUrl && syncTokenV12() && !_liveEvtSource) {
+      startLiveSyncStreamV12();
+    }
+  }, 15000);
+
+  /* ==================== ٣. النسخ الاحتياطي المشفر بكلمة سر (AES-256-GCM) والاستعادة بخطوة واحدة ==================== */
+  async function deriveAesKeyFromPassword(password, saltBytes, usage){
+    const enc = new TextEncoder();
+    const baseKey = await crypto.subtle.importKey("raw", enc.encode(password), "PBKDF2", false, ["deriveKey"]);
+    return crypto.subtle.deriveKey(
+      { name: "PBKDF2", salt: saltBytes, iterations: 120000, hash: "SHA-256" },
+      baseKey,
+      { name: "AES-GCM", length: 256 },
+      false,
+      usage
+    );
+  }
+  function bytesToB64(bytes){
+    let bin = "";
+    const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+    for (let i = 0; i < u8.length; i += 0x8000) bin += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
+    return btoa(bin);
+  }
+  function b64ToBytes(b64){
+    const bin = atob(b64);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  window.openEncryptedBackupModal = function(){
+    if (!canManageAdminV12()) return toast("للمالك أو المدير فقط");
+    openModal("🔐 النسخ الاحتياطي المشفّر (AES-256) والاستعادة بخطوة واحدة",
+      "<p class='sub' style='line-height:1.85'>يشفّر كامل بيانات المحل خوارزمياً بـ <b>AES-256-GCM + PBKDF2</b> بكلمة سر تختارها قبل حفظ الملف، فلا يمكن قراءة الملف خارج جهازك إلا بكلمة سرك. احتفظ بكلمة سر النسخة جيداً (لا يمكن فك التشفير بدونها).</p>" +
+      "<div class='card' style='background:var(--bg)'><b>⬇️ تصدير نسخة مشفّرة بكلمة سر</b>" +
+      "<label style='margin-top:8px;display:block'>كلمة سر تشفير النسخة * (6 أحرف على الأقل)</label>" +
+      "<input id='enc_pw1' type='password' placeholder='كلمة سر التشفير'>" +
+      "<label>تأكيد كلمة سر التشفير *</label>" +
+      "<input id='enc_pw2' type='password' placeholder='أعد كتابة كلمة السر'>" +
+      "<button class='btn ok block' onclick='exportEncryptedBackupNow()'>🔐 تشفير وتنزيل النسخة الآن</button></div>" +
+      "<div class='card'><b>⬆️ استعادة بخطوة واحدة (يدعم الملفات المشفّرة والعادية)</b>" +
+      "<p class='sub'>اختر ملف النسخة الاحتياطية (<code>.atmbak.json</code> أو <code>.json</code>)، وستُحفظ لقطة أمان محلية تلقائياً قبل الاستعادة.</p>" +
+      "<button class='btn block' onclick=\"$('v12EncRestoreInput').click()\">📂 اختيار ملف النسخة والاستعادة بخطوة واحدة</button></div>");
+  };
+
+  window.exportEncryptedBackupNow = async function(){
+    if (!canManageAdminV12()) return;
+    const p1 = $("enc_pw1") ? $("enc_pw1").value : "";
+    const p2 = $("enc_pw2") ? $("enc_pw2").value : "";
+    if (p1.length < 6) return toast("كلمة سر التشفير يجب أن تكون 6 أحرف على الأقل");
+    if (p1 !== p2) return toast("كلمتا سر التشفير غير متطابقتين");
+    if (!window.crypto || !crypto.subtle) return toast("هذا المتصفح لا يدعم WebCrypto لتشفير AES-256");
+    try {
+      const salt = new Uint8Array(16); crypto.getRandomValues(salt);
+      const iv = new Uint8Array(12); crypto.getRandomValues(iv);
+      const key = await deriveAesKeyFromPassword(p1, salt, ["encrypt"]);
+      const plainBytes = new TextEncoder().encode(backupJson());
+      const cipherBuf = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, plainBytes);
+      const envelope = JSON.stringify({
+        app: "ATM_ERP_ENC",
+        version: V12_VERSION,
+        alg: "AES-256-GCM",
+        kdf: "PBKDF2-SHA256",
+        iter: 120000,
+        exportedAt: nowISO(),
+        salt: bytesToB64(salt),
+        iv: bytesToB64(iv),
+        cipher: bytesToB64(cipherBuf)
+      }, null, 2);
+      S.settings.lastBackupAt = nowISO();
+      save();
+      const slug = isGuest ? "guest" : (currentUser ? currentUser.username : "account");
+      exportFile("erp-encrypted-" + slug + "-" + todayStr() + ".atmbak.json", envelope, "application/json");
+      closeModal(); render();
+      toast("🔐 تم تشفير وتنزيل النسخة الاحتياطية بنجاح");
+    } catch (e) {
+      toast("تعذر التشفير: " + (e.message || "خطأ"));
+    }
+  };
+
+  $("v12EncRestoreInput").addEventListener("change", (e) => {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = "";
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(reader.result);
+        if (parsed && parsed.app === "ATM_ERP_ENC" && parsed.cipher) {
+          window._pendingEncEnvelope = parsed;
+          openModal("🔓 فك تشفير واستعادة النسخة بخطوة واحدة",
+            "<p class='sub'>تاريخ النسخة المشفرة: <b>" + esc(String(parsed.exportedAt || "").slice(0, 16).replace("T", " ")) + "</b></p>" +
+            "<label>أدخل كلمة سر النسخة المشفّرة *</label>" +
+            "<input id='dec_pw_in' type='password' onkeydown=\"if(event.key==='Enter')confirmOneStepEncryptedRestore()\">" +
+            (!currentUser && !isGuest ? "<label>اسم النشاط للحساب المحلي (إن كنت على شاشة الدخول)</label><input id='dec_biz_in' placeholder='مثال: مركز الهواتف'>" : "") +
+            "<button class='btn ok block' onclick='confirmOneStepEncryptedRestore()'>🔓 فك التشفير والاستعادة الفورية</button>");
+          setTimeout(() => { if ($("dec_pw_in")) $("dec_pw_in").focus(); }, 40);
+          return;
+        }
+        const data = parsed && parsed.data ? parsed.data : parsed;
+        if (!data || typeof data !== "object" || !data.settings) throw new Error("bad");
+        applyOneStepRestoreData(data, "");
+      } catch (_) {
+        toast("⚠️ ملف النسخة الاحتياطية غير صالح");
+      }
+    };
+    reader.readAsText(file);
+  });
+
+  window.confirmOneStepEncryptedRestore = async function(){
+    const env = window._pendingEncEnvelope;
+    if (!env) return;
+    const pw = $("dec_pw_in") ? $("dec_pw_in").value : "";
+    const bizHint = val("dec_biz_in");
+    if (!pw) return toast("أدخل كلمة سر فك التشفير");
+    try {
+      const salt = b64ToBytes(env.salt);
+      const iv = b64ToBytes(env.iv);
+      const cipher = b64ToBytes(env.cipher);
+      const key = await deriveAesKeyFromPassword(pw, salt, ["decrypt"]);
+      const plainBuf = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, cipher);
+      const plainJson = new TextDecoder().decode(plainBuf);
+      const parsed = JSON.parse(plainJson);
+      const data = parsed && parsed.data ? parsed.data : parsed;
+      if (!data || !data.settings) throw new Error("bad");
+      window._pendingEncEnvelope = null;
+      await applyOneStepRestoreData(data, bizHint);
+    } catch (_) {
+      toast("🚨 كلمة سر النسخة غير صحيحة أو الملف تالف");
+    }
+  };
+
+  async function applyOneStepRestoreData(data, bizHint){
+    if (!currentUser && !isGuest) {
+      /* استعادة بخطوة واحدة مباشرة من شاشة الدخول: إن وُجد حساب واحد نستخدمه أو نفتح وضع الضيف/حساب مستعاد */
+      const auth = loadAuth();
+      if (auth.users.length === 1) {
+        const u = auth.users[0];
+        enterApp({ id: u.id, username: u.username, businessName: u.businessName, contact: u.contact || "" });
+      } else {
+        enterGuest();
+      }
+    }
+    try { localStorage.setItem("ATM_ERP_V12_PRERESTORE_BACKUP", JSON.stringify({ at: nowISO(), storeKey: STORE_KEY, data: S })); } catch (_) {}
+    S = normalizeState(data, bizHint || (currentUser ? currentUser.businessName : ""));
+    if (window.__atmLogAudit) window.__atmLogAudit("استعادة بخطوة واحدة", "استعادة شاملة لبيانات الحساب");
+    save(); closeModal(); render();
+    toast("✅ تمت الاستعادة الشاملة بخطوة واحدة بنجاح!");
+  }
+
+  /* ==================== ٤. عروض الحزم والباقات الذكية (Product Bundles — #11) ==================== */
+  function bundleAvailableQty(b){
+    if (!b || !Array.isArray(b.components) || !b.components.length) return 0;
+    let minAvail = Infinity;
+    b.components.forEach(comp => {
+      const p = prodById(comp.productId);
+      const need = Math.max(1, parseNum(comp.qty));
+      if (!p || p.currency !== b.currency) { minAvail = 0; return; }
+      const q = Math.floor(prodQty(p) / need);
+      if (q < minAvail) minAvail = q;
+    });
+    return isFinite(minAvail) ? Math.max(0, minAvail) : 0;
+  }
+  function bundleTotalCost(b){
+    if (!b || !Array.isArray(b.components)) return 0;
+    return round2(b.components.reduce((sum, comp) => {
+      const p = prodById(comp.productId);
+      return sum + (p ? parseNum(p.cost) * Math.max(1, parseNum(comp.qty)) : 0);
+    }, 0));
+  }
+  function bundleStandalonePrice(b){
+    if (!b || !Array.isArray(b.components)) return 0;
+    return round2(b.components.reduce((sum, comp) => {
+      const p = prodById(comp.productId);
+      return sum + (p ? parseNum(p.price) * Math.max(1, parseNum(comp.qty)) : 0);
+    }, 0));
+  }
+
+  let _bundleDraftComps = [];
+  window.openBundleFormModal = function(bundleId){
+    if (blockIfReadOnly()) return;
+    const b = bundleId ? (S.bundles || []).find(x => x.id === bundleId) : null;
+    _bundleDraftComps = b && Array.isArray(b.components) ? b.components.map(c => Object.assign({}, c)) : [];
+    renderBundleFormModal(bundleId, b ? b.name : "", b ? b.price : "", b ? b.currency : S.settings.defaultCurrency);
+  };
+
+  function renderBundleFormModal(bundleId, nameVal, priceVal, curVal){
+    const curProds = S.products.filter(p => p.currency === curVal);
+    openModal(bundleId ? "🎁 تعديل باقة ذكية" : "🎁 إنشاء عرض حزمة / باقة ذكية",
+      "<p class='sub'>اجمع عدة أصناف (مثل هاتف + غلاف + حماية شاشة + شاحن) بسعر باقة موحّد؛ عند بيع الباقة يُخصم كل مكوّن من مخزونه الفعلي آلياً وتُحسب التكلفة والربحية بدقة.</p>" +
+      "<label>اسم الباقة *</label><input id='bnd_name' value='" + esc(nameVal) + "' placeholder='مثال: باقة الهاتف المتكاملة (جهاز + شاحن + حماية)'>" +
+      "<div class='grid2'><div><label>عملة الباقة</label><select id='bnd_cur' onchange='onBundleCurChange(\"" + esc(bundleId || "") + "\")'>" + curOptions(curVal) + "</select></div>" +
+      "<div><label>سعر بيع الباقة المجمّع *</label><input id='bnd_price' inputmode='decimal' value='" + esc(priceVal) + "' oninput='refreshBundleMarginBox()'></div></div>" +
+      "<h3>مكوّنات الباقة (" + _bundleDraftComps.length + ")</h3>" +
+      "<div class='row'><select id='bnd_add_prod' style='flex:2'>" +
+      (curProds.length ? curProds.map(p => "<option value='" + esc(p.id) + "'>" + esc(p.name) + " (سعر: " + fmt(p.price) + " | متوفر: " + prodQty(p) + ")</option>").join("") : "<option value=''>لا منتجات بهذه العملة</option>") +
+      "</select><input id='bnd_add_qty' inputmode='numeric' value='1' style='width:70px;flex:0 0 70px' placeholder='العدد'>" +
+      "<button type='button' class='btn sec sm' style='flex:0 0 auto' onclick='addCompToBundleDraft(\"" + esc(bundleId || "") + "\")'>➕ إرفاق</button></div>" +
+      "<div class='card' style='background:var(--bg);margin-top:6px'>" +
+      (_bundleDraftComps.length ? _bundleDraftComps.map((c, idx) => {
+        const p = prodById(c.productId);
+        return "<div class='item'><div class='grow'><b>" + esc(p ? p.name : c.name) + "</b> × " + c.qty +
+          "<div class='sub'>تكلفة المكوّن: " + fmt(p ? p.cost * c.qty : 0) + " | مفرد: " + fmt(p ? p.price * c.qty : 0) + "</div></div>" +
+          "<button type='button' class='btn bad sm' onclick='removeBundleCompDraft(" + idx + ",\"" + esc(bundleId || "") + "\")'>✕</button></div>";
+      }).join("") : "<div class='sub'>أضف مكوّنين أو أكثر لتشكيل الباقة</div>") + "</div>" +
+      "<div id='bnd_margin_box' class='card'></div>" +
+      "<button class='btn ok block' onclick='saveBundleRecord(\"" + esc(bundleId || "") + "\")'>💾 حفظ الباقة الذكية</button>");
+    refreshBundleMarginBox();
+  }
+
+  window.onBundleCurChange = function(bid){
+    _bundleDraftComps = [];
+    renderBundleFormModal(bid, val("bnd_name"), val("bnd_price"), val("bnd_cur"));
+  };
+  window.addCompToBundleDraft = function(bid){
+    const pid = val("bnd_add_prod"), q = Math.max(1, Math.floor(num("bnd_add_qty") || 1));
+    const p = prodById(pid);
+    if (!p) return toast("اختر منتجاً أولاً");
+    const ex = _bundleDraftComps.find(x => x.productId === pid);
+    if (ex) ex.qty += q;
+    else _bundleDraftComps.push({ productId: p.id, name: p.name, qty: q });
+    renderBundleFormModal(bid, val("bnd_name"), val("bnd_price"), val("bnd_cur"));
+  };
+  window.removeBundleCompDraft = function(idx, bid){
+    _bundleDraftComps.splice(idx, 1);
+    renderBundleFormModal(bid, val("bnd_name"), val("bnd_price"), val("bnd_cur"));
+  };
+  window.refreshBundleMarginBox = function(){
+    const box = $("bnd_margin_box"); if (!box) return;
+    const cur = val("bnd_cur") || S.settings.defaultCurrency;
+    const bPrice = round2(num("bnd_price"));
+    const tempB = { currency: cur, components: _bundleDraftComps };
+    const cost = bundleTotalCost(tempB);
+    const retailSum = bundleStandalonePrice(tempB);
+    const profit = round2(bPrice - cost);
+    const saving = round2(retailSum - bPrice);
+    box.innerHTML = "<div class='sub'>مجموع أسعار المكونات منفردة: <b>" + money(retailSum, cur) + "</b> • إجمالي التكلفة الفعلية: <b>" + money(cost, cur) + "</b><br>" +
+      "وفر العميل: <b style='color:var(--blue)'>" + money(Math.max(0, saving), cur) + "</b> • صافي ربح الباقة الواحدة: <b style='color:" + (profit >= 0 ? "var(--ok)" : "var(--bad)") + "'>" + money(profit, cur) + "</b></div>";
+  };
+
+  window.saveBundleRecord = function(bundleId){
+    const name = val("bnd_name"), cur = val("bnd_cur") || S.settings.defaultCurrency, price = round2(num("bnd_price"));
+    if (!name) return toast("أدخل اسم الباقة");
+    if (_bundleDraftComps.length < 1) return toast("أضف مكوّناً واحداً على الأقل للباقة");
+    if (price <= 0) return toast("أدخل سعر بيع الباقة");
+    if (bundleId) {
+      const ex = (S.bundles || []).find(x => x.id === bundleId);
+      if (ex) Object.assign(ex, { name, currency: cur, price, components: _bundleDraftComps });
+    } else {
+      S.seq.bundle = (parseNum(S.seq.bundle) || 0) + 1;
+      S.bundles.unshift({
+        id: uid("bnd"), code: "BND-" + S.seq.bundle, name, currency: cur, price,
+        showInStorefront: true, components: _bundleDraftComps, createdAt: todayStr()
+      });
+    }
+    if (window.__atmLogAudit) window.__atmLogAudit("حفظ باقة ذكية", name + " (" + money(price, cur) + ")");
+    save(); closeModal(); render(); toast("🎁 حُفظت الباقة الذكية بنجاح");
+  };
+
+  /* إضافة الباقة إلى السلة بتوزيع سعر الباقة نسبياً على مكوناتها الفعلية لضمان دقة خصم المخزون وIMEI وتكلفة البضاعة المباعة والمرتجعات */
+  window.addBundleToCartV12 = function(kind, bundleId){
+    const b = (S.bundles || []).find(x => x.id === bundleId);
+    if (!b) return;
+    if (bundleAvailableQty(b) <= 0) return toast("⚠️ أحد مكونات الباقة غير متوفر بالكمية المطلوبة في المخزون");
+    const cart = cartOf(kind);
+    if (cart.length) {
+      const firstP = prodById(cart[0].productId);
+      if (firstP && firstP.currency !== b.currency) return toast("السلة الحالية بعملة أخرى — أكمل البيع أو فرّغ السلة");
+    }
+    const retailSum = bundleStandalonePrice(b);
+    let allocated = 0;
+    const comps = b.components;
+    for (let idx = 0; idx < comps.length; idx++) {
+      const c = comps[idx];
+      const p = prodById(c.productId);
+      if (!p) return toast("مكوّن غير موجود");
+      const need = Math.max(1, parseNum(c.qty));
+      const shareUnit = (idx === comps.length - 1)
+        ? (b.price - allocated) / need /* بلا تقريب حتى يساوي مجموع الحزمة سعرها تماماً */
+        : (retailSum > 0 ? round2((b.price * ((p.price * need) / retailSum)) / need) : round2(b.price / comps.length / need));
+      allocated = round2(allocated + shareUnit * need);
+
+      if (p.track === "imei") {
+        const availImeis = (p.imeis || []).filter(im => !cart.some(ci => ci.productId === p.id && ci.imei === im));
+        if (availImeis.length < need) return toast("لا توجد أرقام IMEI كافية للمكوّن: " + p.name);
+        for (let k = 0; k < need; k++) {
+          cart.push({ productId: p.id, qty: 1, imei: availImeis[k], bundlePrice: shareUnit, bundleName: b.name });
+        }
+      } else {
+        const inCartQty = cart.filter(ci => ci.productId === p.id && !ci.imei).reduce((s, ci) => s + ci.qty, 0);
+        if (inCartQty + need > prodQty(p)) return toast("الكمية في السلة تتجاوز المتوفر من: " + p.name);
+        cart.push({ productId: p.id, qty: need, imei: "", bundlePrice: shareUnit, bundleName: b.name });
+      }
+    }
+    render();
+    toast("🎁 أُضيفت «" + b.name + "» بمكوناتها إلى السلة بسعر العرض!");
+  };
+
+  function vBundles(){
+    const list = S.bundles || [];
+    let h = "<div class='view-toolbar'><h2 style='margin:0'>🎁 عروض الحزم والباقات الذكية</h2>" +
+      "<button class='btn sm' onclick='openBundleFormModal()'>➕ باقة جديدة</button></div>" +
+      "<p class='sub'>بيع حزمة منتجات بضغطة واحدة بسعر مجمّع مع خصم آلي لكل مكوّن من مخزونه الفعلي وحساب صافي الربح الحقيقي.</p>";
+    if (!list.length) return h + "<div class='card'>" + emptyBox("🎁", "لم تُنشئ أي باقات بعد — اضغط «باقة جديدة» لتجميع أول عرض") + "</div>";
+    h += "<div class='entity-grid wide'>" + list.map(b => {
+      const avail = bundleAvailableQty(b);
+      const cost = bundleTotalCost(b);
+      const profit = round2(b.price - cost);
+      const retail = bundleStandalonePrice(b);
+      return "<div class='prod-tile'>" +
+        "<div><div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:6px'>" +
+        "<span class='badge blue'>" + esc(b.code || "باقة") + "</span>" +
+        "<span class='badge " + (avail > 0 ? "ok" : "bad") + "'>" + (avail > 0 ? ("متاح لتشكيل " + avail + " باقة") : "نقص أحد المكونات") + "</span></div>" +
+        "<div class='prod-tile-title'>🎁 " + esc(b.name) + "</div>" +
+        "<div class='prod-tile-meta'>" + b.components.map(c => esc(c.name) + " ×" + c.qty).join(" + ") +
+        "<br>بدلاً من: <del>" + money(retail, b.currency) + "</del> • ربح الباقة: <b>" + money(profit, b.currency) + "</b></div></div>" +
+        "<div class='prod-tile-foot'><div class='prod-tile-price'>" + money(b.price, b.currency) + "</div>" +
+        "<div class='row'><button class='btn sm' " + (avail <= 0 ? "disabled style='opacity:.4'" : "") + " onclick=\"addBundleToCartV12('pos','" + b.id + "');go('pos')\">🧾 بيع في POS</button>" +
+        "<button class='btn sec sm' style='flex:0 0 auto' onclick=\"openBundleFormModal('" + b.id + "')\">✏️</button>" +
+        "<button class='btn bad sm' style='flex:0 0 auto' onclick=\"S.bundles=S.bundles.filter(x=>x.id!=='" + b.id + "');save();render()\">✕</button></div></div></div>";
+    }).join("") + "</div>";
+    return h;
+  }
+
+  /* ==================== ٥. بطاقات الهدايا وقسائم الخصم المرقّمة بـ QR (Vouchers & Coupons — #16) ==================== */
+  window.validateVoucherForSubtotal = function(codeRaw, subtotal, currency){
+    const code = String(codeRaw || "").trim().toUpperCase();
+    if (!code) return { ok: false, msg: "أدخل كود القسيمة" };
+    const v = (S.vouchers || []).find(x => String(x.code || "").toUpperCase() === code);
+    if (!v) return { ok: false, msg: "كود القسيمة غير موجود" };
+    if (v.status === "ملغاة") return { ok: false, msg: "هذه القسيمة ملغاة" };
+    if (v.expiryDate && v.expiryDate < todayStr()) return { ok: false, msg: "انتهت صلاحية القسيمة بتاريخ " + v.expiryDate };
+    if (parseNum(v.maxUses) > 0 && parseNum(v.usedCount) >= parseNum(v.maxUses)) return { ok: false, msg: "استُنفد الحد الأقصى لاستخدام هذه القسيمة" };
+    if (v.kind !== "pct" && v.currency !== currency) return { ok: false, msg: "عملة القسيمة (" + v.currency + ") لا تطابق عملة السلة (" + currency + ")" };
+    if (parseNum(v.minInvoice) > 0 && subtotal < parseNum(v.minInvoice)) return { ok: false, msg: "الحد الأدنى للفاتورة لتفعيل القسيمة هو " + money(v.minInvoice, currency) };
+
+    let disc = 0;
+    if (v.kind === "pct") {
+      disc = round2(subtotal * (parseNum(v.value) / 100));
+      if (parseNum(v.maxCap) > 0 && v.currency === currency) disc = Math.min(disc, parseNum(v.maxCap));
+    } else if (v.kind === "gift") {
+      const remBal = Math.max(0, round2(parseNum(v.value) - parseNum(v.usedAmount)));
+      if (remBal <= 0) return { ok: false, msg: "رصيد بطاقة الهدية مستنفد بالكامل" };
+      disc = Math.min(subtotal, remBal);
+    } else {
+      disc = Math.min(subtotal, round2(parseNum(v.value)));
+    }
+    return { ok: true, voucher: v, discount: disc, msg: "✅ طُبّقت قسيمة «" + v.code + "» بخصم " + money(disc, currency) };
+  };
+
+  function vVouchers(){
+    if (!canManageAdminV12() && !canReadFinanceV12()) return "<div class='card'>" + emptyBox("🔒", "متاح للإدارة والمحاسبة فقط") + "</div>";
+    const list = S.vouchers || [];
+    let h = "<div class='view-toolbar'><h2 style='margin:0'>🎟️ بطاقات الهدايا وقسائم الخصم المرقّمة</h2>" +
+      (canManageAdminV12() ? "<button class='btn sm' onclick='openVoucherFormModal()'>➕ إصدار قسيمة / بطاقة هدية</button>" : "") + "</div>" +
+      "<div class='card'><label style='display:flex;align-items:center;gap:8px;margin:0'><input type='checkbox' style='width:auto;margin:0' " +
+      (S.settings.restrictManualDiscount ? "checked" : "") + " onchange=\"if(blockIfReadOnly())return;S.settings.restrictManualDiscount=this.checked;save();toast('حُدّث ضبط الخصومات')\"> " +
+      "منع الكاشير من إدخال خصم يدوي عشوائي (حصر الخصومات بالقسائم المرقّمة أو نقاط الولاء فقط)</label></div>";
+
+    if (!list.length) return h + "<div class='card'>" + emptyBox("🎟️", "لا توجد قسائم خصم أو بطاقات هدايا مصدرة بعد") + "</div>";
+    h += "<div class='entity-grid wide'>" + list.map(v => {
+      const expired = v.expiryDate && v.expiryDate < todayStr();
+      const exhausted = (parseNum(v.maxUses) > 0 && parseNum(v.usedCount) >= parseNum(v.maxUses)) || (v.kind === "gift" && parseNum(v.usedAmount) >= parseNum(v.value));
+      const stTxt = v.status === "ملغاة" ? "ملغاة" : expired ? "منتهية" : exhausted ? "مستنفدة" : "فعّالة";
+      const stCls = stTxt === "فعّالة" ? "ok" : "bad";
+      return "<div class='prod-tile'>" +
+        "<div><div style='display:flex;justify-content:space-between;align-items:center'>" +
+        "<b><code>" + esc(v.code) + "</code></b><span class='badge " + stCls + "'>" + stTxt + "</span></div>" +
+        "<div class='prod-tile-title' style='margin-top:6px'>" + esc(v.title || "قسيمة ترويجية") + "</div>" +
+        "<div class='prod-tile-meta'>النوع: " + (v.kind === "pct" ? ("خصم " + fmt(v.value) + "%") : v.kind === "gift" ? ("بطاقة هدية: متبقٍّ " + money(Math.max(0, v.value - (v.usedAmount || 0)), v.currency)) : ("خصم ثابت " + money(v.value, v.currency))) +
+        "<br>الاستخدام: " + (v.usedCount || 0) + (v.maxUses ? (" / " + v.maxUses) : " (مفتوح)") +
+        (v.expiryDate ? " • تنتهي: " + esc(v.expiryDate) : "") + "</div></div>" +
+        "<div class='row' style='margin-top:8px'>" +
+        "<button class='btn sec sm' onclick=\"printVoucherCardQr('" + v.id + "')\">🖨️ بطاقة QR</button>" +
+        (canManageAdminV12() && v.status !== "ملغاة" ? "<button class='btn bad sm' onclick=\"const x=S.vouchers.find(i=>i.id==='" + v.id + "');if(x){x.status='ملغاة';save();render();}\">إلغاء</button>" : "") +
+        "</div></div>";
+    }).join("") + "</div>";
+    return h;
+  }
+
+  window.openVoucherFormModal = function(){
+    if (blockIfReadOnly() || !canManageAdminV12()) return toast("للمالك أو المدير فقط");
+    const autoCode = "ATM-" + makeSalt().slice(0, 6).toUpperCase();
+    openModal("🎟️ إصدار قسيمة خصم أو بطاقة هدية برمز QR",
+      "<div class='grid2'><div><label>كود القسيمة *</label><input id='vc_code' value='" + autoCode + "'></div>" +
+      "<div><label>عنوان العرض / الإهداء</label><input id='vc_title' placeholder='عرض نهاية الأسبوع / تعويض عميل'></div></div>" +
+      "<div class='grid2'><div><label>نوع القسيمة</label><select id='vc_kind'>" +
+      "<option value='fixed'>مبلغ خصم ثابت</option><option value='pct'>نسبة مئوية (%)</option><option value='gift'>بطاقة هدية برصيد يُستنفد</option></select></div>" +
+      "<div><label>القيمة / النسبة *</label><input id='vc_val' inputmode='decimal' placeholder='مثال: 5000 أو 10'></div></div>" +
+      "<div class='grid2'><div><label>العملة</label><select id='vc_cur'>" + curOptions(S.settings.defaultCurrency) + "</select></div>" +
+      "<div><label>تاريخ الانتهاء</label><input id='vc_exp' type='date' value='" + addMonthsStr(todayStr(), 1) + "'></div></div>" +
+      "<div class='grid2'><div><label>الحد الأقصى لعدد مرات الاستخدام (0 = مفتوح)</label><input id='vc_max' inputmode='numeric' value='1'></div>" +
+      "<div><label>الحد الأدنى للفاتورة (اختياري)</label><input id='vc_min' inputmode='decimal' value='0'></div></div>" +
+      "<button class='btn ok block' onclick='saveNewVoucherV12()'>🎟️ اعتماد وإصدار القسيمة</button>");
+  };
+
+  window.saveNewVoucherV12 = function(){
+    const code = val("vc_code").toUpperCase().replace(/\s+/g, "");
+    const value = round2(num("vc_val"));
+    if (!code || value <= 0) return toast("أدخل كود القسيمة وقيمة صحيحة أكبر من صفر");
+    if ((S.vouchers || []).some(x => x.code === code)) return toast("هذا الكود مستخدم مسبقاً");
+    S.vouchers.unshift({
+      id: uid("vc"), code, title: val("vc_title") || "قسيمة خصم", kind: val("vc_kind") || "fixed",
+      value, currency: val("vc_cur") || S.settings.defaultCurrency,
+      expiryDate: val("vc_exp"), maxUses: Math.max(0, Math.floor(num("vc_max"))),
+      minInvoice: Math.max(0, round2(num("vc_min"))), usedCount: 0, usedAmount: 0, status: "فعّالة", createdAt: todayStr()
+    });
+    if (window.__atmLogAudit) window.__atmLogAudit("إصدار قسيمة", code + " (" + value + ")");
+    save(); closeModal(); render(); toast("🎟️ صدرت القسيمة " + code);
+  };
+
+  window.printVoucherCardQr = function(vid){
+    const v = (S.vouchers || []).find(x => x.id === vid); if (!v) return;
+    const svg = typeof generateQrSvg === "function" ? generateQrSvg(v.code) : "";
+    const html = bizHeaderHtml() +
+      "<div style='border:2px dashed #1565d8;border-radius:16px;padding:16px;text-align:center'>" +
+      "<h3 style='margin:0 0 6px'>🎟️ " + esc(v.title) + "</h3>" +
+      "<div style='font-size:18px;font-weight:900;color:#1565d8;margin-bottom:8px'>" +
+      (v.kind === "pct" ? ("خصم " + fmt(v.value) + "%") : money(v.value, v.currency)) + "</div>" +
+      (svg ? "<div class='qr-box-v10'>" + svg + "</div>" : "") +
+      "<div style='font-size:20px;font-weight:900;letter-spacing:2px'>" + esc(v.code) + "</div>" +
+      (v.expiryDate ? "<div class='sub'>صالحة حتى: " + esc(v.expiryDate) + "</div>" : "") + "</div>";
+    window._lastVcHtml = html;
+    openModal("بطاقة القسيمة — " + v.code, html +
+      "<div class='row' style='margin-top:10px'><button class='btn' onclick=\"$('printArea').innerHTML=window._lastVcHtml;window.print()\">🖨️ طباعة</button>" +
+      "<button class='btn sec' onclick=\"shareText('قسيمة خصم لدى " + esc(S.settings.name || "المتجر").replace(/'/g,"") + "\\nالكود: " + esc(v.code) + "','قسيمة')\">📤 مشاركة</button></div>");
+  };
+
+  /* ==================== ٦. تجزئة الدفع في الفاتورة الواحدة (Split Payment POS — #12) + دمج الباقات والقسائم في السلة ==================== */
+  let _activeVoucherInCart = null;
+
+  const _v11CartTotals = cartTotals;
+  cartTotals = function(kind, discount){
+    const cart = cartOf(kind);
+    if (!cart.some(i => i.bundlePrice !== undefined)) return _v11CartTotals(kind, discount);
+    let sub = 0, currency = S.settings.defaultCurrency;
+    cart.forEach(i => {
+      const p = prodById(i.productId);
+      if (p) {
+        const unitP = (i.bundlePrice !== undefined) ? parseNum(i.bundlePrice) : (typeof window.tierPrice === "function" ? window.tierPrice(p, F.cartTier) : p.price);
+        sub += unitP * i.qty;
+        currency = p.currency;
+      }
+    });
+    sub = round2(sub);
+    const disc = Math.min(sub, round2(discount || 0));
+    return { subtotal: sub, discount: disc, total: round2(sub - disc), currency };
+  };
+
+  window.applyCartCouponCodeV12 = function(kind){
+    const code = val("v12_cart_coupon");
+    const t = cartTotals(kind, 0);
+    const res = validateVoucherForSubtotal(code, t.subtotal, t.currency);
+    if (!res.ok) { _activeVoucherInCart = null; return toast("⚠️ " + res.msg); }
+    _activeVoucherInCart = { id: res.voucher.id, code: res.voucher.code, discount: res.discount };
+    if ($("cart_discount")) {
+      $("cart_discount").value = res.discount;
+      updateCartTotal(t.subtotal, curLabel(t.currency));
+    }
+    refreshSplitRemainV12(kind);
+    toast(res.msg);
+  };
+
+  window.onCartPayTypeChangeV12 = function(sel, kind){
+    const v = sel.value;
+    if ($("cart_paidWrap")) $("cart_paidWrap").style.display = (v === "debt" || v === "split") ? "none" : "block";
+    if ($("cart_accWrap")) $("cart_accWrap").style.display = (v === "debt" || v === "split") ? "none" : "block";
+    const spWrap = $("v12_split_wrap");
+    if (spWrap) spWrap.style.display = v === "split" ? "block" : "none";
+    if (typeof window.refreshCartCreditBadgeV11 === "function") window.refreshCartCreditBadgeV11();
+    refreshSplitRemainV12(kind);
+  };
+
+  window.refreshSplitRemainV12 = function(kind){
+    const box = $("v12_split_rem_box"); if (!box) return;
+    const t = cartTotals(kind || "pos", num("cart_discount"));
+    let paidSum = 0;
+    document.querySelectorAll(".v12-split-amt").forEach(inp => { paidSum = round2(paidSum + parseNum(inp.value)); });
+    const rem = round2(t.total - paidSum);
+    box.innerHTML = "الإجمالي الصافي: <b>" + money(t.total, t.currency) + "</b> • مجموع الدفعات الموزعة: <b>" + money(paidSum, t.currency) + "</b> • " +
+      (rem > 0 ? ("<span style='color:var(--warn)'>يُسجّل آجل على العميل: <b>" + money(rem, t.currency) + "</b></span>") :
+       rem === 0 ? "<span style='color:var(--ok)'>✅ مغطى بالكامل</span>" :
+       "<span style='color:var(--bad)'>⚠️ المجموع يتجاوز الفاتورة بـ " + fmt(Math.abs(rem)) + "</span>");
+  };
+
+  const _v11CartHtml = cartHtml;
+  cartHtml = function(kind){
+    let base = _v11CartHtml(kind);
+    const cart = cartOf(kind);
+    if (!cart.length) return base;
+    const t = cartTotals(kind, 0);
+    const curAccs = S.accounts.filter(a => a.currency === t.currency);
+
+    /* شريط الباقات السريعة + حقل قسيمة الخصم */
+    const availBundles = (S.bundles || []).filter(b => b.currency === t.currency && bundleAvailableQty(b) > 0);
+    const bundleStrip = availBundles.length
+      ? "<div class='row' style='margin-bottom:8px'>" + availBundles.slice(0, 4).map(b =>
+          "<button type='button' class='btn sec sm' onclick=\"addBundleToCartV12('" + kind + "','" + b.id + "')\">🎁 +" + esc(b.name) + " (" + fmt(b.price) + ")</button>"
+        ).join("") + "</div>"
+      : "";
+
+    const couponBox = "<div class='row keep2' style='margin:4px 0 8px'>" +
+      "<input id='v12_cart_coupon' placeholder='🎟️ كود قسيمة خصم أو بطاقة هدية' value='" + esc(_activeVoucherInCart ? _activeVoucherInCart.code : "") + "' style='margin:0;flex:2'>" +
+      "<button type='button' class='btn sec sm' style='flex:0 0 auto' onclick=\"applyCartCouponCodeV12('" + kind + "')\">تطبيق القسيمة</button></div>";
+
+    if (S.settings.restrictManualDiscount && !canManageAdminV12()) {
+      base = base.replace("id='cart_discount'", "id='cart_discount' readonly title='الخصم محصور بالقسائم المرقمة'");
+    }
+
+    /* إضافة خيار تجزئة الدفع Split Payment */
+    const splitHtml = "<div id='v12_split_wrap' style='display:none' class='card'>" +
+      "<b>✂️ توزيع الدفع على أكثر من صندوق / محفظة / بنك (" + curLabel(t.currency) + ")</b>" +
+      (curAccs.length ? curAccs.map(a =>
+        "<div class='row keep2' style='margin-top:6px'><span style='flex:1.3;font-size:13px;font-weight:700'>" + esc(a.name) + " (" + esc(a.type) + ")</span>" +
+        "<input class='v12-split-amt' data-acc='" + esc(a.id) + "' inputmode='decimal' placeholder='0' style='margin:0;flex:1' oninput=\"refreshSplitRemainV12('" + kind + "')\"></div>"
+      ).join("") : "<p class='sub'>أنشئ حسابات بعملة " + curLabel(t.currency) + " أولاً من قسم المالية.</p>") +
+      "<div id='v12_split_rem_box' class='sub' style='margin-top:8px'></div></div>";
+
+    base = base.replace(
+      "<option value='debt'>دين كامل</option></select>",
+      "<option value='debt'>دين كامل</option><option value='split'>✂️ دفع مجزأ (نقد + محفظة/بنك + متبقٍّ)</option></select>" + splitHtml
+    );
+    base = base.replace(
+      /onchange="\$?\('cart_paidWrap'\)[^"]*"/,
+      "onchange=\"onCartPayTypeChangeV12(this,'" + kind + "')\""
+    );
+    base = base.replace("<label>خصم (يدخله المستخدم)</label>", bundleStrip + couponBox + "<label>خصم</label>");
+    return base;
+  };
+
+  /* تنفيذ البيع المعمّم لدعم الدفع المجزأ والباقات والقسائم المرقمة بقيد محاسبي متوازن ١٠٠٪ */
+  const _v11Checkout = checkout;
+  checkout = function(kind){
+    if (blockIfReadOnly()) return;
+    if (isFiscalLockedV12(todayStr())) return toast("🔒 تاريخ اليوم ضمن سنة مالية مقفلة حتى " + S.settings.closedThroughDate);
+    const paytype = val("cart_paytype");
+    const cart = cartOf(kind);
+
+    if (paytype !== "split" && !cart.some(i => i.bundlePrice !== undefined)) {
+      const prevSales = S.sales.length;
+      _v11Checkout(kind);
+      if (S.sales.length > prevSales && _activeVoucherInCart) {
+        consumeAppliedVoucher(_activeVoucherInCart, S.sales[0]);
+        _activeVoucherInCart = null;
+        save();
+      }
+      return;
+    }
+
+    if (!cart.length) return toast("السلة فارغة");
+    const discount = num("cart_discount");
+    const t = cartTotals(kind, discount);
+    const customer = val("cart_customer"), phone = val("cart_phone");
+
+    let legs = [];
+    if (paytype === "split") {
+      document.querySelectorAll(".v12-split-amt").forEach(inp => {
+        const amt = round2(parseNum(inp.value));
+        const accId = inp.getAttribute("data-acc");
+        const acc = S.accounts.find(a => a.id === accId);
+        if (amt > 0 && acc && acc.currency === t.currency) legs.push({ acc, amount: amt });
+      });
+      const sumPaid = round2(legs.reduce((s, l) => s + l.amount, 0));
+      if (sumPaid > t.total) return toast("⚠️ مجموع الدفعات المجزأة أكبر من إجمالي الفاتورة!");
+      if (sumPaid < t.total && !customer) return toast("أدخل اسم العميل لتسجيل المتبقي (" + fmt(t.total - sumPaid) + ") ديناً عليه");
+    } else if (paytype !== "debt") {
+      const acc = S.accounts.find(a => a.id === val("cart_account"));
+      if (!acc || acc.currency !== t.currency) return toast("اختر حساب استلام بعملة " + curLabel(t.currency));
+      const paidVal = paytype === "full" ? t.total : (val("cart_paid") === "" ? t.total : round2(num("cart_paid")));
+      if (paidVal < 0 || paidVal > t.total) return toast("المبلغ المدفوع غير صحيح");
+      if (paidVal < t.total && !customer) return toast("أدخل اسم العميل لتسجيل المتبقي ديناً");
+      if (paidVal > 0) legs.push({ acc, amount: paidVal });
+    } else {
+      if (!customer) return toast("أدخل اسم العميل للبيع الآجل");
+    }
+
+    /* فحص المخزون قبل الخصم */
+    const qtyNeedByProd = {};
+    for (const i of cart) {
+      const p = prodById(i.productId);
+      if (!p) return toast("صنف غير موجود");
+      if (p.track === "imei") {
+        if ((p.imeis || []).indexOf(i.imei) < 0) return toast("رقم IMEI غير متوفر: " + i.imei);
+      } else {
+        qtyNeedByProd[p.id] = (qtyNeedByProd[p.id] || 0) + i.qty;
+        if (qtyNeedByProd[p.id] > prodQty(p)) return toast("كمية غير كافية للصنف: " + p.name);
+      }
+    }
+
+    const items = cart.map(i => {
+      const p = prodById(i.productId);
+      const unitPrice = (i.bundlePrice !== undefined) ? parseNum(i.bundlePrice) : (typeof window.tierPrice === "function" ? window.tierPrice(p, F.cartTier) : p.price);
+      return {
+        productId: p.id, name: p.name + (i.bundleName ? " [" + i.bundleName + "]" : ""),
+        sku: p.sku || "", qty: i.qty, price: unitPrice, cost: p.cost,
+        imei: i.imei || "", currency: p.currency, tier: F.cartTier || "retail"
+      };
+    });
+    items.forEach(i => {
+      const p = prodById(i.productId);
+      if (p.track === "imei") p.imeis = (p.imeis || []).filter(x => x !== i.imei);
+      else p.qty = Math.max(0, parseNum(p.qty) - i.qty);
+    });
+
+    S.seq.sale++;
+    const paidTotal = round2(legs.reduce((s, l) => s + l.amount, 0));
+    const sale = {
+      id: uid("sale"), number: "INV-" + S.seq.sale, date: todayStr(), createdAt: nowISO(),
+      customerName: customer || "عميل نقدي", phone, items,
+      subtotal: t.subtotal, discount: t.discount, total: t.total,
+      currency: t.currency, source: kind, customerTier: F.cartTier || "retail",
+      splitLegs: legs.map(l => ({ accountId: l.acc.id, accountName: l.acc.name, amount: l.amount }))
+    };
+    S.sales.unshift(sale);
+
+    legs.forEach(l => {
+      addTx({
+        type: "income", category: "مبيعات", amount: l.amount, currency: t.currency, accountId: l.acc.id,
+        notes: (legs.length > 1 ? "دفعة مجزأة (" + l.acc.name + ") " : "") + "فاتورة " + sale.number + " — " + sale.customerName,
+        refType: "sale", refId: sale.id
+      });
+    });
+
+    const cogs = round2(items.reduce((s, i) => s + parseNum(i.cost) * i.qty, 0));
+    const jLines = legs.map(l => ({ account: cashAccountName(l.acc.id), debit: l.amount, credit: 0 }));
+    const remDebt = round2(t.total - paidTotal);
+    if (remDebt > 0) jLines.push({ account: "ذمم عملاء", debit: remDebt, credit: 0 });
+    jLines.push({ account: "مبيعات", debit: 0, credit: t.total });
+    if (cogs > 0) {
+      jLines.push({ account: "تكلفة بضاعة مباعة", debit: cogs, credit: 0 });
+      jLines.push({ account: "مخزون", debit: 0, credit: cogs });
+    }
+    addJournal(sale.date, "بيع " + (legs.length > 1 ? "مجزأ " : "") + sale.number + " — " + sale.customerName, t.currency, jLines);
+
+    if (customer && !S.customers.some(c => c.name === customer && (c.phone || "") === (phone || ""))) {
+      S.customers.unshift({ id: uid("cu"), name: customer, phone, notes: "", tier: F.cartTier || "retail" });
+    }
+    if (_activeVoucherInCart) {
+      consumeAppliedVoucher(_activeVoucherInCart, sale);
+      _activeVoucherInCart = null;
+    }
+    if (kind === "pos") posCart = []; else storeCart = [];
+    if (window.__atmLogAudit) window.__atmLogAudit("فاتورة بيع", sale.number + (legs.length > 1 ? " (دفع مجزأ)" : ""));
+    save(); render(); showInvoice(sale.id);
+    toast("✅ تمت عملية البيع — فاتورة " + sale.number);
+  };
+
+  function consumeAppliedVoucher(vcSnap, sale){
+    const v = (S.vouchers || []).find(x => x.id === vcSnap.id);
+    if (!v) return;
+    v.usedCount = (parseNum(v.usedCount) || 0) + 1;
+    v.usedAmount = round2(parseNum(v.usedAmount) + parseNum(vcSnap.discount));
+    sale.voucherCode = v.code;
+    if (window.__atmLogAudit) window.__atmLogAudit("استخدام قسيمة خصم", v.code + " على فاتورة " + sale.number);
+  }
+
+  /* ==================== ٧. وضع الكاشير السريع بشاشة واحدة للبيع بثلاث لمسات (3-Tap Express Cashier — #10) ==================== */
+  let qposCart = [];
+  window.qposTapItem = function(pid, isBundle){
+    if (blockIfReadOnly()) return;
+    if (isBundle) {
+      const b = (S.bundles || []).find(x => x.id === pid);
+      if (!b || bundleAvailableQty(b) <= 0) return toast("الباقة غير متوفرة حالياً");
+      if (qposCart.length && qposCart[0].currency !== b.currency) return toast("أكمل البيع بالعملة الحالية أولاً");
+      qposCart.push({ isBundle: true, bundleId: b.id, name: "🎁 " + b.name, price: b.price, currency: b.currency, qty: 1 });
+      render(); return;
+    }
+    const p = prodById(pid);
+    if (!p || prodQty(p) <= 0) return toast("نفد من المخزون");
+    if (qposCart.length && qposCart[0].currency !== p.currency) return toast("أكمل البيع بالعملة الحالية أولاً");
+    if (p.track === "imei") {
+      const used = qposCart.filter(x => x.productId === p.id).map(x => x.imei);
+      const nextImei = (p.imeis || []).find(im => used.indexOf(im) < 0);
+      if (!nextImei) return toast("لا مزيد من أرقام IMEI المتاحة");
+      qposCart.push({ productId: p.id, name: p.name, price: p.price, cost: p.cost, currency: p.currency, qty: 1, imei: nextImei });
+    } else {
+      const ex = qposCart.find(x => x.productId === p.id && !x.imei && !x.isBundle);
+      if (ex && ex.qty + 1 > prodQty(p)) return toast("تجاوزت الكمية المتوفرة");
+      if (ex) ex.qty++;
+      else qposCart.push({ productId: p.id, name: p.name, price: p.price, cost: p.cost, currency: p.currency, qty: 1, imei: "" });
+    }
+    render();
+  };
+
+  window.qposCompleteInstantSale = function(){
+    if (blockIfReadOnly()) return;
+    if (isFiscalLockedV12(todayStr())) return toast("🔒 الفترة المالية مقفلة");
+    if (!qposCart.length) return toast("المس صنفاً واحداً على الأقل");
+    /* نقل عناصر الكاشير السريع إلى سلة POS وتنفيذ البيع الفوري بالحساب المختار */
+    const cur = qposCart[0].currency;
+    const targetType = F.qposPayMode === "wallet" ? "محفظة" : (F.qposPayMode === "bank" ? "بنك" : "نقدي");
+    const acc = S.accounts.find(a => a.currency === cur && a.type === targetType) || S.accounts.find(a => a.currency === cur);
+    if (!acc) return toast("أنشئ حساب صندوق/محفظة بعملة " + curLabel(cur) + " أولاً");
+
+    posCart = [];
+    for (const item of qposCart) {
+      if (item.isBundle) addBundleToCartV12("pos", item.bundleId);
+      else posCart.push({ productId: item.productId, qty: item.qty, imei: item.imei || "" });
+    }
+    if (!posCart.length) return;
+    const t = cartTotals("pos", 0);
+    const items = posCart.map(i => {
+      const p = prodById(i.productId);
+      const up = i.bundlePrice !== undefined ? parseNum(i.bundlePrice) : p.price;
+      return { productId: p.id, name: p.name + (i.bundleName ? " [" + i.bundleName + "]" : ""), sku: p.sku || "", qty: i.qty, price: up, cost: p.cost, imei: i.imei || "", currency: p.currency };
+    });
+    items.forEach(i => {
+      const p = prodById(i.productId);
+      if (p.track === "imei") p.imeis = (p.imeis || []).filter(x => x !== i.imei);
+      else p.qty = Math.max(0, parseNum(p.qty) - i.qty);
+    });
+    S.seq.sale++;
+    const sale = {
+      id: uid("sale"), number: "INV-" + S.seq.sale, date: todayStr(), createdAt: nowISO(),
+      customerName: "عميل نقدي سريع", phone: "", items, subtotal: t.subtotal, discount: 0, total: t.total,
+      currency: t.currency, source: "quick_pos"
+    };
+    S.sales.unshift(sale);
+    addTx({ type: "income", category: "مبيعات", amount: t.total, currency: t.currency, accountId: acc.id, notes: "بيع سريع 3 لمسات " + sale.number, refType: "sale", refId: sale.id });
+    const cogs = round2(items.reduce((s, i) => s + parseNum(i.cost) * i.qty, 0));
+    addJournal(sale.date, "بيع سريع " + sale.number, t.currency, [
+      { account: cashAccountName(acc.id), debit: t.total, credit: 0 },
+      { account: "مبيعات", debit: 0, credit: t.total },
+      { account: "تكلفة بضاعة مباعة", debit: cogs, credit: 0 },
+      { account: "مخزون", debit: 0, credit: cogs }
+    ]);
+    posCart = []; qposCart = [];
+    save(); render(); showInvoice(sale.id);
+    toast("⚡ تم البيع الفوري — " + sale.number);
+  };
+
+  function vQuickPos(){
+    const prods = filterProducts(F.qposQ, F.qposCat, "").filter(p => prodQty(p) > 0);
+    const bundles = (S.bundles || []).filter(b => bundleAvailableQty(b) > 0 && (!F.qposQ || b.name.toLowerCase().includes(F.qposQ.toLowerCase())));
+    const cur = qposCart.length ? qposCart[0].currency : S.settings.defaultCurrency;
+    const sum = round2(qposCart.reduce((s, i) => s + parseNum(i.price) * i.qty, 0));
+    const countUnits = qposCart.reduce((s, i) => s + i.qty, 0);
+
+    let h = "<div class='view-toolbar'><h2 style='margin:0'>⚡ كاشير 3 لمسات السريع</h2>" +
+      "<div class='row keep2' style='flex:0 0 auto'><button class='btn sec sm' onclick=\"openBarcodeScanner('pos')\">📷 مسح</button>" +
+      "<button class='btn sec sm' onclick=\"go('pos')\">🧾 POS المفصل</button></div></div>";
+
+    h += "<input placeholder='🔍 بحث فوري بالاسم أو الباركود...' value='" + esc(F.qposQ) + "' oninput=\"F.qposQ=this.value;render();refocus(this)\">";
+    h += "<div class='tabs'><button class='" + (!F.qposCat ? "on" : "") + "' onclick=\"F.qposCat='';render()\">الكل</button>" +
+      S.productCategories.map(c => "<button class='" + (F.qposCat === c ? "on" : "") + "' onclick=\"F.qposCat='" + esc(c) + "';render()\">" + esc(c) + "</button>").join("") + "</div>";
+
+    h += "<div class='qpos-grid'>";
+    bundles.forEach(b => {
+      const inC = qposCart.filter(x => x.bundleId === b.id).length;
+      h += "<button type='button' class='qpos-tile " + (inC ? "in-cart" : "") + "' onclick=\"qposTapItem('" + b.id + "',true)\">" +
+        (inC ? "<span class='qpos-qty-badge'>" + inC + "</span>" : "") +
+        "<div style='font-size:26px'>🎁</div><b style='font-size:13px;display:block;margin:4px 0'>" + esc(b.name) + "</b>" +
+        "<span class='badge blue'>" + money(b.price, b.currency) + "</span></button>";
+    });
+    prods.forEach(p => {
+      const inC = qposCart.filter(x => x.productId === p.id).reduce((s, x) => s + x.qty, 0);
+      h += "<button type='button' class='qpos-tile " + (inC ? "in-cart" : "") + "' onclick=\"qposTapItem('" + p.id + "',false)\">" +
+        (inC ? "<span class='qpos-qty-badge'>" + inC + "</span>" : "") +
+        "<div style='font-size:26px'>" + esc(p.icon || "📱") + "</div><b style='font-size:13px;display:block;margin:4px 0'>" + esc(p.name) + "</b>" +
+        "<div style='font-size:13px;font-weight:900;color:var(--blue)'>" + money(p.price, p.currency) + "</div>" +
+        "<div class='sub' style='font-size:10.5px'>متوفر: " + prodQty(p) + "</div></button>";
+    });
+    h += "</div>";
+    if (!prods.length && !bundles.length) h += "<div class='card'>" + emptyBox("⚡", "لا توجد أصناف متوفرة بالمخزون للعرض السريع") + "</div>";
+
+    /* الشريط السفلي العائم للمسة ٢ (وسيلة الدفع) واللمسة ٣ (إتمام البيع الفوري) */
+    h += "<div class='qpos-dock'>" +
+      "<div style='display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px'>" +
+      "<div><b style='font-size:15px'>🛒 " + countUnits + " عنصر — " + money(sum, cur) + "</b></div>" +
+      "<div style='display:flex;gap:4px'>" +
+      [["cash","💵 نقدي"],["wallet","📱 محفظة"],["bank","🏦 بنك"]].map(m =>
+        "<button type='button' class='btn sm " + (F.qposPayMode === m[0] ? "ok" : "sec") + "' style='min-height:34px;padding:4px 9px;font-size:12px' onclick=\"F.qposPayMode='" + m[0] + "';render()\">" + m[1] + "</button>"
+      ).join("") + "</div></div>" +
+      "<div class='row keep2'>" +
+      "<button class='btn ok' style='flex:2;min-height:44px' " + (!qposCart.length ? "disabled style='flex:2;min-height:44px;opacity:.5'" : "") + " onclick='qposCompleteInstantSale()'>✅ لمسة البيع الفوري وإصدار الفاتورة</button>" +
+      (qposCart.length ? "<button class='btn bad sm' style='flex:0 0 auto;min-height:44px' onclick='qposCart=[];render()'>تفريغ</button>" : "") +
+      "</div></div>";
+    return h;
+  }
+
+  /* ==================== ٨. الجرد بالكاميرا دفعة واحدة لعدّ الأجهزة من الرف (Batch Camera Shelf Count — #4) ==================== */
+  let _batchCounts = {};
+  let _batchImeis = new Set();
+  let _batchUnknown = [];
+  let _batchStream = null, _batchInterval = null, _lastBatchCodeAt = {};
+
+  function playScanBeep(){
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ctx.createOscillator(), g = ctx.createGain();
+      osc.type = "sine"; osc.frequency.value = 880;
+      g.gain.value = 0.08;
+      osc.connect(g); g.connect(ctx.destination);
+      osc.start(); setTimeout(() => { osc.stop(); ctx.close(); }, 90);
+    } catch (_) {}
+  }
+
+  function stopBatchCamera(){
+    if (_batchInterval) { clearInterval(_batchInterval); _batchInterval = null; }
+    if (_batchStream) { _batchStream.getTracks().forEach(t => t.stop()); _batchStream = null; }
+  }
+
+  window.openBatchShelfScannerModal = function(){
+    if (blockIfReadOnly()) return;
+    stopBatchCamera();
+    _batchCounts = {}; _batchImeis = new Set(); _batchUnknown = []; _lastBatchCodeAt = {};
+    openModal("📦📷 جرد الرفوف بالكاميرا دفعة واحدة",
+      "<div class='scan-box' style='min-height:190px'><video id='v12BatchVid' playsinline muted></video><div class='scan-line'></div></div>" +
+      "<p class='sub' id='v12BatchStatus'>مرّر الكاميرا بتتابع على باركود الصناديق أو أرقام IMEI على الرف (أو امسح بقارئ الباركود السريع أدناه) — يُمنع تكرار نفس IMEI تلقائياً.</p>" +
+      "<div class='row keep2'><input id='v12BatchIn' placeholder='امسح أو اكتب الباركود / IMEI ثم Enter' style='margin:0;flex:2' onkeydown=\"if(event.key==='Enter'){recordBatchShelfCode(this.value);this.value='';}\">" +
+      "<button class='btn sec sm' style='flex:0 0 auto' onclick=\"recordBatchShelfCode(val('v12BatchIn'));if($('v12BatchIn'))$('v12BatchIn').value='';\">➕ عدّ</button></div>" +
+      "<div id='v12BatchTableWrap' style='margin-top:10px'></div>" +
+      "<div class='row keep2' style='margin-top:12px'>" +
+      "<button class='btn ok' onclick='commitBatchShelfStocktake()'>✅ اعتماد مطابقة وتسوية الجرد</button>" +
+      "<button class='btn sec' onclick='stopBatchCamera();closeModal()'>إغلاق</button></div>");
+
+    refreshBatchShelfPreview();
+    if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+      navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } }).then(st => {
+        _batchStream = st;
+        const vid = $("v12BatchVid");
+        if (!vid) { stopBatchCamera(); return; }
+        vid.srcObject = st; vid.play().catch(() => {});
+        if ("BarcodeDetector" in window) {
+          const det = new BarcodeDetector({ formats: ["code_128","code_39","ean_13","ean_8","qr_code","upc_a","itf"] });
+          _batchInterval = setInterval(async () => {
+            if (!vid || vid.readyState < 2 || !$("v12BatchTableWrap")) { if (!$("v12BatchTableWrap")) stopBatchCamera(); return; }
+            try {
+              const codes = await det.detect(vid);
+              (codes || []).forEach(c => {
+                const raw = String(c.rawValue || "").trim();
+                if (!raw) return;
+                /* منع التقاط نفس الباركود الكمي خلال 1.8 ثانية أثناء تثبيت اليد */
+                if (Date.now() - (_lastBatchCodeAt[raw] || 0) < 1800) return;
+                _lastBatchCodeAt[raw] = Date.now();
+                recordBatchShelfCode(raw);
+              });
+            } catch (_) {}
+          }, 380);
+        }
+      }).catch(() => {
+        if ($("v12BatchStatus")) $("v12BatchStatus").textContent = "تعذر فتح الكاميرا — استخدم حقل المسح السريع بالقارئ أو الإدخال المتتابع أعلاه.";
+      });
+    }
+  };
+
+  window.recordBatchShelfCode = function(rawCode){
+    const code = String(rawCode || "").trim();
+    if (!code) return;
+    const norm = normImei(code);
+    const byImei = S.products.find(p => p.track === "imei" && (p.imeis || []).some(im => normImei(im) === norm));
+    if (byImei) {
+      if (_batchImeis.has(norm)) return toast("ℹ️ رقم IMEI ممسوح مسبقاً في هذه الجلسة: " + code);
+      _batchImeis.add(norm);
+      _batchCounts[byImei.id] = (_batchCounts[byImei.id] || 0) + 1;
+      playScanBeep();
+      refreshBatchShelfPreview();
+      return;
+    }
+    const bySku = S.products.find(p => (p.sku && p.sku.trim().toLowerCase() === code.toLowerCase()) || p.name.trim().toLowerCase() === code.toLowerCase());
+    if (bySku) {
+      _batchCounts[bySku.id] = (_batchCounts[bySku.id] || 0) + 1;
+      playScanBeep();
+      refreshBatchShelfPreview();
+      return;
+    }
+    if (_batchUnknown.indexOf(code) < 0) _batchUnknown.push(code);
+    refreshBatchShelfPreview();
+  };
+
+  function refreshBatchShelfPreview(){
+    const wrap = $("v12BatchTableWrap"); if (!wrap) return;
+    const pids = Object.keys(_batchCounts);
+    if (!pids.length && !_batchUnknown.length) {
+      wrap.innerHTML = "<div class='card' style='background:var(--bg);text-align:center;font-size:13px'>لم يُمسح أي صنف بعد — ابدأ توجيه الكاميرا إلى الرف</div>";
+      return;
+    }
+    let h = "<div class='tbl-scroll'><table><tr><th>الصنف</th><th>الدفتري</th><th>الممسوح</th><th>الفارق</th></tr>";
+    pids.forEach(pid => {
+      const p = prodById(pid); if (!p) return;
+      const book = prodQty(p), scanned = _batchCounts[pid], diff = scanned - book;
+      h += "<tr><td><b>" + esc(p.name) + "</b>" + (p.track === "imei" ? " <span class='badge blue'>IMEI</span>" : "") + "</td>" +
+        "<td>" + book + "</td><td><b>" + scanned + "</b></td>" +
+        "<td><span class='badge " + (diff === 0 ? "ok" : (diff < 0 ? "bad" : "warn")) + "'>" + (diff > 0 ? "+" + diff : diff) + "</span></td></tr>";
+    });
+    h += "</table></div>";
+    if (_batchUnknown.length) {
+      h += "<div class='sub' style='color:var(--warn)'>⚠️ أكواد غير معرّفة في المخزون (" + _batchUnknown.length + "): " + esc(_batchUnknown.join("، ")) + "</div>";
+    }
+    wrap.innerHTML = h;
+  }
+
+  window.commitBatchShelfStocktake = function(){
+    if (isFiscalLockedV12(todayStr())) return toast("🔒 الفترة المالية مقفلة");
+    const pids = Object.keys(_batchCounts);
+    if (!pids.length) return toast("امسح صنفاً واحداً على الأقل قبل الاعتماد");
+    let adjCount = 0;
+    pids.forEach(pid => {
+      const p = prodById(pid); if (!p || p.track === "imei") return;
+      const book = prodQty(p), actual = _batchCounts[pid], diff = actual - book;
+      p.qty = actual;
+      const valDiff = round2(Math.abs(diff) * parseNum(p.cost));
+      if (diff < 0 && valDiff > 0) {
+        addJournal(todayStr(), "عجز جرد كاميرا دفعي — " + p.name, p.currency, [
+          { account: "مصروفات — عجز وتالف مخزون", debit: valDiff, credit: 0 },
+          { account: "مخزون", debit: 0, credit: valDiff }
+        ]);
+      } else if (diff > 0 && valDiff > 0) {
+        addJournal(todayStr(), "فائض جرد كاميرا دفعي — " + p.name, p.currency, [
+          { account: "مخزون", debit: valDiff, credit: 0 },
+          { account: "إيرادات أخرى — فائض جرد مخزون", debit: 0, credit: valDiff }
+        ]);
+      }
+      S.stockMovements.unshift({
+        id: uid("mov"), number: "CAM-ADJ-" + Date.now().toString(36).toUpperCase(), date: todayStr(),
+        kind: diff === 0 ? "جرد كاميرا مطابق" : (diff > 0 ? "فائض جرد كاميرا (+" + diff + ")" : "عجز جرد كاميرا (" + diff + ")"),
+        productName: p.name, fromWh: whName(p.warehouseId), toWh: "الرف الممسوح: " + actual, qty: Math.abs(diff), imeis: [], notes: "جرد دفعي بالكاميرا"
+      });
+      adjCount++;
+    });
+    stopBatchCamera();
+    if (window.__atmLogAudit) window.__atmLogAudit("جرد كاميرا دفعي", "تمت مطابقة " + pids.length + " صنف");
+    save(); closeModal(); render();
+    toast("✅ اعتُمد جرد الرفوف بالكاميرا لـ " + pids.length + " صنف (" + adjCount + " تسوية كمية)");
+  };
+
+  /* ==================== ٩. شاشة عرض ورشة الصيانة الحية (Workshop Kanban & SLA Timer — #13) ==================== */
+  const KANBAN_COLS = [
+    { id: "intake", title: "📥 استلام وفحص", statuses: ["مستلم","فحص"] },
+    { id: "wait", title: "⏳ موافقة / قطع غيار", statuses: ["بانتظار موافقة العميل","بانتظار قطع غيار"] },
+    { id: "work", title: "🔧 قيد الإصلاح", statuses: ["قيد الإصلاح"] },
+    { id: "qa", title: "🔬 فحص جودة", statuses: ["فحص جودة"] },
+    { id: "ready", title: "✅ جاهز للاستلام", statuses: ["جاهز للاستلام"] }
+  ];
+
+  function computeTicketSlaInfo(t){
+    const slaHrs = Math.max(1, parseNum(t.slaHours || S.settings.defaultSlaHours || 24));
+    const startMs = t.createdAt ? new Date(t.createdAt).getTime() : new Date(String(t.date || todayStr()) + "T09:00:00").getTime();
+    if (isNaN(startMs)) return { cls: "sla-ok", label: slaHrs + "س" };
+    const elapsedHrs = Math.max(0, Math.round((Date.now() - startMs) / 3600000));
+    if (TICKET_TERMINAL.concat(["جاهز للاستلام"]).indexOf(t.status) >= 0) {
+      return { cls: "sla-ok", label: "✓ أُنجز (" + elapsedHrs + "س)", overdue: false, elapsedHrs };
+    }
+    const left = slaHrs - elapsedHrs;
+    if (left < 0) return { cls: "sla-late", label: "🔴 تجاوز SLA بـ " + Math.abs(left) + "س", overdue: true, elapsedHrs };
+    if (left <= 4) return { cls: "sla-warn", label: "🟡 متبقٍّ " + left + "س", overdue: false, elapsedHrs };
+    return { cls: "sla-ok", label: "🟢 متبقٍّ " + left + "س", overdue: false, elapsedHrs };
+  }
+
+  window.moveKanbanTicketStage = function(ticketId, newStatus){
+    if (blockIfReadOnly()) return;
+    applyTicketStatus(ticketId, newStatus);
+  };
+
+  window.assignTicketEngineerQuick = function(ticketId, engName){
+    if (blockIfReadOnly()) return;
+    const t = S.tickets.find(x => x.id === ticketId); if (!t) return;
+    t.engineer = engName;
+    save(); render(); toast("👨‍🔧 أُسندت التذكرة " + t.number + " إلى: " + (engName || "غير معيّن"));
+  };
+
+  function vKanban(){
+    const engineers = [...new Set((S.tickets || []).map(t => t.engineer).filter(Boolean).concat((S.staff || []).filter(s => s.role === "فني صيانة").map(s => s.name)))];
+    const activeTickets = (S.tickets || []).filter(t => TICKET_TERMINAL.indexOf(t.status) < 0 && (!F.kanbanEng || t.engineer === F.kanbanEng));
+    const overdueSlaCnt = activeTickets.filter(t => computeTicketSlaInfo(t).overdue).length;
+
+    let h = "<div class='view-toolbar'><h2 style='margin:0'>🛠️ لوحة ورشة الصيانة الحية (Kanban & SLA)</h2>" +
+      "<div class='row keep2' style='flex:0 0 auto'><button class='btn sm' onclick='ticketForm()'>➕ تذكرة</button>" +
+      "<button class='btn sec sm' onclick=\"go('maintenance')\">☰ عرض القائمة</button></div></div>";
+
+    h += "<div class='row' style='margin-bottom:10px'>" +
+      "<select onchange=\"F.kanbanEng=this.value;render()\" style='margin:0'><option value=''>👨‍🔧 كل المهندسين والفنيين (" + activeTickets.length + ")</option>" +
+      engineers.map(e => "<option value='" + esc(e) + "'" + (F.kanbanEng === e ? " selected" : "") + ">" + esc(e) + "</option>").join("") + "</select>" +
+      "<span class='badge " + (overdueSlaCnt ? "bad" : "ok") + "' style='padding:8px 12px'>⏱️ متجاوز SLA (" + S.settings.defaultSlaHours + "س): " + overdueSlaCnt + "</span></div>";
+
+    h += "<div class='kanban-wrap'>";
+    KANBAN_COLS.forEach((col, cIdx) => {
+      const colTickets = activeTickets.filter(t => col.statuses.indexOf(t.status) >= 0);
+      const nextCol = KANBAN_COLS[cIdx + 1];
+      h += "<div class='kanban-col' ondragover='event.preventDefault()' ondrop=\"const tid=event.dataTransfer.getData('text/plain');if(tid)moveKanbanTicketStage(tid,'" + col.statuses[0] + "')\">" +
+        "<div style='display:flex;justify-content:space-between;align-items:center'><b>" + col.title + "</b><span class='badge blue'>" + colTickets.length + "</span></div>";
+      if (!colTickets.length) {
+        h += "<div class='sub' style='text-align:center;padding:22px 6px'>لا أجهزة في هذه المرحلة</div>";
+      } else {
+        colTickets.forEach(t => {
+          const sla = computeTicketSlaInfo(t);
+          h += "<div class='kanban-card' draggable='true' ondragstart=\"event.dataTransfer.setData('text/plain','" + t.id + "')\">" +
+            "<div style='display:flex;justify-content:space-between;align-items:center;gap:4px'>" +
+            "<b style='font-size:13.5px'>" + esc(t.number) + "</b>" +
+            "<span class='badge " + sla.cls + "' style='font-size:10.5px'>" + sla.label + "</span></div>" +
+            "<div style='font-weight:800;margin-top:4px'>📱 " + esc(t.device) + "</div>" +
+            "<div class='sub'>👤 " + esc(t.customerName) + (t.issue ? "<br>🔧 " + esc(t.issue) : "") +
+            (t.engineer ? "<br>👨‍🔧 " + esc(t.engineer) : "") + "</div>" +
+            "<div class='row keep2' style='margin-top:8px'>" +
+            "<button class='btn sec sm' style='padding:5px 8px;min-height:32px;font-size:12px' onclick=\"ticketDetail('" + t.id + "')\">فتح</button>" +
+            (nextCol ? "<button class='btn sm' style='padding:5px 8px;min-height:32px;font-size:12px' onclick=\"moveKanbanTicketStage('" + t.id + "','" + nextCol.statuses[0] + "')\">⬅️ " + esc(nextCol.statuses[0]) + "</button>" :
+              "<button class='btn ok sm' style='padding:5px 8px;min-height:32px;font-size:12px' onclick=\"openDeliverTicketWizard('" + t.id + "')\">🚀 تسليم</button>") +
+            "</div></div>";
+        });
+      }
+      h += "</div>";
+    });
+    h += "</div>";
+
+    /* بطاقة إنتاجية المهندسين والفنيين */
+    if (engineers.length) {
+      h += "<h3>🏆 مؤشر إنتاجية المهندسين والفنيين</h3><div class='card'><table><tr><th>المهندس</th><th>قيد العمل</th><th>منجز / مسلّم</th><th>متوسط زمن الإنجاز</th><th>إجمالي الإيراد (بفصل العملات)</th></tr>" +
+        engineers.map(eng => {
+          const myT = (S.tickets || []).filter(t => t.engineer === eng);
+          const openC = myT.filter(t => TICKET_TERMINAL.indexOf(t.status) < 0).length;
+          const doneT = myT.filter(t => t.status === "تم التسليم" || t.status === "جاهز للاستلام");
+          const revMap = totalsByCurrency(doneT, t => t.cost, t => t.currency);
+          return "<tr><td><b>" + esc(eng) + "</b></td><td>" + openC + "</td><td>" + doneT.length + "</td><td>" + S.settings.defaultSlaHours + "س معياري</td><td>" + esc(moneyLines(revMap)) + "</td></tr>";
+        }).join("") + "</table></div>";
+    }
+    return h;
+  }
+
+  /* ==================== ١٠. عقود الصيانة الدورية باشتراك شهري وتذكير تلقائي (Subscriptions — #5) ==================== */
+  function vSubscriptions(){
+    const t = todayStr();
+    const list = S.serviceSubscriptions || [];
+    const dueSoon = list.filter(s => s.status === "نشط" && s.nextDueDate && s.nextDueDate <= addDaysV12(t, 5));
+    let h = "<div class='view-toolbar'><h2 style='margin:0'>🔄 عقود الصيانة الدورية باشتراك شهري</h2>" +
+      "<button class='btn sm' onclick='openSubFormModal()'>➕ اشتراك صيانة جديد</button></div>" +
+      "<p class='sub'>إدارة اشتراكات الصيانة والدعم الفني الدورية للعملاء والمكاتب مع عداد الزيارات وتذكير وتجديد تلقائي.</p>";
+
+    if (dueSoon.length) {
+      h += "<div class='parked-banner'>⏰ <b>اشتراكات مستحقة أو يحين تجديدها خلال 5 أيام (" + dueSoon.length + "):</b> " +
+        dueSoon.map(s => esc(s.customerName) + " (" + esc(s.nextDueDate) + ")").join("، ") + "</div>";
+    }
+    if (!list.length) return h + "<div class='card'>" + emptyBox("🔄", "لا توجد اشتراكات صيانة دورية مسجلة بعد") + "</div>";
+
+    h += "<div class='entity-grid wide'>" + list.map(sub => {
+      const isDue = sub.status === "نشط" && sub.nextDueDate && sub.nextDueDate <= t;
+      return "<div class='prod-tile'>" +
+        "<div><div style='display:flex;justify-content:space-between;align-items:center'>" +
+        "<b>" + esc(sub.number) + "</b><span class='badge " + (isDue ? "bad" : (sub.status === "نشط" ? "ok" : "warn")) + "'>" + (isDue ? "مستحق التجديد الآن" : esc(sub.status)) + "</span></div>" +
+        "<div class='prod-tile-title' style='margin-top:6px'>👤 " + esc(sub.customerName) + "</div>" +
+        "<div class='prod-tile-meta'>" + esc(sub.planTitle) + " • دورية: " + esc(sub.cycle) +
+        "<br>الأجهزة المشمولة: " + esc(sub.devicesDesc || "عام") +
+        "<br>الزيارات المستهلكة: <b>" + (sub.usedVisits || 0) + " / " + (sub.maxVisits || "مفتوح") + "</b>" +
+        "<br>الاستحقاق القادم: <b>" + esc(sub.nextDueDate || "—") + "</b></div></div>" +
+        "<div class='prod-tile-foot'><div class='prod-tile-price'>" + money(sub.fee, sub.currency) + " / " + esc(sub.cycle) + "</div>" +
+        "<div class='row keep2'>" +
+        "<button class='btn ok sm' onclick=\"collectSubscriptionCycleModal('" + sub.id + "')\">💵 تحصيل وتجديد</button>" +
+        "<button class='btn sec sm' onclick=\"recordSubscriptionVisit('" + sub.id + "')\">🔧 +زيارة</button>" +
+        (sub.phone ? "<button class='btn sec sm' style='flex:0 0 auto' onclick=\"sendSubscriptionWaReminder('" + sub.id + "')\">💬</button>" : "") +
+        "</div></div></div>";
+    }).join("") + "</div>";
+    return h;
+  }
+
+  function addDaysV12(dStr, days){
+    const d = new Date(String(dStr).slice(0, 10) + "T00:00:00");
+    if (isNaN(d.getTime())) return todayStr();
+    d.setDate(d.getDate() + days);
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+
+  window.openSubFormModal = function(){
+    if (blockIfReadOnly()) return;
+    openModal("🔄 عقد صيانة دورية باشتراك",
+      "<div class='grid2'><div><label>اسم العميل / الجهة *</label><input id='sub_cust' list='sub_cust_dl'></div>" +
+      "<div><label>رقم الهاتف (للتذكير عبر واتساب)</label><input id='sub_ph' inputmode='tel'></div></div>" +
+      "<datalist id='sub_cust_dl'>" + S.customers.map(c => "<option value='" + esc(c.name) + "'>").join("") + "</datalist>" +
+      "<label>اسم باقة الاشتراك *</label><input id='sub_title' placeholder='مثال: صيانة وقائية شهرية للأجهزة والشبكة'>" +
+      "<label>الأجهزة المشمولة</label><input id='sub_devs' placeholder='مثال: 5 هواتف عمل + جهازا كاشير'>" +
+      "<div class='grid2'><div><label>قيمة الاشتراك الدوري *</label><input id='sub_fee' inputmode='decimal'></div>" +
+      "<div><label>العملة</label><select id='sub_cur'>" + curOptions(S.settings.defaultCurrency) + "</select></div></div>" +
+      "<div class='grid2'><div><label>دورية التجديد</label><select id='sub_cyc'><option>شهري</option><option>ربع سنوي</option><option>سنوي</option></select></div>" +
+      "<div><label>عدد الزيارات المشمولة بالدورة</label><input id='sub_vis' inputmode='numeric' value='4'></div></div>" +
+      "<label>تاريخ الاستحقاق الأول</label><input id='sub_next' type='date' value='" + todayStr() + "'>" +
+      "<button class='btn ok block' onclick='saveServiceSubscription()'>💾 حفظ وتفعيل الاشتراك</button>");
+  };
+
+  window.saveServiceSubscription = function(){
+    const cust = val("sub_cust"), title = val("sub_title"), fee = round2(num("sub_fee"));
+    if (!cust || !title || fee <= 0) return toast("أكمل اسم العميل والباقة وقيمة الاشتراك");
+    S.seq.sub = (parseNum(S.seq.sub) || 0) + 1;
+    S.serviceSubscriptions.unshift({
+      id: uid("sub"), number: "SUB-" + S.seq.sub, customerName: cust, phone: val("sub_ph"),
+      planTitle: title, devicesDesc: val("sub_devs"), fee, currency: val("sub_cur") || S.settings.defaultCurrency,
+      cycle: val("sub_cyc") || "شهري", maxVisits: Math.max(0, Math.floor(num("sub_vis"))), usedVisits: 0,
+      nextDueDate: val("sub_next") || todayStr(), status: "نشط", createdAt: todayStr()
+    });
+    save(); closeModal(); render(); toast("🔄 فُعّل اشتراك الصيانة الدورية");
+  };
+
+  window.recordSubscriptionVisit = function(subId){
+    if (blockIfReadOnly()) return;
+    const sub = (S.serviceSubscriptions || []).find(x => x.id === subId); if (!sub) return;
+    sub.usedVisits = (parseNum(sub.usedVisits) || 0) + 1;
+    save(); render();
+    toast("🔧 سُجّلت زيارة صيانة للاشتراك " + sub.number + " (" + sub.usedVisits + "/" + (sub.maxVisits || "∞") + ")");
+  };
+
+  window.sendSubscriptionWaReminder = function(subId){
+    const sub = (S.serviceSubscriptions || []).find(x => x.id === subId); if (!sub) return;
+    const msg = bizHeaderText() + "\nمرحباً " + sub.customerName + "،\nتذكير ودي بموعد تجديد اشتراك الصيانة الدورية (" + sub.planTitle + " — " + sub.number + ")\nتاريخ الاستحقاق: " + sub.nextDueDate + "\nالقيمة: " + money(sub.fee, sub.currency) + "\nنسعد بخدمتكم دائماً.";
+    whatsappShare(msg, sub.phone);
+  };
+
+  window.collectSubscriptionCycleModal = function(subId){
+    if (blockIfReadOnly()) return;
+    const sub = (S.serviceSubscriptions || []).find(x => x.id === subId); if (!sub) return;
+    openModal("💵 تحصيل وتجديد دورة الاشتراك — " + sub.number,
+      "<p>العميل: <b>" + esc(sub.customerName) + "</b><br>الباقة: " + esc(sub.planTitle) + "<br>المبلغ: <b>" + money(sub.fee, sub.currency) + "</b></p>" +
+      "<label>حساب الاستلام (" + curLabel(sub.currency) + ")</label><select id='sub_pay_acc'>" + accOptions(sub.currency) + "</select>" +
+      "<button class='btn ok block' onclick=\"confirmCollectSubscription('" + sub.id + "')\">✅ تحصيل وترحيل للدورة القادمة</button>");
+  };
+
+  window.confirmCollectSubscription = function(subId){
+    if (isFiscalLockedV12(todayStr())) return toast("🔒 الفترة المالية مقفلة");
+    const sub = (S.serviceSubscriptions || []).find(x => x.id === subId); if (!sub) return;
+    const acc = S.accounts.find(a => a.id === val("sub_pay_acc"));
+    if (!acc || acc.currency !== sub.currency) return toast("اختر حساباً بعملة " + curLabel(sub.currency));
+    addTx({ type: "income", category: "صيانة", amount: sub.fee, currency: sub.currency, accountId: acc.id, notes: "تجديد اشتراك صيانة دورية " + sub.number + " — " + sub.customerName, refType: "subscription", refId: sub.id });
+    addJournal(todayStr(), "إيراد اشتراك صيانة دورية " + sub.number + " — " + sub.customerName, sub.currency, [
+      { account: cashAccountName(acc.id), debit: sub.fee, credit: 0 },
+      { account: "إيراد صيانة", debit: 0, credit: sub.fee }
+    ]);
+    const monthsToAdd = sub.cycle === "سنوي" ? 12 : (sub.cycle === "ربع سنوي" ? 3 : 1);
+    sub.nextDueDate = addMonthsStr(sub.nextDueDate || todayStr(), monthsToAdd);
+    sub.usedVisits = 0;
+    save(); closeModal(); render();
+    toast("✅ تم تحصيل الاشتراك وتجديده حتى " + sub.nextDueDate);
+  };
+
+  /* ==================== ١١. إدارة المصروفات الدورية الثابتة (Recurring Expenses — #15) ==================== */
+  function vRecurringExpenses(){
+    if (!canReadFinanceV12()) return "<div class='card'>" + emptyBox("🔒", "متاح للإدارة والمحاسبة فقط") + "</div>";
+    const t = todayStr(), m = t.slice(0, 7);
+    const list = S.recurringExpenses || [];
+    const incStmt = incomeStatement(S, e => String(e.date).slice(0, 7) === m && !e.isFiscalClosing);
+
+    let h = "<div class='view-toolbar'><h2 style='margin:0'>📆 إدارة المصروفات الدورية الثابتة</h2>" +
+      (!isReadOnlyAuditor() ? "<button class='btn sm' onclick='openRecExpModal()'>➕ مصروف دوري جديد</button>" : "") + "</div>" +
+      "<p class='sub'>جدولة وتذكير وترحيل المصروفات الشهرية الثابتة (الإيجار، الكهرباء، الإنترنت، الاشتراكات) وقياس نسبتها من مجمل ربح الشهر لكل عملة.</p>";
+
+    /* مؤشر نسبة المصروفات الثابتة من مجمل ربح الشهر */
+    const activeCurs = Object.keys(CURS).filter(c => list.some(r => r.currency === c) || (incStmt[c] && incStmt[c].revenue > 0));
+    if (activeCurs.length) {
+      h += "<div class='entity-grid wide'>" + activeCurs.map(c => {
+        const monthlyFixed = round2(list.filter(r => r.currency === c && r.active !== false).reduce((s, r) => s + (r.cycle === "سنوي" ? r.amount / 12 : r.amount), 0));
+        const grossProfit = incStmt[c] ? round2(incStmt[c].revenue - incStmt[c].cogs) : 0;
+        const ratio = grossProfit > 0 ? Math.round((monthlyFixed / grossProfit) * 100) : 0;
+        return "<div class='card' style='margin:0'><b>" + curLabel(c) + " — عبء المصروفات الثابتة الشهري</b>" +
+          "<div class='sub' style='margin-top:6px'>إجمالي الثابت الشهري المجدول: <b>" + money(monthlyFixed, c) + "</b><br>" +
+          "مجمل ربح هذا الشهر (" + m + "): <b>" + money(grossProfit, c) + "</b><br>" +
+          "نسبة الثابت من مجمل الربح: <span class='badge " + (grossProfit <= 0 ? "warn" : (ratio <= 45 ? "ok" : "bad")) + "'>" + (grossProfit > 0 ? (ratio + "٪") : "بانتظار مبيعات الشهر") + "</span></div></div>";
+      }).join("") + "</div>";
+    }
+
+    if (!list.length) return h + "<div class='card' style='margin-top:10px'>" + emptyBox("📆", "لا توجد مصروفات دورية ثابتة مسجلة بعد") + "</div>";
+    h += "<div class='card' style='margin-top:12px'>" + list.map(r => {
+      const due = r.nextDueDate && r.nextDueDate <= t;
+      return "<div class='item'><div class='grow'><b>" + esc(r.title) + "</b> <span class='badge blue'>" + esc(r.category) + "</span> " +
+        (due ? "<span class='badge bad'>⏰ مستحق السداد</span>" : "<span class='badge ok'>القادم: " + esc(r.nextDueDate) + "</span>") +
+        "<div class='sub'>الدورية: " + esc(r.cycle) + " • آخر ترحيل: " + esc(r.lastPostedAt || "لم يُرحّل بعد") + "</div></div>" +
+        "<span class='money'>" + money(r.amount, r.currency) + "</span>" +
+        (!isReadOnlyAuditor() ? "<button class='btn ok sm' onclick=\"postRecurringExpenseNowModal('" + r.id + "')\">💸 ترحيل الآن</button>" +
+          "<button class='btn bad sm' onclick=\"S.recurringExpenses=S.recurringExpenses.filter(x=>x.id!=='" + r.id + "');save();render()\">✕</button>" : "") +
+        "</div>";
+    }).join("") + "</div>";
+    return h;
+  }
+
+  window.openRecExpModal = function(){
+    if (blockIfReadOnly()) return;
+    openModal("📆 إضافة مصروف دوري ثابت",
+      "<label>بيان المصروف الثابت *</label><input id='re_title' placeholder='مثال: إيجار المحل الرئيسي / فاتورة الإنترنت'>" +
+      "<div class='grid2'><div><label>الفئة</label><select id='re_cat'>" + catOptions(S.expenseCategories) + "</select></div>" +
+      "<div><label>الدورية</label><select id='re_cyc'><option>شهري</option><option>سنوي</option></select></div></div>" +
+      "<div class='grid2'><div><label>المبلغ الدوري *</label><input id='re_amt' inputmode='decimal'></div>" +
+      "<div><label>العملة</label><select id='re_cur'>" + curOptions(S.settings.defaultCurrency) + "</select></div></div>" +
+      "<label>تاريخ الاستحقاق القادم *</label><input id='re_due' type='date' value='" + todayStr() + "'>" +
+      "<button class='btn ok block' onclick='saveRecExpRecord()'>💾 حفظ الجدولة</button>");
+  };
+
+  window.saveRecExpRecord = function(){
+    const title = val("re_title"), amt = round2(num("re_amt"));
+    if (!title || amt <= 0) return toast("أدخل بيان المصروف ومبلغاً صحيحاً");
+    S.recurringExpenses.unshift({
+      id: uid("rexp"), title, category: val("re_cat") || "إيجار", cycle: val("re_cyc") || "شهري",
+      amount: amt, currency: val("re_cur") || S.settings.defaultCurrency,
+      nextDueDate: val("re_due") || todayStr(), lastPostedAt: "", active: true
+    });
+    save(); closeModal(); render(); toast("📆 حُفظ المصروف الدوري");
+  };
+
+  window.postRecurringExpenseNowModal = function(id){
+    if (blockIfReadOnly()) return;
+    const r = (S.recurringExpenses || []).find(x => x.id === id); if (!r) return;
+    openModal("💸 ترحيل وسداد المصروف الدوري — " + r.title,
+      "<p>المبلغ: <b>" + money(r.amount, r.currency) + "</b> (استحقاق: " + esc(r.nextDueDate) + ")</p>" +
+      "<label>خصم من حساب (" + curLabel(r.currency) + ")</label><select id='re_pay_acc'>" + accOptions(r.currency) + "</select>" +
+      "<button class='btn ok block' onclick=\"confirmPostRecExp('" + r.id + "')\">✅ صرف وترحيل القيد وتحديث الموعد القادم</button>");
+  };
+
+  window.confirmPostRecExp = function(id){
+    if (isFiscalLockedV12(todayStr())) return toast("🔒 الفترة المالية مقفلة");
+    const r = (S.recurringExpenses || []).find(x => x.id === id); if (!r) return;
+    const acc = S.accounts.find(a => a.id === val("re_pay_acc"));
+    if (!acc || acc.currency !== r.currency) return toast("اختر حساب دفع بعملة " + curLabel(r.currency));
+    addTx({ type: "expense", category: r.category, amount: r.amount, currency: r.currency, accountId: acc.id, notes: "مصروف دوري ثابت: " + r.title, refType: "recurringExpense", refId: r.id });
+    addJournal(todayStr(), "مصروف دوري — " + r.category + " — " + r.title, r.currency, [
+      { account: "مصروفات — " + r.category, debit: r.amount, credit: 0 },
+      { account: cashAccountName(acc.id), debit: 0, credit: r.amount }
+    ]);
+    r.lastPostedAt = todayStr();
+    r.nextDueDate = addMonthsStr(r.nextDueDate || todayStr(), r.cycle === "سنوي" ? 12 : 1);
+    save(); closeModal(); render(); toast("✅ رُحّل المصروف وحُدّث الاستحقاق القادم إلى " + r.nextDueDate);
+  };
+
+  /* ==================== ١٢. الدفع الإلكتروني المحلي وروابط الدفع للفواتير والأقساط (#3 — #pay=...) ==================== */
+  window.openPaymentMethodsSetupModal = function(){
+    if (blockIfReadOnly()) return;
+    const list = S.paymentMethods || [];
+    openModal("💳 وسائل الدفع الإلكتروني والمحافظ المحلية",
+      "<p class='sub'>عرّف محافظك وحساباتك المحلية (مثل: الكريمي ام فلوس، جوالي، جيب، ون كاش، STC Pay، تحويل بنكي) لتظهر للعميل داخل رابط الدفع مع ربطها بصندوق/محفظة المالية لديك:</p>" +
+      "<div class='grid2'><div><label>اسم المحفظة / الخدمة *</label><input id='pm_provider' placeholder='مثال: الكريمي / جوالي / ون كاش'></div>" +
+      "<div><label>رقم المحفظة / الحساب / الآيبان *</label><input id='pm_num' placeholder='رقم التحويل للعميل'></div></div>" +
+      "<div class='grid2'><div><label>اسم المستفيد</label><input id='pm_holder' value='" + esc(S.settings.name || "") + "'></div>" +
+      "<div><label>العملة</label><select id='pm_cur' onchange=\"if($('pm_acc'))$('pm_acc').innerHTML=accOptions(this.value)\">" + curOptions(S.settings.defaultCurrency) + "</select></div></div>" +
+      "<label>الحساب المالي المقابل في دفاترك (لترحيل الحوالة إليه بضغطة زر)</label>" +
+      "<select id='pm_acc'>" + accOptions(S.settings.defaultCurrency) + "</select>" +
+      "<button class='btn ok block' onclick='saveLocalPaymentMethod()'>➕ إضافة وسيلة الدفع</button>" +
+      (list.length ? "<h3>الوسائل المفعّلة (" + list.length + ")</h3>" + list.map(m =>
+        "<div class='item'><div class='grow'><b>" + esc(m.provider) + "</b> (" + curLabel(m.currency) + ")<div class='sub'>الرقم: <code>" + esc(m.accountNumber) + "</code> • المستفيد: " + esc(m.holder || "—") + "</div></div>" +
+        "<button class='btn bad sm' onclick=\"S.paymentMethods=S.paymentMethods.filter(x=>x.id!=='" + m.id + "');save();openPaymentMethodsSetupModal()\">✕</button></div>"
+      ).join("") : ""));
+  };
+
+  window.saveLocalPaymentMethod = function(){
+    const provider = val("pm_provider"), accountNumber = val("pm_num");
+    if (!provider || !accountNumber) return toast("أدخل اسم المحفظة/البنك ورقم الحساب");
+    S.paymentMethods.push({
+      id: uid("pm"), provider, accountNumber, holder: val("pm_holder"),
+      currency: val("pm_cur") || S.settings.defaultCurrency, linkedAccountId: val("pm_acc") || ""
+    });
+    save(); openPaymentMethodsSetupModal(); toast("💳 أُضيفت وسيلة الدفع المحلية");
+  };
+
+  window.buildPaymentLinkForRef = function(refKind, refId, subItemId){
+    let title = "", amount = 0, currency = S.settings.defaultCurrency, customer = "", phone = "";
+    if (refKind === "sale") {
+      const s = S.sales.find(x => x.id === refId); if (!s) return null;
+      amount = remaining(saleNetTotal(S, s), salePaidNet(S, s));
+      if (amount <= 0) amount = saleNetTotal(S, s);
+      currency = s.currency; title = "سداد فاتورة " + s.number; customer = s.customerName; phone = s.phone || "";
+    } else if (refKind === "installment") {
+      const pl = (S.installments || []).find(x => x.id === refId);
+      const it = pl ? pl.items.find(i => i.id === subItemId) : null;
+      if (!pl || !it) return null;
+      amount = remaining(it.amount, it.paid || 0);
+      currency = pl.currency; title = "سداد قسط #" + it.seq + " (" + pl.saleNumber + ")"; customer = pl.customerName; phone = pl.phone || "";
+    }
+    const methods = (S.paymentMethods || []).filter(m => m.currency === currency).map(m => ({
+      p: m.provider, n: m.accountNumber, h: m.holder || ""
+    }));
+    const payload = {
+      biz: S.settings.name || "المتجر",
+      wa: S.settings.whatsapp || S.settings.phone || "",
+      ttl: title, cu: customer, amt: amount, cur: currency, mth: methods, dt: todayStr()
+    };
+    const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(payload)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    const url = location.href.split("#")[0].split("?")[0] + "#pay=" + b64;
+    return { url, payload, phone };
+  };
+
+  window.openSharePaymentLinkModal = function(refKind, refId, subItemId){
+    const info = buildPaymentLinkForRef(refKind, refId, subItemId);
+    if (!info) return toast("تعذر إنشاء رابط الدفع");
+    const hasMethods = info.payload.mth && info.payload.mth.length > 0;
+    const qr = info.url.length <= 360 && typeof generateQrSvg === "function" ? generateQrSvg(info.url) : "";
+    openModal("💳 رابط دفع إلكتروني محلي — " + info.payload.ttl,
+      (!hasMethods ? "<div class='parked-banner'>ℹ️ لم تضف أرقام محافظ إلكترونية بعملة " + curLabel(info.payload.cur) + " بعد. <button class='btn sm' onclick='openPaymentMethodsSetupModal()'>إضافة محفظة الآن</button></div>" : "") +
+      "<p>المبلغ المطلوب: <b class='money'>" + money(info.payload.amt, info.payload.cur) + "</b></p>" +
+      (qr ? "<div class='qr-box-v10'>" + qr + "</div>" : "") +
+      "<input readonly value='" + esc(info.url) + "' onclick='this.select()'>" +
+      "<div class='grid2'>" +
+      "<button class='btn ok' onclick=\"whatsappShare('مرحباً " + esc(info.payload.cu).replace(/'/g,"") + "، يمكنك سداد (" + esc(info.payload.ttl).replace(/'/g,"") + ") بمبلغ " + money(info.payload.amt, info.payload.cur) + " عبر محافظنا الإلكترونية من الرابط التالي:\\n' + decodeURIComponent('" + encodeURIComponent(info.url) + "'),'" + esc(info.phone) + "')\">💬 إرسال الرابط واتساب</button>" +
+      "<button class='btn sec' onclick=\"navigator.clipboard&&navigator.clipboard.writeText(decodeURIComponent('" + encodeURIComponent(info.url) + "')).then(()=>toast('نُسخ رابط الدفع'))\">🔗 نسخ الرابط</button></div>" +
+      "<button class='btn sec block' style='margin-top:8px' onclick='openPaymentMethodsSetupModal()'>⚙️ إعداد المحافظ الإلكترونية وأرقام التحويل</button>");
+  };
+
+  function renderPublicPaymentPortal(d){
+    const cleanWa = String(d.wa || "").replace(/\D/g, "");
+    let h = "<div class='v11-auth-container'><div class='v11-auth-banner'>" +
+      "<div style='font-size:38px'>💳</div><h1>" + esc(d.biz) + "</h1>" +
+      "<p>بوابة سداد يدوي بالتحويل لمحفظة/حساب المتجر (لا معالجة دفع داخل التطبيق) — " + esc(d.ttl) + "</p></div>" +
+      "<div class='card' style='text-align:center'>" +
+      "<div class='sub'>العميل: <b>" + esc(d.cu || "عميلنا الكريم") + "</b></div>" +
+      "<div style='font-size:26px;font-weight:900;color:var(--blue);margin:8px 0'>" + money(d.amt, d.cur) + "</div>" +
+      "<div class='sub'>اختر إحدى المحافظ أو الحسابات المعتمدة أدناه وحوّل المبلغ ثم أرسل رقم الحوالة عبر واتساب للتأكيد الفوري:</div></div>";
+
+    if (!d.mth || !d.mth.length) {
+      h += "<div class='card'>" + emptyBox("💳", "تواصل مع المتجر عبر واتساب لتأكيد رقم المحفظة المعتمد بعملة " + curLabel(d.cur)) + "</div>";
+    } else {
+      h += d.mth.map(m =>
+        "<div class='card'><div style='display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px'>" +
+        "<div><b>📱 " + esc(m.p) + "</b>" + (m.h ? "<div class='sub'>المستفيد: " + esc(m.h) + "</div>" : "") +
+        "<div style='font-size:18px;font-weight:900;margin-top:4px'><code>" + esc(m.n) + "</code></div></div>" +
+        "<button class='btn sec sm' onclick=\"navigator.clipboard&&navigator.clipboard.writeText('" + esc(m.n) + "').then(()=>toast('نُسخ رقم الحساب'))\">📋 نسخ الرقم</button></div></div>"
+      ).join("");
+    }
+    h += "<div class='card'><label>رقم الحوالة / المرجع بعد التحويل</label>" +
+      "<input id='pub_pay_ref' placeholder='أدخل رقم الحوالة أو اسم المحفظة المحوّل منها'>" +
+      (cleanWa ? "<button class='btn ok block' onclick=\"const r=val('pub_pay_ref')||'تم التحويل';window.open('https://wa.me/" + esc(cleanWa) + "?text='+encodeURIComponent('مرحباً، قمت بسداد (" + esc(d.ttl).replace(/'/g,"") + ") بمبلغ " + money(d.amt, d.cur) + "\\nمرجع الحوالة: '+r),'_blank')\">💬 إرسال إشعار السداد للمتجر عبر واتساب</button>" : "") +
+      "</div></div>";
+    return h;
+  }
+
+  /* ==================== ١٣. متجر إلكتروني للعملاء وكتالوج عام مرتبط بمخزونك وطلبات واتساب (#2 & #14 — #shop=...) ==================== */
+  window.buildPublicStorefrontUrlV12 = function(){
+    const items = [];
+    (S.products || []).filter(p => p.showInStorefront !== false && prodQty(p) > 0).slice(0, 60).forEach(p => {
+      items.push({ id: p.id, k: "p", n: p.name, c: p.category || "عام", pr: p.price, cur: p.currency, q: Math.min(99, prodQty(p)), ic: p.icon || "📱" });
+    });
+    (S.bundles || []).filter(b => b.showInStorefront !== false && bundleAvailableQty(b) > 0).slice(0, 15).forEach(b => {
+      items.push({ id: b.id, k: "b", n: "🎁 " + b.name, c: "عروض الباقات", pr: b.price, cur: b.currency, q: bundleAvailableQty(b), ic: "🎁" });
+    });
+    const zones = (S.deliveryZones || []).map(z => ({ n: z.name, f: parseNum(z.fee) }));
+    const payload = {
+      biz: S.settings.name || "متجرنا الإلكتروني",
+      wa: S.settings.whatsapp || S.settings.phone || "",
+      note: (S.settings.storefront && S.settings.storefront.welcomeNote) || "",
+      slug: (S.settings.storefront && S.settings.storefront.slug) || "",
+      api: S.settings.syncUrl || "",
+      zn: zones,
+      it: items
+    };
+    const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(payload)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    return location.href.split("#")[0].split("?")[0] + "#shop=" + b64;
+  };
+
+  window.publishStorefrontToServerV12 = async function(){
+    if (blockIfReadOnly()) return;
+    const base = (S.settings.syncUrl || "").replace(/\/+$/, "");
+    const tok = syncTokenV12();
+    const slug = (val("sf_slug_in") || S.settings.storefront.slug || "shop-" + makeSalt().slice(0, 6)).toLowerCase().replace(/[^a-z0-9\-]/g, "");
+    S.settings.storefront.slug = slug;
+    S.settings.storefront.welcomeNote = val("sf_welcome_in") || S.settings.storefront.welcomeNote;
+    save();
+    if (!base || !tok) return toast("حُفظت الإعدادات محلياً — اربط خادمك لنشر الرابط السحابي الحي أو استخدم الرابط المباشر الجاهز أدناه");
+    try {
+      const catalogItems = (S.products || []).filter(p => p.showInStorefront !== false && prodQty(p) > 0).map(p => ({
+        id: p.id, k: "p", n: p.name, c: p.category || "عام", pr: p.price, cur: p.currency, q: prodQty(p), ic: p.icon || "📱"
+      })).concat((S.bundles || []).filter(b => bundleAvailableQty(b) > 0).map(b => ({
+        id: b.id, k: "b", n: "🎁 " + b.name, c: "عروض الباقات", pr: b.price, cur: b.currency, q: bundleAvailableQty(b), ic: "🎁"
+      })));
+      const r = await fetch(base + "/api/storefront/publish", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": "Bearer " + tok },
+        body: JSON.stringify({
+          slug,
+          business_name: S.settings.name || "المتجر",
+          whatsapp: S.settings.whatsapp || S.settings.phone || "",
+          welcome_note: S.settings.storefront.welcomeNote,
+          zones: S.deliveryZones || [],
+          items: catalogItems
+        })
+      });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error || ("HTTP " + r.status));
+      render();
+      toast("🌐 نُشر المتجر الإلكتروني الحي على الخادم بالمعرّف: " + slug);
+    } catch (e) {
+      toast("تعذر النشر السحابي: " + e.message);
+    }
+  };
+
+  window.importWhatsAppOrderCodeModal = function(){
+    if (blockIfReadOnly()) return;
+    openModal("📥 استيراد طلب عميل من واتساب وتحويله لفاتورة / توصيل",
+      "<p class='sub'>الصق نص رسالة طلب العميل الواردة في واتساب (أو كود <code>ATM-ORD-...</code> الموجود في آخر الرسالة) لتحويل الطلب تلقائياً إلى فاتورة بيع وطلب توصيل:</p>" +
+      "<textarea id='ord_code_in' rows='4' placeholder='الصق رسالة طلب واتساب هنا...'></textarea>" +
+      "<button class='btn ok block' onclick='processImportedWhatsAppOrder()'>🧾 استيراد وتحميل في سلة الكاشير / التوصيل</button>");
+  };
+
+  window.processImportedWhatsAppOrder = function(){
+    const raw = val("ord_code_in");
+    const m = raw.match(/ATM-ORD-([A-Za-z0-9\-_]+)/);
+    if (!m) return toast("لم يُعثر على كود الطلب ATM-ORD-... داخل النص");
+    try {
+      let b64 = m[1].replace(/-/g, "+").replace(/_/g, "/");
+      while (b64.length % 4) b64 += "=";
+      const ord = JSON.parse(decodeURIComponent(escape(atob(b64))));
+      posCart = [];
+      (ord.items || []).forEach(it => {
+        if (it.k === "b") addBundleToCartV12("pos", it.id);
+        else {
+          const p = prodById(it.id);
+          if (p && prodQty(p) > 0) {
+            if (p.track === "imei" && p.imeis && p.imeis.length) posCart.push({ productId: p.id, qty: 1, imei: p.imeis[0] });
+            else if (p.track !== "imei") posCart.push({ productId: p.id, qty: Math.min(it.q, prodQty(p)), imei: "" });
+          }
+        }
+      });
+      S.webOrders.unshift({
+        id: uid("wo"), date: todayStr(), customerName: ord.cu || "عميل متجر إلكتروني",
+        phone: ord.ph || "", address: ord.ad || "", itemsCount: (ord.items || []).length, status: "حُمّل في الكاشير"
+      });
+      save(); closeModal(); go("pos");
+      setTimeout(() => {
+        if ($("cart_customer")) $("cart_customer").value = ord.cu || "";
+        if ($("cart_phone")) $("cart_phone").value = ord.ph || "";
+      }, 40);
+      toast("🛍️ حُمّل طلب العميل (" + (ord.cu || "") + ") في سلة POS — راجعه وأتمم الفاتورة!");
+    } catch (_) {
+      toast("تعذرت قراءة كود الطلب");
+    }
+  };
+
+  function vStorefront(){
+    const url = buildPublicStorefrontUrlV12();
+    const visibleCnt = (S.products || []).filter(p => p.showInStorefront !== false && prodQty(p) > 0).length;
+    let h = "<div class='view-toolbar'><h2 style='margin:0'>🌐 المتجر الإلكتروني وكتالوج الطلب عبر واتساب</h2>" +
+      "<button class='btn ok sm' onclick='importWhatsAppOrderCodeModal()'>📥 استيراد طلب واتساب لفاتورة</button></div>" +
+      "<p class='sub'>رابط عام خفيف يتصفحه عملاؤك دون تسجيل دخول: يعرض فقط الأصناف والباقات المتوفرة التي تختار إظهارها وبسعر المفرد فقط، ويرسل العميل طلبه جاهزاً إلى واتساب المحل.</p>";
+
+    h += "<div class='card'><b>🔗 رابط كتالوج المتجر العام الجاهز للمشاركة (" + visibleCnt + " صنف متوفر معروض)</b>" +
+      "<input readonly value='" + esc(url) + "' onclick='this.select()'>" +
+      "<div class='grid2'>" +
+      "<button class='btn ok' onclick=\"shareText('تصفح منتجاتنا واطلب مباشرة عبر متجرنا الإلكتروني:\\n' + decodeURIComponent('" + encodeURIComponent(url) + "'),'متجرنا الإلكتروني')\">📤 مشاركة رابط المتجر</button>" +
+      "<button class='btn sec' onclick=\"window.open(decodeURIComponent('" + encodeURIComponent(url) + "'),'_blank')\">👁️ معاينة متجر العميل</button></div>" +
+      "<label style='margin-top:10px;display:block'>رسالة الترحيب أعلى المتجر</label>" +
+      "<input id='sf_welcome_in' value='" + esc(S.settings.storefront.welcomeNote || "") + "'>" +
+      "<div class='row keep2'><input id='sf_slug_in' placeholder='معرّف الرابط السحابي (مثال: abutamim-shop)' value='" + esc(S.settings.storefront.slug || "") + "' style='margin:0;flex:2'>" +
+      "<button class='btn sec sm' style='flex:0 0 auto' onclick='publishStorefrontToServerV12()'>☁️ حفظ / نشر حي</button></div></div>";
+
+    h += "<h3>تحديد الأصناف الظاهرة في المتجر العام</h3><div class='card'>" +
+      (S.products.length ? S.products.slice(0, 60).map(p =>
+        "<div class='item'><div class='grow'><b>" + esc(p.name) + "</b> <span class='badge " + (prodQty(p) > 0 ? "ok" : "bad") + "'>المخزون: " + prodQty(p) + "</span>" +
+        "<div class='sub'>سعر المفرد المعروض للعميل: " + money(p.price, p.currency) + "</div></div>" +
+        "<label style='display:flex;align-items:center;gap:6px'><input type='checkbox' style='width:auto;margin:0' " +
+        (p.showInStorefront !== false ? "checked" : "") + " onchange=\"const x=prodById('" + p.id + "');if(x){x.showInStorefront=this.checked;save();render();}\"> إظهار</label></div>"
+      ).join("") : emptyBox("🛍️", "أضف منتجات للمخزون أولاً")) + "</div>";
+    return h;
+  }
+
+  /* واجهة المتجر العام التي يراها الزبون عند فتح الرابط (#shop=...) */
+  let _pubShopCart = [];
+  window.pubShopAdd = function(id, kind){
+    const d = window._pubShopData; if (!d) return;
+    const item = (d.it || []).find(x => x.id === id && x.k === kind); if (!item) return;
+    if (_pubShopCart.length && _pubShopCart[0].cur !== item.cur) return toast("السلة بعملة واحدة في كل طلب");
+    const ex = _pubShopCart.find(x => x.id === id && x.k === kind);
+    if (ex) { if (ex.q + 1 > item.q) return toast("هذه أقصى كمية متوفرة"); ex.q++; }
+    else _pubShopCart.push({ id: item.id, k: item.k, n: item.n, pr: item.pr, cur: item.cur, q: 1 });
+    render();
+  };
+  window.pubShopSendOrder = function(){
+    const d = window._pubShopData; if (!d || !_pubShopCart.length) return toast("اختر منتجاً أولاً");
+    const cu = val("ps_name"), ph = val("ps_phone"), ad = val("ps_addr");
+    if (!cu || !ph) return toast("أدخل اسمك ورقم هاتفك لإتمام الطلب");
+    const cur = _pubShopCart[0].cur;
+    const sub = round2(_pubShopCart.reduce((s, i) => s + i.pr * i.q, 0));
+    const ordPayload = { cu, ph, ad, items: _pubShopCart.map(i => ({ id: i.id, k: i.k, q: i.q })) };
+    const code = "ATM-ORD-" + btoa(unescape(encodeURIComponent(JSON.stringify(ordPayload)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    const lines = [
+      "🛍️ *طلب جديد من المتجر الإلكتروني — " + d.biz + "*",
+      "👤 العميل: " + cu + " | 📞 " + ph,
+      ad ? ("📍 العنوان: " + ad) : "",
+      "------------------",
+      ..._pubShopCart.map(i => "• " + i.n + " × " + i.q + " = " + fmt(i.pr * i.q) + " " + cur),
+      "------------------",
+      "💰 الإجمالي: *" + money(sub, cur) + "*",
+      "كود الاستيراد الفوري للكاشير:\n" + code
+    ].filter(Boolean).join("\n");
+
+    if (d.api && d.slug) {
+      fetch(String(d.api).replace(/\/+$/, "") + "/api/public/storefront/" + encodeURIComponent(d.slug) + "/order", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ customer_name: cu, customer_phone: ph, address: ad, currency: cur, total: sub, order_code: code, items: _pubShopCart })
+      }).catch(() => {});
+    }
+    const cleanWa = String(d.wa || "").replace(/\D/g, "");
+    if (cleanWa) window.open("https://wa.me/" + cleanWa + "?text=" + encodeURIComponent(lines), "_blank");
+    else shareText(lines, "طلب متجر");
+  };
+
+  function renderPublicShopPortal(d){
+    window._pubShopData = d;
+    const cats = [...new Set((d.it || []).map(x => x.c))];
+    const q = (F.shopQ || "").toLowerCase();
+    const list = (d.it || []).filter(x => (!F.shopCat || x.c === F.shopCat) && (!q || x.n.toLowerCase().includes(q)));
+    const cartSum = round2(_pubShopCart.reduce((s, i) => s + i.pr * i.q, 0));
+    const cartCur = _pubShopCart.length ? _pubShopCart[0].cur : "YER";
+
+    let h = "<div class='v11-auth-banner' style='margin-bottom:12px'><div style='font-size:38px'>🛍️</div><h1>" + esc(d.biz) + "</h1>" +
+      "<p>" + esc(d.note || "متجر الطلب السريع عبر واتساب") + "</p></div>";
+    h += "<input placeholder='🔍 ابحث في المنتجات والعروض...' value='" + esc(F.shopQ) + "' oninput=\"F.shopQ=this.value;render();refocus(this)\">";
+    if (cats.length > 1) {
+      h += "<div class='tabs'><button class='" + (!F.shopCat ? "on" : "") + "' onclick=\"F.shopCat='';render()\">الكل</button>" +
+        cats.map(c => "<button class='" + (F.shopCat === c ? "on" : "") + "' onclick=\"F.shopCat='" + esc(c) + "';render()\">" + esc(c) + "</button>").join("") + "</div>";
+    }
+    h += "<div class='entity-grid'>" + list.map(it => {
+      const inC = _pubShopCart.find(x => x.id === it.id && x.k === it.k);
+      return "<div class='prod-tile'><div><div class='prod-thumb'><span>" + esc(it.ic || "📱") + "</span>" +
+        "<span class='badge ok stk-pill'>" + (it.q <= 3 ? ("متبقٍّ " + it.q) : "متوفر") + "</span></div>" +
+        "<div class='prod-tile-title'>" + esc(it.n) + "</div><div class='prod-tile-meta'>" + esc(it.c) + "</div></div>" +
+        "<div class='prod-tile-foot'><div class='prod-tile-price'>" + money(it.pr, it.cur) + "</div>" +
+        "<button class='btn sm block' onclick=\"pubShopAdd('" + esc(it.id) + "','" + esc(it.k) + "')\">➕ أضف للسلة" + (inC ? " (" + inC.q + ")" : "") + "</button></div></div>";
+    }).join("") + "</div>";
+
+    if (_pubShopCart.length) {
+      h += "<div class='card' style='border:2px solid var(--ok)'><h3 style='margin-top:0'>🛒 سلة طلبك (" + _pubShopCart.length + ") — " + money(cartSum, cartCur) + "</h3>" +
+        _pubShopCart.map((i, idx) => "<div class='item'><div class='grow'><b>" + esc(i.n) + "</b> × " + i.q + "</div><span class='money'>" + fmt(i.pr * i.q) + "</span>" +
+          "<button class='btn bad sm' onclick='_pubShopCart.splice(" + idx + ",1);render()'>✕</button></div>").join("") +
+        "<div class='grid2' style='margin-top:8px'><div><label>الاسم الكريم *</label><input id='ps_name' placeholder='اسمك'></div>" +
+        "<div><label>رقم الهاتف / واتساب *</label><input id='ps_phone' inputmode='tel' placeholder='رقم الجوال'></div></div>" +
+        "<label>عنوان التوصيل (أو اكتب: استلام من المحل)</label><input id='ps_addr' placeholder='الحي / الشارع'>" +
+        "<button class='btn ok block' onclick='pubShopSendOrder()'>💬 إرسال الطلب الآن إلى واتساب المتجر</button></div>";
+    }
+    return h;
+  }
+
+  /* ==================== ١٤. تقارير ضريبية ومحاسب خارجي (#6) + أسعار صرف يومية مرجعية للتقارير دون خلط الدفاتر (#8) ==================== */
+  function convertToRefBase(amount, fromCur){
+    const fx = (S.settings && S.settings.fxRefRates) || {};
+    const base = fx.baseCurrency || "YER";
+    const v = parseNum(amount);
+    if (!v || fromCur === base) return v;
+    const usdToYer = parseNum(fx.USD_TO_YER), sarToYer = parseNum(fx.SAR_TO_YER), usdToSar = parseNum(fx.USD_TO_SAR);
+    let inYer = 0;
+    if (fromCur === "YER") inYer = v;
+    else if (fromCur === "USD" && usdToYer > 0) inYer = v * usdToYer;
+    else if (fromCur === "SAR" && sarToYer > 0) inYer = v * sarToYer;
+    else if (fromCur === "USD" && usdToSar > 0 && sarToYer > 0) inYer = v * usdToSar * sarToYer;
+    else return null;
+
+    if (base === "YER") return round2(inYer);
+    if (base === "USD" && usdToYer > 0) return round2(inYer / usdToYer);
+    if (base === "SAR" && sarToYer > 0) return round2(inYer / sarToYer);
+    return null;
+  }
+
+  window.openFxReferenceModal = function(){
+    if (blockIfReadOnly()) return;
+    const fx = S.settings.fxRefRates || {};
+    openModal("💱 أسعار الصرف اليومية المرجعية للتقارير الموحدة (دون خلط الدفاتر)",
+      "<p class='sub' style='line-height:1.85'>⚖️ <b>قاعدة ذهبية:</b> دفاترك وصناديقك وفواتيرك تبقى معزولة ١٠٠٪ لكل عملة دون أي خلط. يُستخدم هذا الجدول الاختياري <b>للعرض التقييمي الموحد فقط</b> داخل التقارير ولوحة المالك لمعرفة القيمة التقديرية الإجمالية بعملة مرجعية واحدة.</p>" +
+      "<label>عملة العرض التقييمي المرجعية</label><select id='fxr_base'>" + curOptions(fx.baseCurrency || "YER") + "</select>" +
+      "<div class='grid2'><div><label>سعر 1 دولار (USD) بالريال اليمني (YER)</label><input id='fxr_uy' inputmode='decimal' value='" + (fx.USD_TO_YER || "") + "' placeholder='مثال: 2050'></div>" +
+      "<div><label>سعر 1 سعودي (SAR) بالريال اليمني (YER)</label><input id='fxr_sy' inputmode='decimal' value='" + (fx.SAR_TO_YER || "") + "' placeholder='مثال: 540'></div></div>" +
+      "<button class='btn ok block' onclick='saveFxReferenceRates()'>💾 حفظ الأسعار المرجعية للتقارير</button>");
+  };
+
+  window.saveFxReferenceRates = function(){
+    S.settings.fxRefRates = {
+      baseCurrency: val("fxr_base") || "YER",
+      USD_TO_YER: Math.max(0, parseNum(val("fxr_uy"))),
+      SAR_TO_YER: Math.max(0, parseNum(val("fxr_sy"))),
+      updatedAt: todayStr()
+    };
+    save(); closeModal(); render(); toast("💱 حُفظت أسعار الصرف المرجعية للتقارير");
+  };
+
+  function renderConsolidatedValuationCard(totalsMap, titleLabel){
+    const fx = (S.settings && S.settings.fxRefRates) || {};
+    if (!parseNum(fx.USD_TO_YER) && !parseNum(fx.SAR_TO_YER)) return "";
+    const base = fx.baseCurrency || "YER";
+    let totalEq = 0, missingRate = false;
+    Object.keys(CURS).forEach(c => {
+      const amt = parseNum((totalsMap || {})[c]);
+      if (!amt) return;
+      const eq = convertToRefBase(amt, c);
+      if (eq === null) missingRate = true;
+      else totalEq = round2(totalEq + eq);
+    });
+    return "<div class='card' style='background:var(--bg);border-style:dashed'>" +
+      "<b>💱 المعادل التقييمي الموحّد (" + esc(titleLabel) + " — للعرض فقط دون خلط الدفاتر): <span class='money'>" + money(totalEq, base) + "</span></b>" +
+      "<div class='sub'>بناءً على أسعار الصرف المرجعية المدخلة يدوياً (" + (fx.updatedAt || "اليوم") + ")" + (missingRate ? " • ⚠️ بعض العملات ينقصها سعر صرف مرجعي" : "") +
+      " • <a href='javascript:void(0)' onclick='openFxReferenceModal()'>تعديل الأسعار المرجعية</a></div></div>";
+  }
+
+  function vTaxAndAuditor(){
+    if (!canReadFinanceV12()) return "<div class='card'>" + emptyBox("🔒", "متاح للمالك أو المحاسب فقط") + "</div>";
+    const txCfg = S.settings.taxConfig || {};
+    const rate = Math.max(0, parseNum(txCfg.ratePct));
+    const t = todayStr(), m = t.slice(0, 7);
+    const pMatch = d => F.taxPeriod === "month" ? String(d).slice(0, 7) === m : (F.taxPeriod === "year" ? String(d).slice(0, 4) === t.slice(0, 4) : true);
+
+    let h = "<div class='view-toolbar'><h2 style='margin:0'>🧾 التقارير الضريبية وبوابة المحاسب الخارجي</h2>" +
+      "<div class='row keep2' style='flex:0 0 auto'>" +
+      (!isReadOnlyAuditor() ? "<button class='btn sec sm' onclick='openTaxConfigModal()'>⚙️ ضبط النسبة والرقم الضريبي</button>" : "") +
+      "<button class='btn sec sm' onclick='openFxReferenceModal()'>💱 أسعار الصرف المرجعية</button></div></div>";
+
+    h += "<div class='card'><div style='display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px'>" +
+      "<div><b>👨‍💼 صلاحية المحاسب الخارجي (قراءة فقط):</b>" +
+      "<div class='sub'>يمكنك إنشاء رمز PIN لدور <b>«محاسب خارجي»</b> من إدارة الموظفين ليتمكن المحاسب من فحص كافة القوائم والتقارير وتصدير CSV/PDF دون القدرة على تعديل أو حذف أي سجل.</div></div>" +
+      (!isReadOnlyAuditor() ? "<button class='btn sm' onclick='staffForm()'>👤 إعداد محاسب خارجي</button>" : "<span class='badge warn'>وضع القراءة فقط نشط</span>") +
+      "</div></div>";
+
+    h += "<div class='tabs'>" + [["month","هذا الشهر (" + m + ")"],["year","هذه السنة (" + t.slice(0, 4) + ")"],["all","كل الفترات"]].map(p =>
+      "<button class='" + (F.taxPeriod === p[0] ? "on" : "") + "' onclick=\"F.taxPeriod='" + p[0] + "';render()\">" + p[1] + "</button>"
+    ).join("") + "</div>";
+
+    let reportBody = bizHeaderHtml() +
+      "<p><b>ملخص الإقرار الضريبي الاسترشادي (" + esc(txCfg.label || "ضريبة") + " — نسبة: " + rate + "٪)</b>" +
+      (txCfg.taxNumber ? "<br>الرقم الضريبي للمنشأة: <b>" + esc(txCfg.taxNumber) + "</b>" : "") + "<br>الفترة: " + esc(F.taxPeriod) + "</p>";
+
+    const csvRows = [["العملة","صافي المبيعات الخاضعة","ضريبة المخرجات (" + rate + "%)","المشتريات والمصروفات الخاضعة","ضريبة المدخلات (" + rate + "%)","صافي الضريبة المستحقة"]];
+    reportBody += "<table><tr><th>العملة</th><th>صافي المبيعات</th><th>ضريبة المخرجات</th><th>المشتريات</th><th>ضريبة المدخلات</th><th>صافي الضريبة</th></tr>";
+    Object.keys(CURS).forEach(c => {
+      const netSales = round2((S.sales || []).filter(s => s.currency === c && pMatch(s.date)).reduce((sum, s) => sum + saleNetTotal(S, s), 0));
+      const netPurch = round2((S.purchases || []).filter(p => p.currency === c && pMatch(p.date)).reduce((sum, p) => sum + Math.max(0, parseNum(p.total) - parseNum(p.rmaCredit)), 0));
+      const outTax = round2(netSales * rate / 100);
+      const inTax = round2(netPurch * rate / 100);
+      const dueTax = round2(outTax - inTax);
+      csvRows.push([c, netSales, outTax, netPurch, inTax, dueTax]);
+      reportBody += "<tr><td><b>" + curLabel(c) + "</b></td><td>" + fmt(netSales) + "</td><td>" + fmt(outTax) + "</td><td>" + fmt(netPurch) + "</td><td>" + fmt(inTax) + "</td><td class='money'>" + money(dueTax, c) + "</td></tr>";
+    });
+    reportBody += "</table><p class='sub'>تقرير تحليلي استرشادي محسوب بنسبة (" + rate + "٪) التي يحددها المستخدم لكل عملة منفصلة دون إضافة ضرائب إجبارية على الفواتير.</p>";
+    window._lastTaxHtml = reportBody;
+    window._lastTaxCsv = csvRows;
+
+    h += "<div class='card'>" + reportBody +
+      "<div class='row keep2' style='margin-top:10px'>" +
+      "<button class='btn' onclick=\"$('printArea').innerHTML=window._lastTaxHtml;window.print()\">🖨️ طباعة التقرير PDF/A4</button>" +
+      "<button class='btn sec' onclick=\"exportFile('tax-report-" + todayStr() + ".csv','\\ufeff'+toCsv(window._lastTaxCsv),'text/csv')\">⬇️ تصدير CSV للمحاسب</button></div></div>";
+    return h;
+  }
+
+  window.openTaxConfigModal = function(){
+    if (blockIfReadOnly()) return;
+    const txCfg = S.settings.taxConfig || {};
+    openModal("⚙️ إعدادات التقرير الضريبي الاختياري",
+      "<label>مسمى الضريبة في التقرير</label><input id='txc_lbl' value='" + esc(txCfg.label || "ضريبة القيمة المضافة") + "'>" +
+      "<div class='grid2'><div><label>النسبة الاسترشادية للتقرير (٪)</label><input id='txc_rate' inputmode='decimal' value='" + parseNum(txCfg.ratePct) + "' placeholder='مثال: 15 أو 5 أو 0'></div>" +
+      "<div><label>الرقم الضريبي للمنشأة (اختياري)</label><input id='txc_num' value='" + esc(txCfg.taxNumber || "") + "'></div></div>" +
+      "<button class='btn ok block' onclick=\"S.settings.taxConfig={enabled:num('txc_rate')>0,label:val('txc_lbl'),ratePct:Math.max(0,num('txc_rate')),taxNumber:val('txc_num')};save();closeModal();render();toast('حُفظت إعدادات التقرير الضريبي')\">💾 حفظ</button>");
+  };
+
+  /* ==================== ١٥. التنبيهات الذكية اليومية للمالك (Smart Daily Owner Digest — #7) ==================== */
+  function buildOwnerDailyDigest(){
+    const t = todayStr();
+    const yDate = addDaysV12(t, -1);
+    const salesToday = totalsByCurrency((S.sales || []).filter(s => s.date === t), s => saleNetTotal(S, s), s => s.currency);
+    const salesYest = totalsByCurrency((S.sales || []).filter(s => s.date === yDate), s => saleNetTotal(S, s), s => s.currency);
+    const al = computeAlerts(S, t);
+    const debtsToUs = totalsByCurrency(debtsUnified().filter(d => d.direction === "toUs"), d => d.rem, d => d.currency);
+    const dueRecExp = (S.recurringExpenses || []).filter(r => r.active !== false && r.nextDueDate && r.nextDueDate <= t);
+    const dueSubs = (S.serviceSubscriptions || []).filter(s => s.status === "نشط" && s.nextDueDate && s.nextDueDate <= t);
+    const lateSla = (S.tickets || []).filter(tk => TICKET_TERMINAL.indexOf(tk.status) < 0 && computeTicketSlaInfo(tk).overdue);
+
+    const textSummary = [
+      "📊 *الموجز التنفيذي اليومي للمالك — " + (S.settings.name || "المتجر") + " (" + t + ")*",
+      "🛍️ مبيعات اليوم: " + moneyLines(salesToday),
+      "📅 مبيعات أمس: " + moneyLines(salesYest),
+      "📒 إجمالي ديون لنا عند العملاء: " + moneyLines(debtsToUs) + " (متأخرة: " + al.overdueDebts.length + ")",
+      "📦 أصناف حرجة / نافدة بالمخزون: " + al.lowStock.length,
+      "🔧 صيانة جاهزة للتسليم: " + al.readyTickets.length + " | متجاوزة SLA: " + lateSla.length,
+      "📆 مصروفات ثابتة مستحقة اليوم: " + dueRecExp.length + " | اشتراكات صيانة للتجديد: " + dueSubs.length
+    ].join("\n");
+
+    return { t, salesToday, salesYest, al, debtsToUs, dueRecExp, dueSubs, lateSla, textSummary };
+  }
+
+  window.openOwnerDailyDigestModal = function(){
+    if (!canReadFinanceV12()) return toast("متاح للمالك أو المحاسب فقط");
+    const dg = buildOwnerDailyDigest();
+    S.settings.ownerDigest.lastShownDate = dg.t;
+    if (!isReadOnlyAuditor()) save();
+    openModal("🌅 الموجز الذكي اليومي للمالك (" + dg.t + ")",
+      "<div class='card' style='background:var(--bg);line-height:1.9;font-size:14px'>" +
+      "<div>🛍️ <b>صافي مبيعات اليوم:</b> " + esc(moneyLines(dg.salesToday)) + "</div>" +
+      "<div>📅 <b>صافي مبيعات أمس:</b> " + esc(moneyLines(dg.salesYest)) + "</div>" +
+      "<div>📒 <b>ذمم لنا عند العملاء:</b> " + esc(moneyLines(dg.debtsToUs)) + " <span class='badge " + (dg.al.overdueDebts.length ? "bad" : "ok") + "'>متأخر: " + dg.al.overdueDebts.length + "</span></div>" +
+      "<div>📦 <b>مخزون حرج / نافد:</b> <span class='badge " + (dg.al.lowStock.length ? "warn" : "ok") + "'>" + dg.al.lowStock.length + " صنف</span></div>" +
+      "<div>🔧 <b>صيانة متجاوزة وقت SLA:</b> <span class='badge " + (dg.lateSla.length ? "bad" : "ok") + "'>" + dg.lateSla.length + " تذكرة</span> • <b>جاهزة للتسليم:</b> " + dg.al.readyTickets.length + "</div>" +
+      "<div>📆 <b>مصروفات ثابتة مستحقة:</b> " + dg.dueRecExp.length + " • <b>اشتراكات صيانة مستحقة:</b> " + dg.dueSubs.length + "</div></div>" +
+      "<label style='display:flex;align-items:center;gap:8px;margin:8px 0'><input type='checkbox' style='width:auto;margin:0' " +
+      (S.settings.ownerDigest.autoShowDaily ? "checked" : "") + " onchange=\"S.settings.ownerDigest.autoShowDaily=this.checked;save()\"> إظهار هذا الموجز الذكي تلقائياً للمالك مرة واحدة بداية كل يوم</label>" +
+      "<div class='grid2 keep2'>" +
+      "<button class='btn ok' onclick=\"whatsappShare(decodeURIComponent('" + encodeURIComponent(dg.textSummary) + "'),'" + esc(S.settings.whatsapp || S.settings.phone || "") + "')\">💬 إرسال الموجز لواتساب المالك</button>" +
+      "<button class='btn sec' onclick='closeModal()'>تم الاطلاع</button></div>");
+  };
+
+  /* ==================== ١٦. استيراد وتحديث الأصناف الجماعي من Excel / CSV مع معاينة الفروقات (#17) ==================== */
+  let _csvPreviewRows = [];
+  function parseCsvTextV12(text){
+    const clean = String(text || "").replace(/^\ufeff/, "").replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+    const rows = [];
+    let row = [], cell = "", inQuotes = false;
+    for (let i = 0; i < clean.length; i++) {
+      const ch = clean[i];
+      if (inQuotes) {
+        if (ch === '"' && clean[i + 1] === '"') { cell += '"'; i++; }
+        else if (ch === '"') inQuotes = false;
+        else cell += ch;
+      } else {
+        if (ch === '"') inQuotes = true;
+        else if (ch === "," || ch === ";") { row.push(cell.trim()); cell = ""; }
+        else if (ch === "\n") { row.push(cell.trim()); if (row.some(Boolean)) rows.push(row); row = []; cell = ""; }
+        else cell += ch;
+      }
+    }
+    row.push(cell.trim());
+    if (row.some(Boolean)) rows.push(row);
+    return rows;
+  }
+
+  window.downloadBulkProductsCsvTemplate = function(){
+    const tpl = [
+      ["الاسم","SKU","الفئة","سعر_المفرد","سعر_الجملة","سعر_الفني","التكلفة","العملة","الكمية"],
+      ["مثال: شاحن سريع 20W","CHG-20W","إكسسوارات","3500","2800","3000","2200",S.settings.defaultCurrency || "YER","15"]
+    ];
+    exportFile("products-import-template.csv", "\ufeff" + toCsv(tpl), "text/csv");
+  };
+
+  window.openBulkCsvProductsWizard = function(){
+    if (blockIfReadOnly()) return;
+    _csvPreviewRows = [];
+    openModal("📊 استيراد وتحديث الأصناف الجماعي من Excel / CSV",
+      "<p class='sub' style='line-height:1.85'>ارفع ملف CSV لتسجيل مئات الأصناف الجديدة أو تحديث أسعار المفرد والجملة والفني والكميات دفعة واحدة مع <b>معاينة الفروقات قبل الاعتماد</b> (يطابق الأصناف تلقائياً برمز <code>SKU</code> أو الاسم+العملة).</p>" +
+      "<div class='grid2 keep2'>" +
+      "<button class='btn sec' onclick='downloadBulkProductsCsvTemplate()'>⬇️ تنزيل قالب Excel/CSV</button>" +
+      "<button class='btn' onclick=\"$('v12BulkCsvInput').click()\">📂 اختيار ملف CSV للمعاينة</button></div>" +
+      "<div id='v12CsvDiffBox' style='margin-top:12px'></div>");
+  };
+
+  $("v12BulkCsvInput").addEventListener("change", (e) => {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = "";
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const rows = parseCsvTextV12(reader.result);
+      if (rows.length < 2) return toast("الملف فارغ أو لا يحتوي على صفوف بيانات بعد الترويسة");
+      const dataRows = rows.slice(1);
+      _csvPreviewRows = [];
+      dataRows.forEach(cols => {
+        const name = String(cols[0] || "").trim();
+        if (!name || name.indexOf("مثال:") === 0) return;
+        const sku = String(cols[1] || "").trim();
+        const category = String(cols[2] || "أخرى").trim() || "أخرى";
+        const price = round2(parseNum(cols[3]));
+        const priceW = round2(parseNum(cols[4]));
+        const priceT = round2(parseNum(cols[5]));
+        const cost = round2(parseNum(cols[6]));
+        const curRaw = String(cols[7] || S.settings.defaultCurrency || "YER").trim().toUpperCase();
+        const currency = CURS[curRaw] ? curRaw : (S.settings.defaultCurrency || "YER");
+        const qty = Math.max(0, Math.floor(parseNum(cols[8])));
+
+        const existing = S.products.find(p => (sku && p.sku && p.sku.toLowerCase() === sku.toLowerCase()) || (p.name.toLowerCase() === name.toLowerCase() && p.currency === currency));
+        _csvPreviewRows.push({
+          action: existing ? "update" : "create",
+          existingId: existing ? existing.id : "",
+          oldPrice: existing ? existing.price : 0,
+          oldQty: existing ? prodQty(existing) : 0,
+          name, sku, category, price, priceW, priceT, cost, currency, qty
+        });
+      });
+      renderCsvDiffPreview();
+    };
+    reader.readAsText(file);
+  });
+
+  function renderCsvDiffPreview(){
+    const box = $("v12CsvDiffBox"); if (!box) return;
+    if (!_csvPreviewRows.length) {
+      box.innerHTML = emptyBox("⚠️", "لم يُعثر على صفوف صالحة للاستيراد في الملف");
+      return;
+    }
+    const newCnt = _csvPreviewRows.filter(r => r.action === "create").length;
+    const updCnt = _csvPreviewRows.filter(r => r.action === "update").length;
+    let h = "<div class='parked-banner'>🔎 <b>معاينة الفروقات قبل الاعتماد:</b> سيتم إضافة <b>" + newCnt + " صنف جديد</b> وتحديث <b>" + updCnt + " صنف قائم</b>.</div>" +
+      "<div class='tbl-scroll'><table><tr><th>الحالة</th><th>الصنف</th><th>السعر (قديم ← جديد)</th><th>الكمية</th><th>العملة</th></tr>" +
+      _csvPreviewRows.slice(0, 40).map(r =>
+        "<tr><td><span class='badge " + (r.action === "create" ? "ok" : "blue") + "'>" + (r.action === "create" ? "🆕 جديد" : "✏️ تحديث") + "</span></td>" +
+        "<td><b>" + esc(r.name) + "</b>" + (r.sku ? "<br><small>" + esc(r.sku) + "</small>" : "") + "</td>" +
+        "<td>" + (r.action === "update" ? (fmt(r.oldPrice) + " ← ") : "") + "<b>" + fmt(r.price) + "</b></td>" +
+        "<td>" + (r.action === "update" ? (r.oldQty + " ← ") : "") + "<b>" + r.qty + "</b></td>" +
+        "<td>" + r.currency + "</td></tr>"
+      ).join("") + "</table></div>" +
+      "<button class='btn ok block' style='margin-top:10px' onclick='commitBulkCsvImportV12()'>✅ اعتماد وتطبيق (" + _csvPreviewRows.length + " صنف) في المخزون</button>";
+    box.innerHTML = h;
+  }
+
+  window.commitBulkCsvImportV12 = function(){
+    if (blockIfReadOnly() || !_csvPreviewRows.length) return;
+    const defWh = (S.warehouses && S.warehouses[0]) ? S.warehouses[0].id : "wh_main";
+    let created = 0, updated = 0;
+    _csvPreviewRows.forEach(r => {
+      if (r.category && S.productCategories.indexOf(r.category) < 0) S.productCategories.push(r.category);
+      if (r.action === "update") {
+        const p = prodById(r.existingId);
+        if (p) {
+          if (r.price > 0) p.price = r.price;
+          if (r.priceW >= 0) p.priceWholesale = r.priceW;
+          if (r.priceT >= 0) p.priceTechnician = r.priceT;
+          if (r.cost > 0) p.cost = r.cost;
+          if (r.sku) p.sku = r.sku;
+          p.category = r.category || p.category;
+          if (p.track !== "imei") p.qty = r.qty;
+          updated++;
+        }
+      } else {
+        S.products.unshift({
+          id: uid("pr"), name: r.name, sku: r.sku, category: r.category,
+          price: r.price, priceWholesale: r.priceW, priceTechnician: r.priceT, cost: r.cost,
+          currency: r.currency, warehouseId: defWh, track: "qty", qty: r.qty, imeis: [], warrantyMonths: 0, showInStorefront: true
+        });
+        created++;
+      }
+    });
+    _csvPreviewRows = [];
+    if (window.__atmLogAudit) window.__atmLogAudit("استيراد CSV جماعي", "جديد: " + created + " | تحديث: " + updated);
+    save(); closeModal(); render();
+    toast("✅ اكتمل الاستيراد الجماعي: " + created + " جديد و " + updated + " محدّث");
+  };
+
+  /* ==================== ١٧. دمج كافة الشاشات والأزرار السريعة في الرئيسية والمزيد والترويسة ==================== */
+  const _v11ShowInvoiceHook = showInvoice;
+  showInvoice = function(id){
+    _v11ShowInvoiceHook(id);
+    const s = S.sales.find(x => x.id === id);
+    const box = $("modalBox");
+    if (!s || !box) return;
+    const rem = remaining(saleNetTotal(S, s), salePaidNet(S, s));
+    if (rem > 0) {
+      const payBtn = document.createElement("button");
+      payBtn.className = "btn ok block";
+      payBtn.style.marginTop = "8px";
+      payBtn.innerHTML = "💳 إرسال رابط دفع إلكتروني محلي للعميل (" + money(rem, s.currency) + ")";
+      payBtn.onclick = () => openSharePaymentLinkModal("sale", s.id, "");
+      box.insertBefore(payBtn, box.lastElementChild);
+    }
+    wrapTablesForMobile(box);
+  };
+
+  if (typeof window.payInstallmentModal === "function") {
+    const _v11PayInstModal = window.payInstallmentModal;
+    window.payInstallmentModal = function(planId, itemId){
+      _v11PayInstModal(planId, itemId);
+      const box = $("modalBox"); if (!box) return;
+      const btn = document.createElement("button");
+      btn.className = "btn sec block";
+      btn.style.marginTop = "8px";
+      btn.innerHTML = "💳 إرسال رابط دفع إلكتروني لهذا القسط عبر واتساب";
+      btn.onclick = () => openSharePaymentLinkModal("installment", planId, itemId);
+      box.appendChild(btn);
+    };
+  }
+
+  const _v11More = vMore;
+  vMore = function(){
+    let base = _v11More().replace(/v11\.0\.0/g, "v" + V12_VERSION);
+    const v12Tiles = [
+      ["⚡","كاشير 3 لمسات","بيع فوري بشاشة واحدة","c-emerald",0,"go('quick_pos')"],
+      ["🌐","المتجر الإلكتروني","كتالوج عام وطلبات واتساب","c-cyan",(S.webOrders || []).length,"go('storefront')"],
+      ["🎁","الباقات الذكية","حزم وعروض مجمّعة","c-purple",(S.bundles || []).length,"go('bundles')"],
+      ["🎟️","القسائم والهدايا","كوبونات خصم بـ QR","c-amber",(S.vouchers || []).length,"go('vouchers')"],
+      ["🛠️","كانبان الورشة SLA","لوحة الصيانة الحية","c-amber",(S.tickets || []).filter(t => TICKET_TERMINAL.indexOf(t.status) < 0).length,"go('kanban')"],
+      ["🔄","عقود صيانة دورية","اشتراكات شهرية وتذكير","c-emerald",(S.serviceSubscriptions || []).length,"go('subscriptions')"],
+      ["📷","جرد الرفوف دفعة","عدّ الكاميرا الفوري","c-cyan",0,"openBatchShelfScannerModal()"],
+      ["📊","استيراد أصناف CSV","رفع وتحديث أسعار جماعي","c-purple",0,"openBulkCsvProductsWizard()"],
+      ["💳","الدفع الإلكتروني","محافظ محلية وروابط دفع","c-emerald",(S.paymentMethods || []).length,"openPaymentMethodsSetupModal()"],
+      ["📆","المصروفات الثابتة","إيجار وفواتير دورية","c-rose",(S.recurringExpenses || []).length,"go('recurring_expenses')"],
+      ["🧾","الضرائب والمحاسب","تقرير ضريبي وقراءة فقط","c-amber",0,"go('tax_auditor')"],
+      ["🌅","موجز المالك اليومي","ملخص ذكي وواتساب","c-purple",0,"openOwnerDailyDigestModal()"],
+      ["💱","أسعار الصرف المرجعية","معادل موحّد للتقارير","c-cyan",0,"openFxReferenceModal()"],
+      ["🔐","نسخ احتياطي مشفّر","AES-256 واستعادة فورية","c-rose",0,"openEncryptedBackupModal()"]
+    ];
+    const sec = "<h3>🚀 منظومة الإصدار الثاني عشر الشاملة (v" + V12_VERSION + ")</h3>" +
+      "<div class='app-icon-grid cols-" + ((S.settings && S.settings.gridCols) || "auto") + "'>" +
+      v12Tiles.map(t =>
+        "<button type='button' class='icon-tile' onclick=\"" + t[5] + "\">" +
+        (t[4] > 0 ? "<span class='tile-cnt'>" + t[4] + "</span>" : "") +
+        "<span class='tile-ic " + t[3] + "'>" + t[0] + "</span>" +
+        "<span class='tile-lbl'>" + t[1] + "</span>" +
+        "<span class='tile-sub'>" + t[2] + "</span></button>"
+      ).join("") + "</div>";
+    const anchor = base.indexOf("<h3>");
+    return anchor >= 0 ? base.slice(0, anchor) + sec + base.slice(anchor) : base + sec;
+  };
+
+  /* ترقية زر الاستعادة في شاشة الدخول ليدعم الاستعادة بخطوة واحدة للملفات المشفّرة والعادية */
+  const _v11Auth = vAuth;
+  vAuth = function(){
+    let h = _v11Auth().replace(/v11\.0\.0/g, "v" + V12_VERSION);
+    h = h.replace(
+      "onclick='openAuthRestoreGuide()'>📂 استعادة حساب من نسخة احتياطية JSON</button>",
+      "onclick=\"$('v12EncRestoreInput').click()\">🔐 استعادة بخطوة واحدة (نسخة مشفّرة AES-256 أو JSON)</button>"
+    );
+    return h;
+  };
+
+  /* ترقية الرئيسية لإظهار المزامنة الحية + كاشير 3 لمسات + المتجر الإلكتروني + كانبان + موجز المالك */
+  const _v11Home = vHome;
+  vHome = function(){
+    let h = _v11Home();
+    if (_liveConnected) {
+      h = h.replace("☁️ المزامنة متصلة ✓", "<span class='live-dot'></span>مزامنة حية متصلة");
+    }
+    /* استبدال زر كاشير POS في الكابينة بزرين سريعين: كاشير 3 لمسات + المتجر العام */
+    h = h.replace(
+      `<button class='v11-op-btn main' onclick="go('pos')">🧾 كاشير POS</button>`,
+      `<button class='v11-op-btn main' onclick="go('quick_pos')">⚡ كاشير 3 لمسات</button>`
+    );
+    /* إضافة شريط اختصارات الإصدار 12 النظيف أسفل الكابينة مباشرة */
+    const v12QuickStrip = "<div class='tabs' style='margin:-4px 0 12px'>" +
+      "<button onclick=\"go('pos')\">🧾 كاشير POS المفصل</button>" +
+      "<button onclick=\"go('storefront')\">🌐 متجر العملاء واتساب</button>" +
+      "<button onclick=\"go('kanban')\">🛠️ كانبان الصيانة SLA</button>" +
+      "<button onclick=\"go('bundles')\">🎁 الباقات الذكية</button>" +
+      "<button onclick='openBatchShelfScannerModal()'>📷 جرد الرفوف بالكاميرا</button>" +
+      (canReadFinanceV12() ? "<button onclick='openOwnerDailyDigestModal()'>🌅 موجز المالك اليومي</button>" : "") +
+      "</div>";
+    const cEnd = h.indexOf("<div class='v11-sec-head'>");
+    if (cEnd > 0) h = h.slice(0, cEnd) + v12QuickStrip + h.slice(cEnd);
+    return h;
+  };
+
+  /* حقن المعادل التقييمي الموحّد (دون خلط الدفاتر) في التقارير ولوحة المالك + أزرار المخزون والصيانة */
+  const _v11Render = render;
+  render = function(){
+    const hash = String(location.hash || "");
+
+    /* بوابة الدفع الإلكتروني للعميل دون حساب (#pay=...) */
+    if (hash.indexOf("#pay=") === 0) {
+      applyDark();
+      let payload = null;
+      try {
+        let b64 = hash.slice(5).replace(/-/g, "+").replace(/_/g, "/");
+        while (b64.length % 4) b64 += "=";
+        payload = JSON.parse(decodeURIComponent(escape(atob(b64))));
+      } catch (_) {}
+      $("hdrName").textContent = (payload && payload.biz) ? payload.biz : "بوابة الدفع الإلكتروني";
+      $("hdrSub").textContent = "سداد الفواتير والأقساط عبر المحافظ المحلية";
+      ["hdrAlerts","hdrCmdBtn","hdrVoiceBtn","hdrBranchBtn","hdrStaffBtn","hdrStoreBtn"].forEach(id => { if ($(id)) $(id).style.display = "none"; });
+      if ($("voiceFabBtn")) $("voiceFabBtn").style.display = "none";
+      if ($("bottomNav")) $("bottomNav").style.display = "none";
+      $("view").innerHTML = payload ? renderPublicPaymentPortal(payload) : "<div class='card'>" + emptyBox("⚠️", "رابط الدفع غير صالح") + "</div>";
+      return;
+    }
+
+    /* بوابة المتجر الإلكتروني العام للعملاء (#shop=...) */
+    if (hash.indexOf("#shop=") === 0) {
+      applyDark();
+      let payload = null;
+      try {
+        let b64 = hash.slice(6).replace(/-/g, "+").replace(/_/g, "/");
+        while (b64.length % 4) b64 += "=";
+        payload = JSON.parse(decodeURIComponent(escape(atob(b64))));
+      } catch (_) {}
+      $("hdrName").textContent = (payload && payload.biz) ? payload.biz : "المتجر الإلكتروني";
+      $("hdrSub").textContent = "تصفح المنتجات واطلب مباشرة عبر واتساب";
+      ["hdrAlerts","hdrCmdBtn","hdrVoiceBtn","hdrBranchBtn","hdrStaffBtn","hdrStoreBtn"].forEach(id => { if ($(id)) $(id).style.display = "none"; });
+      if ($("voiceFabBtn")) $("voiceFabBtn").style.display = "none";
+      if ($("bottomNav")) $("bottomNav").style.display = "none";
+      $("view").innerHTML = payload ? renderPublicShopPortal(payload) : "<div class='card'>" + emptyBox("⚠️", "رابط المتجر غير صالح") + "</div>";
+      return;
+    }
+
+    const v12Views = {
+      quick_pos: vQuickPos,
+      bundles: vBundles,
+      vouchers: vVouchers,
+      kanban: vKanban,
+      subscriptions: vSubscriptions,
+      recurring_expenses: vRecurringExpenses,
+      storefront: vStorefront,
+      tax_auditor: vTaxAndAuditor
+    };
+
+    if (v12Views[view] && (currentUser || isGuest)) {
+      const targetV = view;
+      view = "home";
+      _v11Render();
+      view = targetV;
+      renderNav(); updateBackBtn();
+      $("view").innerHTML = v12Views[view]();
+    } else {
+      _v11Render();
+    }
+
+    /* شريط تنبيه وضع القراءة فقط للمحاسب الخارجي */
+    let roBar = $("v12ReadOnlyBar");
+    if (isReadOnlyAuditor() && view !== "auth") {
+      if (!roBar) {
+        roBar = document.createElement("div");
+        roBar.id = "v12ReadOnlyBar";
+        roBar.className = "readonly-ribbon";
+        roBar.textContent = "👁️ وضع المحاسب الخارجي (قراءة ومراجعة وتصدير فقط — التعديل والحفظ معطّلان)";
+        const hdr = document.querySelector("header");
+        if (hdr && hdr.nextSibling) hdr.parentNode.insertBefore(roBar, hdr.nextSibling);
+      }
+    } else if (roBar) {
+      roBar.remove();
+    }
+
+    const vEl = $("view");
+    if (vEl) {
+      /* أزرار سريعة داخل شاشة المخزون للجرد الدفعي بالكاميرا واستيراد CSV */
+      if (view === "inventory" && !vEl.querySelector("#v12InvTools")) {
+        const bar = document.createElement("div");
+        bar.id = "v12InvTools";
+        bar.className = "grid2 keep2";
+        bar.style.marginBottom = "10px";
+        bar.innerHTML = "<button class='btn sm' onclick='openBatchShelfScannerModal()'>📷 جرد الرفوف بالكاميرا دفعة</button>" +
+                        "<button class='btn sec sm' onclick='openBulkCsvProductsWizard()'>📊 استيراد / تحديث CSV</button>";
+        const h2 = vEl.querySelector("h2");
+        if (h2 && h2.nextSibling) vEl.insertBefore(bar, h2.nextSibling);
+      }
+
+      /* أزرار سريعة داخل شاشة الصيانة لفتح لوحة كانبان والاشتراكات الدورية */
+      if (view === "maintenance" && !vEl.querySelector("#v12MaintTools")) {
+        const bar = document.createElement("div");
+        bar.id = "v12MaintTools";
+        bar.className = "grid2 keep2";
+        bar.style.marginBottom = "10px";
+        bar.innerHTML = "<button class='btn sm' onclick=\"go('kanban')\">🛠️ لوحة كانبان الحية ومؤقت SLA</button>" +
+                        "<button class='btn sec sm' onclick=\"go('subscriptions')\">🔄 اشتراكات الصيانة الدورية</button>";
+        const h2 = vEl.querySelector("h2");
+        if (h2 && h2.nextSibling) vEl.insertBefore(bar, h2.nextSibling);
+      }
+
+      /* إضافة بطاقة المعادل التقييمي الموحّد والضرائب في شاشة التقارير */
+      if (view === "reports" && canReadFinanceV12() && !vEl.querySelector("#v12RepFxBox")) {
+        const salesTotals = totalsByCurrency(S.sales.filter(s => periodFilter(s.date)), s => saleNetTotal(S, s), s => s.currency);
+        const cardHtml = renderConsolidatedValuationCard(salesTotals, "صافي مبيعات الفترة") +
+          "<div class='grid2 keep2' style='margin-bottom:10px'>" +
+          "<button class='btn sec sm' onclick=\"go('tax_auditor')\">🧾 التقرير الضريبي والمحاسب الخارجي</button>" +
+          "<button class='btn sec sm' onclick='openFxReferenceModal()'>💱 أسعار الصرف المرجعية للتقارير</button></div>";
+        const wrap = document.createElement("div");
+        wrap.id = "v12RepFxBox";
+        wrap.innerHTML = cardHtml;
+        const tabs = vEl.querySelector(".tabs");
+        if (tabs && tabs.nextSibling) vEl.insertBefore(wrap, tabs.nextSibling);
+      }
+
+      /* إضافة أزرار النسخ المشفر ووسائل الدفع في الإعدادات */
+      if (view === "settings" && canManageAdminV12() && !vEl.querySelector("#v12SecBackupCard")) {
+        const sec = document.createElement("div");
+        sec.id = "v12SecBackupCard";
+        sec.innerHTML = "<h3>🔐 النسخ الاحتياطي المشفّر وروابط السداد اليدوي (v" + V12_VERSION + ")</h3>" +
+          "<div class='card'><div class='grid2'>" +
+          "<button class='btn ok' onclick='openEncryptedBackupModal()'>🔐 نسخ مشفّر AES-256 واستعادة فورية</button>" +
+          "<button class='btn sec' onclick='openPaymentMethodsSetupModal()'>💳 إعداد المحافظ وروابط الدفع</button>" +
+          "<button class='btn sec' onclick=\"go('storefront')\">🌐 إعداد المتجر الإلكتروني العام</button>" +
+          "<button class='btn sec' onclick='openOwnerDailyDigestModal()'>🌅 الموجز الذكي اليومي للمالك</button></div></div>";
+        const firstCard = vEl.querySelector("#v11CloudDriveCard") || vEl.querySelector(".card");
+        if (firstCard && firstCard.nextSibling) vEl.insertBefore(sec, firstCard.nextSibling);
+      }
+
+      wrapTablesForMobile(vEl);
+    }
+    if ($("modalBox")) wrapTablesForMobile($("modalBox"));
+
+    /* عرض الموجز الذكي اليومي للمالك تلقائياً مرة واحدة في اليوم عند فتح الرئيسية */
+    if (view === "home" && (currentUser || isGuest) && !window.__atmActiveStaff && !modalOpen) {
+      const od = S.settings && S.settings.ownerDigest;
+      if (od && od.autoShowDaily && od.lastShownDate !== todayStr() && ((S.sales || []).length || (S.products || []).length || (S.tickets || []).length)) {
+        setTimeout(() => { if (view === "home" && !modalOpen) openOwnerDailyDigestModal(); }, 350);
+      }
+    }
+  };
+
+  window.addEventListener("hashchange", () => render());
+
+  if (window.ATM_APP) {
+    Object.assign(window.ATM_APP, {
+      version: V12_VERSION,
+      openEncryptedBackupModal,
+      openBatchShelfScannerModal,
+      openBulkCsvProductsWizard,
+      openOwnerDailyDigestModal,
+      openPaymentMethodsSetupModal,
+      openFxReferenceModal,
+      startLiveSyncStreamV12
+    });
+  }
+  /* كشف دوال v12 للاختبار الآلي (مثل ATM_V9_FEATURES) دون تغيير السلوك */
+  window.ATM_V12_FEATURES = {
+    renderPublicShopPortal, renderPublicPaymentPortal, bundleAvailableQty,
+    bundleStandalonePrice, bundleTotalCost, consumeAppliedVoucher,
+    parseCsvTextV12, buildOwnerDailyDigest, convertToRefBase,
+    computeTicketSlaInfo, deriveAesKeyFromPassword, bytesToB64, b64ToBytes,
+    vQuickPos, vBundles, vVouchers, vKanban, vStorefront, vSubscriptions,
+    vTaxAndAuditor, vRecurringExpenses
+  };
   render();
 })();
 </script>

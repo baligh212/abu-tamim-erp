@@ -1,14 +1,14 @@
 {
   "background_color": "#040B1C",
-  "description": "منصة ابوتميم ERP v11.0.0 — مبيعات وتقسيط وبصمة وتوصيل وفاتورة QR وتنبؤ ذكي وصيانة ومحاسبة بعملات منفصلة — بداية فارغة وبياناتك تُدخلها أنت.",
+  "description": "منصة أبوتميم ERP v12.0.0 — متوافقة تماماً مع شاشات الجوال، مزامنة حية SSE، متجر عملاء واتساب، كاشير 3 لمسات، دفع مجزأ، باقات ذكية، كانبان SLA، جرد كاميرا دفعي، نسخ مشفر AES-256، وتقارير ضريبية.",
   "dir": "rtl",
   "display": "standalone",
   "icons": [
     {
-      "purpose": "any",
-      "sizes": "any",
       "src": "assets/icon.svg",
-      "type": "image/svg+xml"
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
     }
   ],
   "id": "./index.html",
