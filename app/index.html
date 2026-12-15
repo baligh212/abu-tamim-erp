@@ -3,10 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>منصة ERP وإدارة المتجر v9.0.0</title>
+<title>منصة ERP وإدارة المتجر v10.0.0</title>
 <meta name="theme-color" content="#0a1f44">
 <link rel="manifest" href="manifest.json">
-<link rel="icon" type="image/png" href="assets/icon.svg">
+<link rel="icon" type="image/svg+xml" href="assets/icon.svg">
 <link rel="apple-touch-icon" href="assets/icon.svg">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -108,7 +108,7 @@ html.dark h2,html.dark h3{color:var(--navy)}
 <button class="hdrIcon" id="hdrAlerts" onclick="go('alerts')" aria-label="التنبيهات">🔔</button>
 <button class="hdrIcon" onclick="go('search')" aria-label="بحث شامل">🔍</button>
 <button class="hdrIcon" onclick="toggleDark()" aria-label="الوضع الليلي">🌙</button>
-<span class="ver">v9.0.0</span>
+<span class="ver">v10.0.0</span>
 </header>
 <main id="view"></main>
 <nav class="bottom" id="bottomNav"></nav>
@@ -118,7 +118,7 @@ html.dark h2,html.dark h3{color:var(--navy)}
 <input type="file" id="importFile" accept=".json,application/json" style="display:none">
 <script>
 "use strict";
-const APP_VERSION="9.0.0";
+const APP_VERSION="10.0.0";
 const LEGACY_KEY="ATM_ERP_V30";
 const AUTH_KEY="ATM_ERP_V40_AUTH";
 const GUEST_KEY="ATM_ERP_V40_GUEST";
@@ -1907,12 +1907,12 @@ function handleImportFile(file){
         S=normalizeState(data,currentUser?currentUser.businessName:"");
       }else{
         const inc=normalizeState(data,"");
-        ["warehouses","accounts","products","customers","suppliers","sales","purchases","tickets","transactions","debts","journal","returns","quotes","contracts","contractInvoices","installments","stockMovements","cashClosings","staff","auditLog","warrantyClaims","parkedCarts","branches","attendance","payrolls","purchaseOrders","loyaltyLog","buybacks","supplierRma","currencyExchanges"]
+        ["warehouses","accounts","products","customers","suppliers","sales","purchases","tickets","transactions","debts","journal","returns","quotes","contracts","contractInvoices","installments","stockMovements","cashClosings","staff","auditLog","warrantyClaims","parkedCarts","branches","attendance","payrolls","purchaseOrders","loyaltyLog","buybacks","supplierRma","currencyExchanges","drivers","deliveryOrders","fiscalClosings","whatsappLogs"]
         .forEach(k=>{const ids=new Set(S[k].map(x=>x.id));
           inc[k].forEach(x=>{if(x&&x.id&&!ids.has(x.id))S[k].push(x)})});
         ["productCategories","incomeCategories","expenseCategories"].forEach(k=>{
           inc[k].forEach(c=>{if(S[k].indexOf(c)<0)S[k].push(c)})});
-        ["sale","purchase","ticket","ret","quote","contract","contractInv","installment","transfer","closing","claim","po","payroll","buyback","rma","fx"].forEach(k=>{
+        ["sale","purchase","ticket","ret","quote","contract","contractInv","installment","transfer","closing","claim","po","payroll","buyback","rma","fx","delivery","fiscal"].forEach(k=>{
           S.seq[k]=Math.max(parseNum(S.seq[k]),parseNum(inc.seq[k]))});
       }
       save();render();toast(importMode==="replace"?"استُبدلت بيانات هذا الحساب بالنسخة المستوردة":"دُمجت النسخة المستوردة في هذا الحساب");
@@ -7156,6 +7156,8 @@ if(document.readyState!=="loading")initApp();
   /* ربط المبيعات والتذاكر الجديدة بالفرع النشط تلقائياً */
   const _v8Checkout = checkout;
   checkout = function(kind){
+    if (isDateLockedByFiscalClose(todayStr()))
+      return toast("🔒 تاريخ اليوم يقع ضمن سنة مالية مقفلة حتى " + S.settings.closedThroughDate + " — فك القفل من إقفال السنة المالية أولاً");
     const prevLen = S.sales.length;
     const custName = val("cart_customer");
     const custPhone = val("cart_phone");
@@ -8100,7 +8102,7 @@ if(document.readyState!=="loading")initApp();
     const out = _prevNormalizeState(data, businessName);
     out.settings.printer = Object.assign({ width: 80, address: "", name: "", autoDrawer: false }, out.settings.printer || {});
     if ([58,80].indexOf(parseNum(out.settings.printer.width)) < 0) out.settings.printer.width = 80;
-    ["buybacks","supplierRma","currencyExchanges"].forEach(k => { if (!Array.isArray(out[k])) out[k] = []; });
+    ["buybacks","supplierRma","currencyExchanges","drivers","deliveryOrders","fiscalClosings","whatsappLogs"].forEach(k => { if (!Array.isArray(out[k])) out[k] = []; });
     out.seq = Object.assign({ buyback: 0, rma: 0, fx: 0 }, out.seq || {});
     (out.products || []).forEach(p => {
       p.priceWholesale = Math.max(0, parseNum(p.priceWholesale));
@@ -8273,7 +8275,7 @@ if(document.readyState!=="loading")initApp();
     lines.push({ text: "العميل: " + (t.customerName || "") });
     lines.push({ text: "الجهاز: " + (t.device || "") });
     if (t.imei) lines.push({ text: "IMEI: " + t.imei, align: "left" });
-    if (t.fault) lines.push({ text: "العطل: " + t.fault });
+    if (t.issue || t.fault) lines.push({ text: "العطل: " + (t.issue || t.fault) });
     lines.push({ text: "الحالة: " + (t.status || "") });
     if (t.checklist && Object.keys(t.checklist).length)
       lines.push({ text: "حالة الاستلام: " + Object.entries(t.checklist).map(([k,v]) => k + ": " + v).join(" | ") });
@@ -8567,7 +8569,11 @@ if(document.readyState!=="loading")initApp();
     });
   };
   function buybackStatus(b){
-    const sold = S.sales.some(s => (s.items || []).some(i => i.imei && i.imei === b.imei));
+    const inStock = (S.products || []).some(p => (p.imeis || []).some(im => normImei(im) === normImei(b.imei)));
+    if (inStock) return "في المخزون";
+    const sold = (S.sales || []).some(s => (s.items || []).some(i =>
+      normImei(i.imei) === normImei(b.imei) && returnedQtyFor(S, s, i) < parseNum(i.qty)
+    ));
     return sold ? "مباع" : "في المخزون";
   }
   function vBuyback(){
@@ -8654,8 +8660,9 @@ if(document.readyState!=="loading")initApp();
       if (S.productCategories.indexOf("هواتف مستعملة") < 0) S.productCategories.push("هواتف مستعملة");
       S.products.unshift(prod);
     }
+    const hadImeis = (prod.imeis || []).length > 0;
     prod.imeis = [...new Set([...(prod.imeis || []), imei])];
-    prod.cost = totalCost; prod.price = sellPrice;
+    if (!hadImeis) { prod.cost = totalCost; prod.price = sellPrice; }
     S.seq.buyback = (parseNum(S.seq.buyback) || 0) + 1;
     const contract = {
       id: uid("bb"), number: "BB-" + S.seq.buyback, date: todayStr(),
@@ -9020,12 +9027,10 @@ if(document.readyState!=="loading")initApp();
       if (r.purchaseId){
         const pur = S.purchases.find(p => p.id === r.purchaseId);
         if (pur){
-          const remPur = remaining(pur.total, paidForRef(S.transactions, "purchase", pur.id));
+          const effTotal = Math.max(0, round2(parseNum(pur.total) - parseNum(pur.rmaCredit)));
+          const remPur = remaining(effTotal, paidForRef(S.transactions, "purchase", pur.id));
           const applied = Math.min(value, remPur);
-          if (applied > 0)
-            addTx({ type: "expense", category: "خصم مرتجع مورد RMA", amount: applied, currency: r.currency,
-              accountId: "", notes: "خصم قيمة " + r.number + " من فاتورة شراء " + pur.number,
-              refType: "purchase", refId: pur.id });
+          if (applied > 0) pur.rmaCredit = round2(parseNum(pur.rmaCredit) + applied);
           r.creditApplied = applied;
         }
       }
@@ -9149,8 +9154,10 @@ if(document.readyState!=="loading")initApp();
   const _prevRender = render;
   render = function(){
     if ((view === "buyback" || view === "rma" || view === "fx") && (currentUser || isGuest)){
-      applyDark();
-      $("hdrName").textContent = (S.settings && S.settings.name) || (currentUser ? currentUser.businessName : "") || "منصة ERP وإدارة المتجر";
+      const targetV = view;
+      view = "home";
+      _prevRender();
+      view = targetV;
       renderNav(); updateBackBtn();
       $("view").innerHTML = view === "buyback" ? vBuyback() : view === "rma" ? vRma() : vFx();
       return;
@@ -9222,6 +9229,1765 @@ if(document.readyState!=="loading")initApp();
     buildEscPos, drawerBytes, saleReceiptLines, ticketReceiptLines, labelLines,
     tierPrice, tierLabel, fxConvert, rmaValue, buybackStatus
   };
+  render();
+})();
+</script>
+<!-- ==================== ترقية المنصة الشاملة إلى الإصدار v10.0.0 ==================== -->
+<style id="atm-v10-styles">
+  :root {
+    --v10-grad: linear-gradient(135deg, #061229 0%, #0d2859 52%, #1565d8 100%);
+    --v10-accent: #0ea5e9;
+  }
+  .v10-auth-wrap { max-width: 560px; margin: 14px auto 42px; }
+  .v10-auth-hero {
+    background: var(--v10-grad);
+    color: #fff;
+    border-radius: 24px;
+    padding: 24px 20px 20px;
+    box-shadow: 0 14px 34px rgba(6, 18, 41, .28);
+    margin-bottom: 14px;
+    text-align: center;
+    border: 1px solid rgba(255,255,255,.14);
+  }
+  .v10-bio-btn {
+    background: linear-gradient(135deg, #0e9f6e, #059669);
+    color: #fff;
+    border: 0;
+    border-radius: 14px;
+    padding: 13px 16px;
+    font-family: inherit;
+    font-size: 15.5px;
+    font-weight: 800;
+    width: 100%;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 8px;
+    box-shadow: 0 6px 16px rgba(14, 159, 110, .26);
+  }
+  .v10-store-pill {
+    background: rgba(255, 255, 255, .18);
+    border: 1px solid rgba(255, 255, 255, .3);
+    color: #fff;
+    border-radius: 10px;
+    padding: 5px 10px;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    font-family: inherit;
+    white-space: nowrap;
+  }
+  .v10-pulse-strip {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 8px;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid rgba(255,255,255,.16);
+  }
+  .v10-pulse-item {
+    background: rgba(255,255,255,.12);
+    border: 1px solid rgba(255,255,255,.2);
+    border-radius: 12px;
+    padding: 8px 10px;
+    font-size: 12px;
+    cursor: pointer;
+    text-align: right;
+    color: #fff;
+    font-family: inherit;
+    transition: background .15s;
+  }
+  .v10-pulse-item:hover { background: rgba(255,255,255,.22); }
+  .v10-pulse-item b { display: block; font-size: 13.5px; margin-top: 2px; }
+  .credit-meter {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    border-radius: 14px;
+    background: var(--bg);
+    border: 1.5px solid var(--line);
+    margin: 8px 0;
+  }
+  .credit-ring {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-weight: 900;
+    font-size: 16px;
+    color: #fff;
+    flex: 0 0 auto;
+  }
+  .qr-box-v10 {
+    text-align: center;
+    margin: 10px auto;
+    padding: 10px;
+    background: #fff;
+    border: 1px solid #dbe4f0;
+    border-radius: 14px;
+    max-width: 190px;
+  }
+  .qr-box-v10 svg { width: 148px; height: 148px; display: block; margin: 0 auto; }
+</style>
+
+<script id="atm-v10-upgrade">
+"use strict";
+(function(){
+  const V10_VERSION = "10.0.0";
+  const OWNER_STORES_PREFIX = "ATM_ERP_V10_STORES_";
+  /* توكن واتساب ورابط Webhook: على هذا الجهاز فقط — لا يدخلان بيانات الحساب
+     S فلا يُزامَنان ولا يدخلان النسخ الاحتياطية ولا لقطات المحلات */
+  const WA_SECRET_KEY = "ATM_ERP_V10_WA_SECRET_DEVICE";
+  function loadWaSecret(){ try { return JSON.parse(localStorage.getItem(WA_SECRET_KEY) || "{}") || {}; } catch (_) { return {}; } }
+  function saveWaSecret(tok, wh){ try { localStorage.setItem(WA_SECRET_KEY, JSON.stringify({ accessToken: tok || "", webhookUrl: wh || "" })); } catch (_) {} }
+  function newPortalToken(){
+    try { const a = new Uint8Array(18); crypto.getRandomValues(a);
+      return "cprt_" + Array.from(a, b => b.toString(16).padStart(2, "0")).join(""); }
+    catch (_) { return "cprt_" + uid("pt") + Math.random().toString(36).slice(2, 12); }
+  }
+  const STORE_DATA_PREFIX = "ATM_ERP_V10_STORE_DATA_";
+
+  document.title = "منصة ERP وإدارة المتجر v" + V10_VERSION;
+  const verBadge = document.querySelector("header .ver");
+  if (verBadge) verBadge.textContent = "v" + V10_VERSION;
+
+  /* إضافة زر المحل النشط / لوحة المالك في الترويسة */
+  const hdrBranch = $("hdrBranchBtn") || $("hdrStaffBtn");
+  if (hdrBranch && !$("hdrStoreBtn")) {
+    const stb = document.createElement("button");
+    stb.id = "hdrStoreBtn";
+    stb.className = "v10-store-pill";
+    stb.title = "تبديل المحل أو فتح لوحة المالك متعددة المحلات";
+    stb.onclick = () => openOwnerStoreSwitcher();
+    hdrBranch.parentNode.insertBefore(stb, hdrBranch);
+  }
+
+  Object.assign(F, {
+    activeStoreId: "main",
+    delivFilter: "all",
+    delivQ: "",
+    forecastDays: 30,
+    ownerPeriod: "month",
+    qrVerifyInput: ""
+  });
+
+  /* ==================== ١. تهيئة البيانات وإصلاحات التوافق المحاسبي ==================== */
+  const _v9DefaultState = defaultState;
+  defaultState = function(businessName){
+    const st = _v9DefaultState(businessName);
+    st.settings.qrSignSecret = makeSalt().slice(0, 24);
+    st.settings.closedThroughDate = "";
+    st.settings.fiscalYearLabel = String(new Date().getFullYear());
+    st.settings.whatsappApi = {
+      enabled: false,
+      mode: "cloud",
+      phoneNumberId: "",
+      autoInvoice: true,
+      autoTicket: true,
+      autoDelivery: true
+    };
+    st.drivers = [];
+    st.deliveryOrders = [];
+    st.fiscalClosings = [];
+    st.whatsappLogs = [];
+    st.seq = Object.assign(st.seq || {}, { delivery: 0, fiscal: 0 });
+    return st;
+  };
+
+  const _v9NormalizeState = normalizeState;
+  normalizeState = function(data, businessName){
+    const out = _v9NormalizeState(data, businessName);
+    if (!out.settings.qrSignSecret) out.settings.qrSignSecret = makeSalt().slice(0, 24);
+    out.settings.closedThroughDate = out.settings.closedThroughDate || "";
+    out.settings.fiscalYearLabel = out.settings.fiscalYearLabel || String(new Date().getFullYear());
+    out.settings.whatsappApi = Object.assign({
+      enabled: false, mode: "cloud", phoneNumberId: "",
+      autoInvoice: true, autoTicket: true, autoDelivery: true
+    }, out.settings.whatsappApi || {});
+    /* ترحيل توكن قديم كان داخل البيانات إلى تخزين الجهاز فقط ثم حذفه منها */
+    if (out.settings.whatsappApi.accessToken || out.settings.whatsappApi.webhookUrl) {
+      const _curWa = loadWaSecret();
+      if (!_curWa.accessToken && !_curWa.webhookUrl)
+        saveWaSecret(out.settings.whatsappApi.accessToken, out.settings.whatsappApi.webhookUrl);
+    }
+    delete out.settings.whatsappApi.accessToken;
+    delete out.settings.whatsappApi.webhookUrl;
+    ["drivers","deliveryOrders","fiscalClosings","whatsappLogs"].forEach(k => {
+      if (!Array.isArray(out[k])) out[k] = [];
+    });
+    out.seq = Object.assign({ delivery: 0, fiscal: 0 }, out.seq || {});
+    (out.customers || []).forEach(c => {
+      if (!c.portalToken) c.portalToken = newPortalToken();
+    });
+    (out.purchases || []).forEach(p => {
+      p.rmaCredit = round2(parseNum(p.rmaCredit));
+    });
+    out.transactions = (out.transactions || []).filter(tx => {
+      if (tx.category === "خصم مرتجع مورد RMA" && !tx.accountId && tx.refType === "purchase") {
+        const pur = (out.purchases || []).find(p => p.id === tx.refId);
+        if (pur && !pur._rmaMigrated) {
+          pur.rmaCredit = round2(parseNum(pur.rmaCredit) + parseNum(tx.amount));
+          pur._rmaMigrated = true;
+        }
+        return false;
+      }
+      return true;
+    });
+    return out;
+  };
+  S = normalizeState(S);
+
+  /* احتساب خصم RMA في ذمم المشتريات دون تضخيم المصروفات النقدية */
+  const _v9ComputeDebts = computeDebts;
+  computeDebts = function(state){
+    const raw = _v9ComputeDebts(state);
+    return raw.map(d => {
+      if (d.kind === "purchase") {
+        const pur = (state.purchases || []).find(p => p.id === d.id);
+        const rmaCred = pur ? parseNum(pur.rmaCredit) : 0;
+        if (rmaCred > 0) {
+          const adjTotal = Math.max(0, round2(parseNum(pur.total) - rmaCred));
+          const rem = remaining(adjTotal, d.paid);
+          return Object.assign({}, d, { total: adjTotal, rem });
+        }
+      }
+      return d;
+    }).filter(d => d.rem > 0);
+  };
+
+  /* تطبيق شريحة السعر (مفرد/جملة/فني) في عروض الأسعار أيضاً */
+  if (typeof window.tierPrice === "function") {
+    const _v9CreateQuote = createQuote;
+    createQuote = function(kind){
+      const cart = cartOf(kind);
+      const swapped = [];
+      cart.forEach(i => {
+        const p = prodById(i.productId);
+        if (p && F.cartTier && F.cartTier !== "retail") {
+          swapped.push([p, p.price]);
+          p.price = window.tierPrice(p, F.cartTier);
+        }
+      });
+      try { _v9CreateQuote(kind); }
+      finally { swapped.forEach(([p, orig]) => { p.price = orig; }); }
+    };
+  }
+
+  /* حماية الفترات المالية المقفلة من التعديل أو الحذف */
+  function isDateLockedByFiscalClose(dateStr){
+    const closed = S.settings && S.settings.closedThroughDate;
+    if (!closed || !dateStr) return false;
+    return String(dateStr).slice(0, 10) <= closed;
+  }
+  const _v9SaveTx = saveTx;
+  saveTx = function(){
+    const dt = val("tx_date") || todayStr();
+    if (isDateLockedByFiscalClose(dt)) {
+      return toast("🔒 التاريخ " + dt + " يقع ضمن سنة مالية مقفلة حتى " + S.settings.closedThroughDate);
+    }
+    return _v9SaveTx();
+  };
+  const _v9DeleteTx = deleteTx;
+  deleteTx = function(id){
+    const tx = (S.transactions || []).find(x => x.id === id);
+    if (tx && isDateLockedByFiscalClose(tx.date)) {
+      return toast("🔒 لا يمكن حذف حركة تقع ضمن سنة مالية مقفلة (" + S.settings.closedThroughDate + ")");
+    }
+    return _v9DeleteTx(id);
+  };
+
+  /* ==================== ٢. فاتورة QR للتحقق من صحتها دون إنترنت (ISO/IEC 18004) ==================== */
+  const QR_V_L = {
+    1:[19,7,1,19,0,0,[]], 2:[34,10,1,34,0,0,[6,18]], 3:[55,15,1,55,0,0,[6,22]],
+    4:[80,20,1,80,0,0,[6,26]], 5:[108,26,1,108,0,0,[6,30]], 6:[136,18,2,68,0,0,[6,34]],
+    7:[156,20,2,78,0,0,[6,22,38]], 8:[194,24,2,97,0,0,[6,24,42]], 9:[232,30,2,116,0,0,[6,26,46]],
+    10:[274,18,2,68,2,69,[6,28,50]], 11:[324,20,4,81,0,0,[6,30,54]], 12:[370,24,2,92,2,93,[6,32,58]],
+    13:[428,26,4,107,0,0,[6,34,62]], 14:[461,30,3,115,1,116,[6,26,46,66]]
+  };
+  const GF_EXP = new Array(512).fill(0), GF_LOG = new Array(256).fill(0);
+  (function initGF(){
+    let x = 1;
+    for (let i = 0; i < 255; i++) {
+      GF_EXP[i] = x; GF_LOG[x] = i;
+      x <<= 1; if (x & 0x100) x ^= 0x11d;
+    }
+    for (let i = 255; i < 512; i++) GF_EXP[i] = GF_EXP[i - 255];
+  })();
+  function gfMul(a, b){ return (a === 0 || b === 0) ? 0 : GF_EXP[GF_LOG[a] + GF_LOG[b]]; }
+  function rsEncode(data, eccLen){
+    let poly = [1];
+    for (let i = 0; i < eccLen; i++) {
+      const nxt = new Array(poly.length + 1).fill(0), root = GF_EXP[i];
+      for (let j = 0; j < poly.length; j++) { nxt[j] ^= poly[j]; nxt[j + 1] ^= gfMul(poly[j], root); }
+      poly = nxt;
+    }
+    const rem = new Array(eccLen).fill(0);
+    for (let i = 0; i < data.length; i++) {
+      const factor = data[i] ^ rem[0];
+      rem.shift(); rem.push(0);
+      if (factor !== 0) for (let j = 0; j < eccLen; j++) rem[j] ^= gfMul(poly[j + 1], factor);
+    }
+    return rem;
+  }
+
+  window.generateQrSvg = function(text){
+    try {
+      const raw = Array.from(new TextEncoder().encode(String(text || "")));
+      let ver = 0;
+      for (let v = 1; v <= 14; v++) {
+        const lenBits = v <= 9 ? 8 : 16;
+        if (Math.ceil((4 + lenBits + raw.length * 8) / 8) <= QR_V_L[v][0]) { ver = v; break; }
+      }
+      if (!ver) return "";
+      const [totalDc, eccLen, g1Blk, g1Dc, g2Blk, g2Dc, aligns] = QR_V_L[ver];
+      const bits = [];
+      const pushBits = (val, n) => { for (let i = n - 1; i >= 0; i--) bits.push((val >> i) & 1); };
+      pushBits(4, 4);
+      pushBits(raw.length, ver <= 9 ? 8 : 16);
+      raw.forEach(b => pushBits(b, 8));
+      pushBits(0, Math.min(4, totalDc * 8 - bits.length));
+      while (bits.length % 8 !== 0) bits.push(0);
+      const dataCw = [];
+      for (let i = 0; i < bits.length; i += 8) {
+        let b = 0; for (let k = 0; k < 8; k++) b = (b << 1) | bits[i + k];
+        dataCw.push(b);
+      }
+      for (let p = 0; dataCw.length < totalDc; p++) dataCw.push(p % 2 === 0 ? 0xEC : 0x11);
+
+      const blocks = [], eccBlocks = [];
+      let pos = 0;
+      for (let i = 0; i < g1Blk; i++) { const blk = dataCw.slice(pos, pos + g1Dc); pos += g1Dc; blocks.push(blk); eccBlocks.push(rsEncode(blk, eccLen)); }
+      for (let i = 0; i < g2Blk; i++) { const blk = dataCw.slice(pos, pos + g2Dc); pos += g2Dc; blocks.push(blk); eccBlocks.push(rsEncode(blk, eccLen)); }
+
+      const finalCw = [], maxDc = Math.max(g1Dc, g2Dc);
+      for (let i = 0; i < maxDc; i++) blocks.forEach(b => { if (i < b.length) finalCw.push(b[i]); });
+      for (let i = 0; i < eccLen; i++) eccBlocks.forEach(eb => finalCw.push(eb[i]));
+
+      const size = ver * 4 + 17;
+      const mat = Array.from({ length: size }, () => new Array(size).fill(0));
+      const isFunc = Array.from({ length: size }, () => new Array(size).fill(false));
+      const setFunc = (r, c, v) => { if (r >= 0 && r < size && c >= 0 && c < size) { mat[r][c] = v ? 1 : 0; isFunc[r][c] = true; } };
+      const placeFinder = (tr, tc) => {
+        for (let dr = -1; dr <= 7; dr++) for (let dc = -1; dc <= 7; dc++) {
+          const inOut = dr >= 0 && dr <= 6 && dc >= 0 && dc <= 6;
+          const onBrd = dr === 0 || dr === 6 || dc === 0 || dc === 6;
+          const inCore = dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4;
+          setFunc(tr + dr, tc + dc, inOut && (onBrd || inCore));
+        }
+      };
+      placeFinder(0, 0); placeFinder(0, size - 7); placeFinder(size - 7, 0);
+      aligns.forEach(ar => aligns.forEach(ac => {
+        if ((ar === 6 && ac === 6) || (ar === 6 && ac === size - 7) || (ar === size - 7 && ac === 6)) return;
+        for (let dr = -2; dr <= 2; dr++) for (let dc = -2; dc <= 2; dc++)
+          setFunc(ar + dr, ac + dc, Math.max(Math.abs(dr), Math.abs(dc)) !== 1);
+      }));
+      for (let i = 8; i < size - 8; i++) {
+        if (!isFunc[6][i]) setFunc(6, i, i % 2 === 0);
+        if (!isFunc[i][6]) setFunc(i, 6, i % 2 === 0);
+      }
+      setFunc(size - 8, 8, true);
+      for (let i = 0; i < 9; i++) if (i !== 6) { if (!isFunc[8][i]) setFunc(8, i, false); if (!isFunc[i][8]) setFunc(i, 8, false); }
+      for (let i = 0; i < 8; i++) { if (!isFunc[8][size - 1 - i]) setFunc(8, size - 1 - i, false); if (!isFunc[size - 1 - i][8]) setFunc(size - 1 - i, 8, false); }
+      if (ver >= 7) {
+        let rem = ver;
+        for (let i = 0; i < 12; i++) rem = (rem << 1) ^ ((rem >> 11) * 0x1F25);
+        const vbits = (ver << 12) | rem;
+        for (let i = 0; i < 18; i++) {
+          const bit = ((vbits >> i) & 1) === 1, a = size - 11 + (i % 3), b = Math.floor(i / 3);
+          setFunc(a, b, bit); setFunc(b, a, bit);
+        }
+      }
+      const allBits = [];
+      finalCw.forEach(cw => { for (let i = 7; i >= 0; i--) allBits.push((cw >> i) & 1); });
+      let bIdx = 0, up = true;
+      for (let col = size - 1; col > 0; col -= 2) {
+        if (col === 6) col--;
+        for (let step = 0; step < size; step++) {
+          const r = up ? (size - 1 - step) : step;
+          for (let dc = 0; dc >= -1; dc--) {
+            const c = col + dc;
+            if (!isFunc[r][c]) {
+              let bv = bIdx < allBits.length ? allBits[bIdx++] : 0;
+              if ((r + c) % 2 === 0) bv ^= 1;
+              mat[r][c] = bv;
+            }
+          }
+        }
+        up = !up;
+      }
+      const fmtBits = 0x77C4;
+      for (let i = 0; i < 6; i++) setFunc(8, i, (fmtBits >> (14 - i)) & 1);
+      setFunc(8, 7, (fmtBits >> 8) & 1); setFunc(8, 8, (fmtBits >> 7) & 1); setFunc(7, 8, (fmtBits >> 6) & 1);
+      for (let i = 9; i < 15; i++) setFunc(14 - i, 8, (fmtBits >> (14 - i)) & 1);
+      for (let i = 0; i < 8; i++) setFunc(size - 1 - i, 8, (fmtBits >> (14 - i)) & 1);
+      for (let i = 8; i < 15; i++) setFunc(8, size - 15 + i, (fmtBits >> (14 - i)) & 1);
+
+      const q = 3, dim = size + q * 2;
+      let path = "";
+      for (let r = 0; r < size; r++) for (let c = 0; c < size; c++)
+        if (mat[r][c]) path += "M" + (c + q) + "," + (r + q) + "h1v1h-1z";
+      return "<svg viewBox='0 0 " + dim + " " + dim + "' xmlns='http://www.w3.org/2000/svg' shape-rendering='crispEdges'>" +
+             "<rect width='" + dim + "' height='" + dim + "' fill='#fff'/><path d='" + path + "' fill='#000'/></svg>";
+    } catch (e) { return ""; }
+  };
+
+  function computeInvoiceSeal(s){
+    const secret = (S.settings && S.settings.qrSignSecret) || "atm_v10";
+    const raw = [S.settings.name || "ERP", s.number, s.date, round2(s.total), s.currency, s.customerName || "", secret].join("|");
+    return fallbackHash(raw).slice(2, 14).toUpperCase();
+  }
+  function buildInvoiceQrPayload(s){
+    const seal = s.qrSeal || computeInvoiceSeal(s);
+    s.qrSeal = seal;
+    return ["ATM10", (S.settings.name || "متجر").replace(/\|/g, " "), s.number, s.date, round2(s.total), s.currency, (s.customerName || "عميل").replace(/\|/g, " "), seal].join("|");
+  }
+
+  const _v9InvoiceHtml = invoiceHtml;
+  invoiceHtml = function(s){
+    const base = _v9InvoiceHtml(s);
+    const payload = buildInvoiceQrPayload(s);
+    const svg = generateQrSvg(payload);
+    if (!svg) return base;
+    const qrBlock = "<div class='qr-box-v10'>" + svg +
+      "<div style='font-size:10.5px;color:#334155;margin-top:4px'>ختم التحقق الرقمي دون إنترنت<br><b>" + esc(s.qrSeal) + "</b></div></div>";
+    return base + qrBlock;
+  };
+
+  window.verifyOfflineInvoiceQr = function(rawStr){
+    const code = String(rawStr || "").trim();
+    if (!code) return { ok: false, msg: "أدخل أو امسح نص رمز QR الفاتورة أولاً" };
+    const parts = code.split("|");
+    if (parts[0] !== "ATM10" || parts.length < 8) {
+      return { ok: false, msg: "هذا الرمز ليس فاتورة موقعة بصيغة ATM10 القياسية" };
+    }
+    const [, biz, invNo, dt, tot, cur, cust, seal] = parts;
+    const localSale = (S.sales || []).find(x => x.number === invNo && x.date === dt);
+    if (localSale) {
+      const expected = computeInvoiceSeal(localSale);
+      const match = (expected === seal && round2(localSale.total) === round2(parseNum(tot)) && localSale.currency === cur);
+      return {
+        ok: match,
+        verifiedLocal: match,
+        biz, invNo, dt, tot: parseNum(tot), cur, cust, seal,
+        msg: match
+          ? "✅ ختم التحقق مطابق لسجلات هذا المحل لهذه الفاتورة دون تعديل في الرقم أو التاريخ أو المبلغ أو العملة"
+          : "🚨 تحذير: بيانات الرمز أو مبلغ الفاتورة لا يطابق السجل الأصلي المحفوظ في المحل!"
+      };
+    }
+    return {
+      ok: false,
+      readable: true,
+      verifiedLocal: false,
+      biz, invNo, dt, tot: parseNum(tot), cur, cust, seal,
+      msg: "ℹ️ بيانات مقروءة من الرمز فقط (منسوبة إلى «" + biz + "» — الختم: " + seal + ") — لا يمكن إثبات أصالة الفاتورة دون مطابقة سجلات المحل المُصدِر؛ افتح الفاحص داخل حساب ذلك المحل للمطابقة"
+    };
+  };
+
+  function vQrVerify(){
+    const r = F.qrVerifyInput ? verifyOfflineInvoiceQr(F.qrVerifyInput) : null;
+    let h = "<h2>✅ فاحص صحة فاتورة QR دون إنترنت</h2>" +
+      "<div class='card'><p class='sub'>امسح رمز QR المطبوع على الفاتورة بالكاميرا أو الصق محتواه. المطابقة الكاملة تتم داخل حساب المحل المُصدِر نفسه دون إنترنت؛ أما خارج حسابه فتُعرض البيانات المقروءة من الرمز فقط دون إثبات أصالة.</p>" +
+      "<button class='btn block' style='margin-bottom:10px' onclick=\"openBarcodeScanner('qr_verify')\">📷 مسح QR الفاتورة بالكاميرا</button>" +
+      "<label>محتوى رمز QR الفاتورة</label>" +
+      "<input id='qrv_in' placeholder='ATM10|...' value='" + esc(F.qrVerifyInput) + "' oninput=\"F.qrVerifyInput=this.value\">" +
+      "<button class='btn ok block' onclick=\"F.qrVerifyInput=val('qrv_in');render()\">🔍 فحص التوقيع الرقمي الآن</button></div>";
+    if (r) {
+      h += "<div class='card' style='border:2px solid " + (r.ok ? (r.verifiedLocal ? "var(--ok)" : "var(--blue)") : "var(--bad)") + "'>" +
+        "<b>" + esc(r.msg) + "</b>" +
+        (r.invNo ? "<table style='margin-top:10px'>" +
+          "<tr><td>المتجر المُصدِر</td><td><b>" + esc(r.biz) + "</b></td></tr>" +
+          "<tr><td>رقم الفاتورة</td><td><b>" + esc(r.invNo) + "</b></td></tr>" +
+          "<tr><td>التاريخ</td><td>" + esc(r.dt) + "</td></tr>" +
+          "<tr><td>العميل</td><td>" + esc(r.cust) + "</td></tr>" +
+          "<tr><td>الإجمالي</td><td class='money'>" + money(r.tot, r.cur) + "</td></tr>" +
+          "<tr><td>بصمة الختم</td><td><code>" + esc(r.seal) + "</code></td></tr></table>" : "") +
+        "</div>";
+    }
+    return h;
+  }
+
+  const _v9ApplyScanned = window.applyScannedCode;
+  window.applyScannedCode = function(mode, rawCode){
+    if (mode === "qr_verify" || String(rawCode || "").indexOf("ATM10|") === 0) {
+      if (typeof window.closeScanner === "function") window.closeScanner();
+      F.qrVerifyInput = String(rawCode || "").trim();
+      if (!currentUser && !isGuest) {
+        const res = verifyOfflineInvoiceQr(F.qrVerifyInput);
+        openModal("✅ نتيجة التحقق من فاتورة QR دون إنترنت",
+          "<p><b>" + esc(res.msg) + "</b></p>" +
+          (res.invNo ? "<p>فاتورة: <b>" + esc(res.invNo) + "</b> | التاريخ: " + esc(res.dt) + "<br>العميل: " + esc(res.cust) + "<br>الإجمالي: <b>" + money(res.tot, res.cur) + "</b></p>" : "") +
+          "<button class='btn block' onclick='closeModal()'>إغلاق</button>");
+        return;
+      }
+      go("qr_verify");
+      return;
+    }
+    return _v9ApplyScanned(mode, rawCode);
+  };
+
+  /* ==================== ٣. الدخول ببصمة الإصبع أو الوجه (WebAuthn + Android Biometric) + مفتاح الطوارئ ==================== */
+  function b64UrlEncode(buf){
+    return btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+  function b64UrlDecode(str){
+    let s = String(str || "").replace(/-/g, "+").replace(/_/g, "/");
+    while (s.length % 4) s += "=";
+    const bin = atob(s);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  window.isBiometricSupported = function(){
+    if (window.AndroidBridge && typeof AndroidBridge.canAuthenticateBiometric === "function") {
+      try { return !!AndroidBridge.canAuthenticateBiometric(); } catch (_) {}
+    }
+    return !!(window.PublicKeyCredential && navigator.credentials && navigator.credentials.create);
+  };
+
+  window.enrollBiometricForCurrentUser = async function(){
+    if (!currentUser) return toast("سجّل الدخول بحسابك المحلي أولاً لتفعيل البصمة");
+    const auth = loadAuth();
+    const u = auth.users.find(x => x.id === currentUser.id);
+    if (!u) return;
+
+    if (window.AndroidBridge && typeof AndroidBridge.authenticateBiometric === "function") {
+      window.__onAndroidBiometricResult = function(ok, msg){
+        if (ok) {
+          u.biometricAndroid = true;
+          saveAuth(auth); render();
+          toast("🫆 فُعّل الدخول ببصمة الإصبع / الوجه لهذا الحساب بنجاح");
+        } else toast(msg || "تعذّر تفعيل البصمة");
+      };
+      AndroidBridge.authenticateBiometric("تأكيد بصمتك لربطها بحساب " + u.username);
+      return;
+    }
+
+    if (!window.PublicKeyCredential) return toast("هذا المتصفح لا يدعم WebAuthn للبصمة — استخدم Chrome/Safari/Edge أو تطبيق Android");
+    try {
+      const challenge = new Uint8Array(32); crypto.getRandomValues(challenge);
+      const userIdBytes = new TextEncoder().encode(u.id);
+      const cred = await navigator.credentials.create({
+        publicKey: {
+          challenge,
+          rp: { name: "منصة ERP وإدارة المتجر" },
+          user: { id: userIdBytes, name: u.username, displayName: u.businessName || u.username },
+          pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }],
+          authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required" },
+          timeout: 60000
+        }
+      });
+      if (!cred || !cred.rawId) throw new Error("لم تكتمل مصادقة البصمة");
+      u.biometricCredId = b64UrlEncode(cred.rawId);
+      saveAuth(auth); render();
+      toast("🫆 تم ربط بصمة الإصبع / الوجه بحسابك بنجاح!");
+    } catch (e) {
+      toast("⚠️ تعذّر تفعيل البصمة: " + (e.message || "تأكد من تفعيل قفل البصمة/الوجه في جهازك وعبر HTTPS أو localhost"));
+    }
+  };
+
+  window.loginWithBiometric = async function(usernameOpt){
+    const auth = loadAuth();
+    const targetName = usernameOpt || lockedUsername || F.authSelectedUser || val("au_user");
+    const u = targetName
+      ? auth.users.find(x => x.username.toLowerCase() === targetName.toLowerCase())
+      : auth.users.find(x => x.biometricCredId || x.biometricAndroid);
+    if (!u) return toast("اختر الحساب المفعّل له البصمة أولاً");
+    if (!u.biometricCredId && !u.biometricAndroid) {
+      return toast("لم تُفعّل البصمة لحساب «" + u.username + "» بعد — ادخل بكلمة السر أول مرة وفعّلها من الإعدادات");
+    }
+
+    if (u.biometricAndroid && window.AndroidBridge && typeof AndroidBridge.authenticateBiometric === "function") {
+      window.__onAndroidBiometricResult = function(ok, msg){
+        if (ok) {
+          lockedUsername = "";
+          enterApp({ id: u.id, username: u.username, businessName: u.businessName, contact: u.contact || "" });
+          toast("🫆 مرحباً " + u.username + " — تم الدخول بالبصمة");
+        } else toast(msg || "لم تتطابق البصمة");
+      };
+      AndroidBridge.authenticateBiometric("الدخول إلى حساب " + (u.businessName || u.username));
+      return;
+    }
+
+    try {
+      const challenge = new Uint8Array(32); crypto.getRandomValues(challenge);
+      const assertion = await navigator.credentials.get({
+        publicKey: {
+          challenge,
+          allowCredentials: [{ type: "public-key", id: b64UrlDecode(u.biometricCredId) }],
+          userVerification: "required",
+          timeout: 60000
+        }
+      });
+      if (assertion) {
+        lockedUsername = "";
+        enterApp({ id: u.id, username: u.username, businessName: u.businessName, contact: u.contact || "" });
+        toast("🫆 مرحباً " + u.username + " — تم التحقق بالبصمة/الوجه");
+      }
+    } catch (e) {
+      toast("⚠️ لم تكتمل مصادقة البصمة — يمكنك الدخول بكلمة السر");
+    }
+  };
+
+  window.generateLocalRecoveryKeyModal = async function(){
+    if (!currentUser) return;
+    const auth = loadAuth();
+    const u = auth.users.find(x => x.id === currentUser.id);
+    if (!u) return;
+    const rawKey = "ATM-" + makeSalt().slice(0, 4).toUpperCase() + "-" + makeSalt().slice(0, 4).toUpperCase() + "-" + makeSalt().slice(0, 4).toUpperCase();
+    u.recoverySalt = makeSalt();
+    u.recoveryHash = await hashPassword(rawKey, u.recoverySalt);
+    saveAuth(auth);
+    openModal("🛟 مفتاح استرداد كلمة السر للطوارئ",
+      "<p class='sub'>احتفظ بهذا المفتاح في مكان آمن (أو اطبعه). يتيح لك تعيين كلمة سر جديدة لحسابك المحلي إن نسيتها حتى بدون إنترنت:</p>" +
+      "<div class='card' style='text-align:center;font-size:20px;font-weight:900;letter-spacing:2px;background:var(--bg)'>" + esc(rawKey) + "</div>" +
+      "<div class='grid2'><button class='btn' onclick=\"shareText('" + rawKey + "','مفتاح استرداد ERP')\">📋 نسخ / حفظ</button>" +
+      "<button class='btn sec' onclick='closeModal()'>تم الحفظ</button></div>");
+  };
+
+  window.openLocalRecoveryModal = function(){
+    openModal("🛟 استرداد كلمة السر المحلية بمفتاح الطوارئ",
+      "<label>اسم المستخدم *</label><input id='lr_user' value='" + esc(val("au_user") || lockedUsername) + "'>" +
+      "<label>مفتاح استرداد الطوارئ (ATM-XXXX-XXXX-XXXX) *</label><input id='lr_key' placeholder='ATM-....'>" +
+      "<label>كلمة السر الجديدة * (4+ أحرف)</label><input id='lr_pass' type='password'>" +
+      "<button class='btn ok block' onclick='confirmLocalRecovery()'>✅ التحقق وتعيين كلمة السر الجديدة</button>" +
+      "<button class='btn sec block' style='margin-top:8px' onclick='openCloudAuthRecoveryModal()'>📧 أو الاسترداد عبر البريد السحابي</button>");
+  };
+
+  window.confirmLocalRecovery = async function(){
+    const uname = val("lr_user"), rkey = val("lr_key"), np = $("lr_pass") ? $("lr_pass").value : "";
+    if (!uname || !rkey || np.length < 4) return toast("أكمل اسم المستخدم ومفتاح الطوارئ وكلمة سر من 4 أحرف على الأقل");
+    const auth = loadAuth();
+    const u = auth.users.find(x => x.username.toLowerCase() === uname.toLowerCase());
+    if (!u || !u.recoveryHash) return toast("لا يوجد مفتاح طوارئ مفعّل لهذا الحساب — استخدم الاسترداد بالبريد إن كان مربوطاً بالسحابة");
+    if ((await hashPassword(rkey, u.recoverySalt)) !== u.recoveryHash) return toast("مفتاح الطوارئ غير صحيح");
+    u.salt = makeSalt();
+    u.hash = await hashPassword(np, u.salt);
+    saveAuth(auth); closeModal();
+    toast("✅ تم تعيين كلمة السر الجديدة بنجاح — ادخل الآن");
+  };
+
+  /* ==================== ٤. لوحة مالك متعددة المحلات من حساب واحد (Multi-Store Owner Hub) ==================== */
+  function ownerStoresKey(){
+    return OWNER_STORES_PREFIX + (currentUser ? currentUser.id : "guest");
+  }
+  function loadOwnerStores(){
+    if (!currentUser && !isGuest) return [{ id: "main", name: "المحل الرئيسي", type: "متجر وصيانة" }];
+    try {
+      const raw = JSON.parse(localStorage.getItem(ownerStoresKey()) || "null");
+      if (Array.isArray(raw) && raw.length) return raw;
+    } catch (_) {}
+    const mainName = (S.settings && S.settings.name) || (currentUser ? currentUser.businessName : "المحل الرئيسي") || "المحل الرئيسي";
+    return [{ id: "main", name: mainName, type: "المركز الرئيسي" }];
+  }
+  function saveOwnerStores(list){
+    try { localStorage.setItem(ownerStoresKey(), JSON.stringify(list)); } catch (_) {}
+  }
+  function storeStorageKey(userId, storeId){
+    if (!userId || storeId === "main") return isGuest ? GUEST_KEY : dataKeyFor(userId);
+    return STORE_DATA_PREFIX + userId + "_" + storeId;
+  }
+  function loadStoreSnapshotForOwner(storeId){
+    if (storeId === (F.activeStoreId || "main")) return S;
+    const uidKey = currentUser ? currentUser.id : "";
+    const k = storeStorageKey(uidKey, storeId);
+    try {
+      const raw = localStorage.getItem(k);
+      const stMeta = loadOwnerStores().find(x => x.id === storeId);
+      return raw ? normalizeState(JSON.parse(raw), stMeta ? stMeta.name : "") : defaultState(stMeta ? stMeta.name : "");
+    } catch (_) { return defaultState(""); }
+  }
+
+  /* تصفير المحل النشط إلى main عند دخول حساب جديد */
+  const _v9EnterApp = enterApp;
+  enterApp = function(user){
+    F.activeStoreId = "main";
+    _v9EnterApp(user);
+  };
+
+  function syncOwnerStoreToServer(meta, snapshot){
+    try {
+      const base = ((snapshot.settings && snapshot.settings.syncUrl) || "").replace(/\/+$/, "");
+      const tok = sessionStorage.getItem("ATM_ERP_V60_SYNCTOK_" + (isGuest ? "guest" : (currentUser ? currentUser.id : "anon")));
+      if (!base || !tok || !meta) return;
+      fetch(base + "/api/owner/stores/sync", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": "Bearer " + tok },
+        body: JSON.stringify({ store_code: meta.id, name: meta.name,
+          default_currency: (snapshot.settings && snapshot.settings.defaultCurrency) || "YER",
+          snapshot: snapshot })
+      }).catch(function(){});
+    } catch (_) {}
+  }
+  window.switchActiveOwnerStore = function(storeId){
+    save();
+    const _prevMeta = loadOwnerStores().find(x => x.id === (F.activeStoreId || "main"));
+    const _prevSnap = JSON.parse(JSON.stringify(S));
+    const list = loadOwnerStores();
+    const target = list.find(x => x.id === storeId) || list[0];
+    F.activeStoreId = target.id;
+    STORE_KEY = storeStorageKey(currentUser ? currentUser.id : "", target.id);
+    loadAccountData();
+    if (!S.settings.name) S.settings.name = target.name;
+    storeCart = []; posCart = []; F.activeBranch = "";
+    closeModal(); render();
+    syncOwnerStoreToServer(_prevMeta, _prevSnap);
+    toast("🏪 انتقلت إلى محل: " + target.name);
+  };
+
+  window.openOwnerStoreSwitcher = function(){
+    const list = loadOwnerStores();
+    const curId = F.activeStoreId || "main";
+    let h = "<p class='sub'>إدارة عدة محلات مستقلة المخزون والحسابات والفواتير تحت حسابك الواحد:</p>";
+    h += list.map(st =>
+      "<button class='btn " + (curId === st.id ? "" : "sec") + " block' style='margin-bottom:8px' onclick=\"switchActiveOwnerStore('" + esc(st.id) + "')\">🏪 " +
+      esc(st.name) + (st.type ? " — " + esc(st.type) : "") + (curId === st.id ? " ✓" : "") + "</button>"
+    ).join("");
+    h += "<hr style='border:0;border-top:1px solid var(--line);margin:10px 0'>" +
+         "<div class='grid2'><button class='btn ok' onclick=\"closeModal();go('owner_hub')\">👑 لوحة المالك الموحدة</button>" +
+         "<button class='btn' onclick='createNewOwnerStoreModal()'>➕ تأسيس محل جديد</button></div>";
+    openModal("🏪 محلاتي تحت هذا الحساب (" + list.length + ")", h);
+  };
+
+  window.createNewOwnerStoreModal = function(){
+    if (window.__atmActiveStaff && window.__atmActiveStaff.role !== "مدير") return toast("للمالك فقط");
+    openModal("➕ تأسيس محل تجاري جديد تحت حسابك",
+      "<label>اسم المحل الجديد *</label><input id='ns_name' placeholder='مثال: محل الإكسسوارات والجملة'>" +
+      "<label>نشاط المحل / الوصف</label><input id='ns_type' placeholder='مثال: مبيعات جملة / مركز صيانة متخصص'>" +
+      "<label>العملة الافتراضية للمحل</label><select id='ns_cur'>" + curOptions(S.settings.defaultCurrency) + "</select>" +
+      "<button class='btn ok block' onclick='confirmCreateOwnerStore()'>✅ إنشاء المحل والانتقال إليه</button>");
+  };
+
+  window.confirmCreateOwnerStore = function(){
+    const name = val("ns_name"); if (!name) return toast("أدخل اسم المحل الجديد");
+    const cur = val("ns_cur") || "YER";
+    const list = loadOwnerStores();
+    const newId = uid("store");
+    list.push({ id: newId, name, type: val("ns_type") || "فرع تجاري", createdAt: todayStr() });
+    saveOwnerStores(list);
+    const fresh = defaultState(name);
+    fresh.settings.defaultCurrency = cur;
+    if (fresh.accounts && fresh.accounts[0]) fresh.accounts[0].currency = cur;
+    if (S.settings.logoDataUrl) fresh.settings.logoDataUrl = S.settings.logoDataUrl;
+    const k = storeStorageKey(currentUser ? currentUser.id : "", newId);
+    localStorage.setItem(k, JSON.stringify(fresh));
+    switchActiveOwnerStore(newId);
+  };
+
+  function vOwnerHub(){
+    if (window.__atmActiveStaff && window.__atmActiveStaff.role !== "مدير") {
+      return "<h2>👑 لوحة المالك</h2><div class='card'>" + emptyBox("🔒", "لوحة المالك متعددة المحلات متاحة للمالك فقط") + "</div>";
+    }
+    const stores = loadOwnerStores();
+    const t = todayStr(), m = t.slice(0, 7);
+    const pMatch = d => F.ownerPeriod === "today" ? d === t : (F.ownerPeriod === "month" ? String(d).slice(0, 7) === m : true);
+
+    const consSales = {}, consProfit = {}, consCash = {}, consInv = {}, consRecv = {}, consPay = {};
+    const addMap = (dst, src) => Object.keys(src || {}).forEach(c => { if (CURS[c]) dst[c] = round2((dst[c] || 0) + parseNum(src[c])); });
+
+    const storeRows = stores.map(st => {
+      const stData = loadStoreSnapshotForOwner(st.id);
+      const salesMap = totalsByCurrency((stData.sales || []).filter(s => pMatch(s.date)), s => saleNetTotal(stData, s), s => s.currency);
+      const incObj = incomeStatement(stData, e => pMatch(e.date) && !e.isFiscalClosing);
+      const profMap = {};
+      Object.keys(CURS).forEach(c => { if (incObj[c] && (incObj[c].revenue || incObj[c].cogs || incObj[c].expenses)) profMap[c] = incObj[c].net; });
+      const cashMap = totalsByCurrency(stData.accounts || [], a => accountBalance(a, stData.transactions), a => a.currency);
+      const invMap = totalsByCurrency(stData.products || [], p => parseNum(p.cost) * prodQtyPure(p), p => p.currency);
+      const debts = computeDebts(stData);
+      const recvMap = totalsByCurrency(debts.filter(d => d.direction === "toUs"), d => d.rem, d => d.currency);
+      const payMap = totalsByCurrency(debts.filter(d => d.direction === "byUs"), d => d.rem, d => d.currency);
+      const openTk = (stData.tickets || []).filter(tk => TICKET_TERMINAL.indexOf(tk.status) < 0).length;
+
+      addMap(consSales, salesMap); addMap(consProfit, profMap);
+      addMap(consCash, cashMap); addMap(consInv, invMap);
+      addMap(consRecv, recvMap); addMap(consPay, payMap);
+      return { meta: st, salesMap, profMap, cashMap, invMap, recvMap, openTk, prodCount: (stData.products || []).length };
+    });
+
+    let h = "<div class='view-toolbar'><h2 style='margin:0'>👑 لوحة المالك التجميعية متعددة المحلات (" + stores.length + ")</h2>" +
+      "<button class='btn ok sm' onclick='createNewOwnerStoreModal()'>➕ تأسيس محل جديد</button></div>" +
+      "<p class='sub'>تجميع لحظي لكافة محلاتك المسجلة تحت هذا الحساب، مع إبقاء كل عملة (YER / SAR / USD) مستقلة تماماً دون خلط.</p>";
+
+    h += "<div class='tabs'>" + [["today","اليوم"],["month","هذا الشهر"],["all","كل الفترات"]].map(p =>
+      "<button class='" + (F.ownerPeriod === p[0] ? "on" : "") + "' onclick=\"F.ownerPeriod='" + p[0] + "';render()\">" + p[1] + "</button>"
+    ).join("") + "</div>";
+
+    h += "<div class='grid'>" +
+      statCards("إجمالي مبيعات كل المحلات", consSales) +
+      statCards("صافي أرباح كل المحلات", consProfit) +
+      statCards("إجمالي السيولة النقدية والبنكية", consCash) +
+      statCards("قيمة مخزون كل المحلات", consInv) +
+      statCards("إجمالي ذمم لنا (عملاء)", consRecv) +
+      statCards("إجمالي ذمم علينا (موردين)", consPay) + "</div>";
+
+    h += "<h3>🏪 مقارنة أداء المحلات جنباً إلى جنب</h3><div class='entity-grid wide'>" +
+      storeRows.map(r => {
+        const isAct = (F.activeStoreId || "main") === r.meta.id;
+        return "<div class='card' style='margin:0;border:2px solid " + (isAct ? "var(--blue)" : "var(--line)") + "'>" +
+          "<div style='display:flex;justify-content:space-between;align-items:center'><b>🏪 " + esc(r.meta.name) + "</b>" +
+          (isAct ? "<span class='badge ok'>المحل المفتوح الآن</span>" : "<span class='badge blue'>" + esc(r.meta.type || "محل") + "</span>") + "</div>" +
+          "<div class='sub' style='margin-top:8px'>🛍️ المبيعات: <b>" + esc(moneyLines(r.salesMap)) + "</b></div>" +
+          "<div class='sub'>📈 صافي الربح: <b>" + esc(moneyLines(r.profMap)) + "</b></div>" +
+          "<div class='sub'>💵 السيولة: <b>" + esc(moneyLines(r.cashMap)) + "</b></div>" +
+          "<div class='sub'>📦 الأصناف: " + r.prodCount + " | 🔧 صيانة جارية: " + r.openTk + "</div>" +
+          "<button class='btn " + (isAct ? "sec" : "") + " sm block' style='margin-top:10px' onclick=\"switchActiveOwnerStore('" + esc(r.meta.id) + "')\">" +
+          (isAct ? "✓ المحل النشط حالياً" : "⬅️ الدخول لإدارة هذا المحل") + "</button></div>";
+      }).join("") + "</div>";
+    return h;
+  }
+
+  /* ==================== ٥. التقييم الائتماني للتقسيط من سجل سداد العميل ==================== */
+  window.computeCustomerCreditScore = function(state, customerName, phone, today){
+    const name = String(customerName || "").trim();
+    const cleanPh = String(phone || "").replace(/\D/g, "");
+    if (!name && !cleanPh) return null;
+
+    const matchParty = (n, p) =>
+      (name && String(n || "").trim().toLowerCase() === name.toLowerCase()) ||
+      (cleanPh && cleanPh.length >= 6 && String(p || "").replace(/\D/g, "") === cleanPh);
+
+    const sales = (state.sales || []).filter(s => matchParty(s.customerName, s.phone));
+    const plans = (state.installments || []).filter(pl => pl.status !== "ملغي" && matchParty(pl.customerName, pl.phone));
+    const debts = computeDebts(state).filter(d => d.direction === "toUs" && matchParty(d.party, d.phone));
+
+    if (!sales.length && !plans.length && !debts.length) {
+      return {
+        score: 62, grade: "B (عميل جديد)", color: "#2f8bff", badgeCls: "blue",
+        recDownPct: 30,
+        reasons: ["عميل جديد بلا سجل تعاملات آجل سابق — يُنصح بدفعة أولى ٣٠٪ كحد أمان مبدئي"]
+      };
+    }
+
+    let score = 70;
+    const reasons = [];
+    let paidInst = 0, lateInst = 0, overdueNow = 0;
+
+    plans.forEach(pl => {
+      (pl.items || []).forEach(it => {
+        const rem = remaining(it.amount, it.paid || 0);
+        if (rem <= 0) {
+          paidInst++;
+          if (it.paidAt && it.paidAt > it.dueDate) lateInst++;
+        } else if (it.dueDate < today) {
+          overdueNow++;
+        }
+      });
+    });
+
+    const fullyPaidSales = sales.filter(s => remaining(saleNetTotal(state, s), salePaidNet(state, s)) <= 0).length;
+    if (fullyPaidSales > 0) {
+      score += Math.min(16, fullyPaidSales * 4);
+      reasons.push("✅ أتم سداد " + fullyPaidSales + " فاتورة سابقة بالكامل");
+    }
+    if (paidInst > 0) {
+      score += Math.min(18, paidInst * 3);
+      reasons.push("✅ سدد " + paidInst + " قسطاً سابقاً");
+    }
+    if (lateInst > 0) {
+      score -= Math.min(18, lateInst * 5);
+      reasons.push("⚠️ تأخر سابقاً في سداد " + lateInst + " قسط عن موعده");
+    }
+    if (overdueNow > 0) {
+      score -= Math.min(45, overdueNow * 16);
+      reasons.push("🚨 لديه حالياً " + overdueNow + " قسط متأخر غير مسدد");
+    }
+    const overdueDebts = debts.filter(d => d.dueDate && d.dueDate < today).length;
+    if (overdueDebts > 0) {
+      score -= Math.min(30, overdueDebts * 15);
+      reasons.push("🚨 لديه " + overdueDebts + " دين متأخر عن تاريخ الاستحقاق");
+    }
+    if (debts.length >= 3) {
+      score -= 8;
+      reasons.push("ℹ️ لديه " + debts.length + " ذمم مفتوحة قائمة حالياً");
+    }
+
+    score = Math.max(5, Math.min(100, Math.round(score)));
+    const grade = score >= 85 ? "A+ ممتاز" : score >= 72 ? "A جيد جداً" : score >= 55 ? "B مقبول" : score >= 38 ? "C عالي المخاطر" : "D غير مؤهل آجل";
+    const color = score >= 72 ? "#0e9f6e" : score >= 55 ? "#1565d8" : score >= 38 ? "#e8a13a" : "#e0483e";
+    const badgeCls = score >= 72 ? "ok" : score >= 55 ? "blue" : score >= 38 ? "warn" : "bad";
+    const recDownPct = score >= 85 ? 10 : score >= 72 ? 20 : score >= 55 ? 35 : score >= 38 ? 55 : 100;
+    return { score, grade, color, badgeCls, recDownPct, reasons };
+  };
+
+  if (typeof window.refreshInstPreview === "function") {
+    const _v9RefreshInst = window.refreshInstPreview;
+    window.refreshInstPreview = function(){
+      _v9RefreshInst();
+      const s = S.sales.find(x => x.id === val("ib_sale"));
+      const box = $("ib_preview");
+      if (!s || !box) return;
+      const cr = computeCustomerCreditScore(S, s.customerName, s.phone, todayStr());
+      if (!cr) return;
+      box.innerHTML += "<div class='credit-meter' style='margin-top:10px'>" +
+        "<div class='credit-ring' style='background:" + cr.color + "'>" + cr.score + "<span style='font-size:9px'>/100</span></div>" +
+        "<div class='grow'><b>📊 التقييم الائتماني للعميل (" + esc(s.customerName) + "): <span class='badge " + cr.badgeCls + "'>" + esc(cr.grade) + "</span></b>" +
+        "<div class='sub'>الدفعة المقدمة الموصى بها: <b>" + cr.recDownPct + "٪</b>" +
+        (cr.reasons.length ? "<br>" + cr.reasons.map(esc).join(" • ") : "") + "</div></div></div>";
+    };
+  }
+
+  /* ==================== ٦. تطبيق العميل الخفيف لمتابعة صيانته وأقساطه ونقاطه (#portal=...) ==================== */
+  window.buildCustomerPortalUrl = function(customerId){
+    const cu = (S.customers || []).find(c => c.id === customerId);
+    if (!cu) return "";
+    if (!cu.portalToken) { cu.portalToken = newPortalToken(); save(); }
+    const matchMe = (n, p) =>
+      (cu.name && String(n || "").toLowerCase() === cu.name.toLowerCase()) ||
+      (cu.phone && String(p || "").replace(/\D/g, "") === String(cu.phone).replace(/\D/g, ""));
+
+    const tickets = (S.tickets || []).filter(t => matchMe(t.customerName, t.phone)).slice(0, 8).map(t => ({
+      no: t.number, dev: t.device, st: t.status, dt: t.date, due: t.dueDate || "",
+      war: t.warrantyUntil || "", cost: t.cost, rem: remaining(t.cost, paidForRef(S.transactions, "ticket", t.id)), cur: t.currency
+    }));
+    const insts = (S.installments || []).filter(pl => pl.status === "نشط" && matchMe(pl.customerName, pl.phone)).slice(0, 5).map(pl => ({
+      no: pl.number, sale: pl.saleNumber, cur: pl.currency,
+      items: (pl.items || []).filter(i => remaining(i.amount, i.paid || 0) > 0).slice(0, 6).map(i => ({
+        seq: i.seq, due: i.dueDate, rem: remaining(i.amount, i.paid || 0)
+      }))
+    }));
+    const sales = (S.sales || []).filter(s => matchMe(s.customerName, s.phone)).slice(0, 6).map(s => ({
+      no: s.number, dt: s.date, tot: saleNetTotal(S, s), cur: s.currency, seal: s.qrSeal || computeInvoiceSeal(s)
+    }));
+
+    const payload = {
+      biz: S.settings.name || "المتجر",
+      ph: S.settings.whatsapp || S.settings.phone || "",
+      cu: cu.name,
+      tier: cu.tier || "retail",
+      pts: cu.loyaltyPoints || 0,
+      ptVal: round2((cu.loyaltyPoints || 0) * parseNum((S.settings.loyalty || {}).redeemValue || 20)),
+      cur: S.settings.defaultCurrency || "YER",
+      tok: cu.portalToken,
+      api: S.settings.syncUrl || "",
+      tk: tickets,
+      ins: insts,
+      sl: sales
+    };
+    const json = JSON.stringify(payload);
+    const b64 = btoa(unescape(encodeURIComponent(json))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    return location.href.split("#")[0].split("?")[0] + "#portal=" + b64;
+  };
+
+  window.openCustomerPortalShareModal = function(customerId){
+    const cu = (S.customers || []).find(c => c.id === customerId); if (!cu) return;
+    const url = buildCustomerPortalUrl(customerId);
+    const cr = computeCustomerCreditScore(S, cu.name, cu.phone, todayStr());
+    const qrSvg = url.length <= 360 ? generateQrSvg(url) : "";
+    openModal("📱 تطبيق العميل الخفيف — " + cu.name,
+      (cr ? "<div class='credit-meter'><div class='credit-ring' style='background:" + cr.color + "'>" + cr.score + "</div>" +
+        "<div><b>التصنيف الائتماني: " + esc(cr.grade) + "</b><div class='sub'>نقاط الولاء: " + (cu.loyaltyPoints || 0) + " نقطة</div></div></div>" : "") +
+      "<p class='sub'>يفتح العميل هذا الرابط من واتساب كـ <b>تطبيق خفيف خاص به</b> دون تسجيل دخول لمتابعة أجهزته في الصيانة وأقساطه ونقاطه وفواتيره:</p>" +
+      (qrSvg ? "<div class='qr-box-v10'>" + qrSvg + "</div>" : "") +
+      "<input readonly value='" + esc(url) + "' onclick='this.select()'>" +
+      "<div class='grid2'>" +
+      "<button class='btn ok' onclick=\"whatsappShare('مرحباً " + esc(cu.name).replace(/'/g,"") + "، هذا رابط تطبيقك الشخصي لمتابعة صيانتك وأقساطك ونقاط الولاء لدينا:\\n' + decodeURIComponent('" + encodeURIComponent(url) + "'),'" + esc(cu.phone || "") + "')\">💬 إرسال للعميل واتساب</button>" +
+      "<button class='btn sec' onclick=\"navigator.clipboard&&navigator.clipboard.writeText(decodeURIComponent('" + encodeURIComponent(url) + "')).then(()=>toast('نُسخ رابط تطبيق العميل'))\">🔗 نسخ الرابط</button></div>");
+  };
+
+  function renderPublicCustomerPortal(d){
+    const cleanPh = String(d.ph || "").replace(/\D/g, "");
+    let h = "<div class='v10-auth-wrap'><div class='v10-auth-hero'>" +
+      "<div style='font-size:40px'>📱</div><h1 style='margin:6px 0'>" + esc(d.biz) + "</h1>" +
+      "<p>مرحباً <b>" + esc(d.cu) + "</b> • بوابتك الشخصية للصيانة والأقساط والولاء</p>" +
+      "<div class='auth-trust-pills'>" +
+      "<span class='auth-trust-pill'>🎁 نقاط الولاء: " + esc(d.pts || 0) + " نقطة (" + money(d.ptVal || 0, d.cur) + ")</span>" +
+      "<span class='auth-trust-pill'>🏷️ الشريحة: " + (d.tier === "wholesale" ? "جملة" : d.tier === "technician" ? "فني" : "عميل مميز") + "</span></div></div>";
+
+    h += "<h3>🔧 أجهزتي في الصيانة (" + (d.tk ? d.tk.length : 0) + ")</h3><div class='card'>";
+    if (!d.tk || !d.tk.length) h += emptyBox("🔧", "لا توجد تذاكر صيانة مسجلة حالياً");
+    else h += d.tk.map(t =>
+      "<div class='item'><div class='grow'><b>" + esc(t.no) + " — " + esc(t.dev) + "</b> " + statusBadge(t.st) +
+      "<div class='sub'>الاستلام: " + esc(t.dt) + (t.due ? " | الموعد: " + esc(t.due) : "") +
+      (t.war ? "<br>🛡️ الضمان حتى: " + esc(t.war) : "") + "</div></div>" +
+      "<div style='text-align:left'><div class='money'>" + money(t.cost, t.cur) + "</div>" +
+      "<div class='sub'>المتبقي: " + fmt(t.rem) + "</div></div></div>"
+    ).join("");
+    h += "</div>";
+
+    h += "<h3>📅 أقساطي القائمة (" + (d.ins ? d.ins.length : 0) + ")</h3><div class='card'>";
+    if (!d.ins || !d.ins.length) h += emptyBox("✅", "لا توجد أقساط مستحقة عليك حالياً");
+    else h += d.ins.map(pl =>
+      "<div style='margin-bottom:10px'><b>خطة " + esc(pl.no) + " (فاتورة " + esc(pl.sale) + ")</b>" +
+      "<table><tr><th>القسط</th><th>تاريخ الاستحقاق</th><th>المتبقي</th></tr>" +
+      (pl.items || []).map(i => "<tr><td>#" + i.seq + "</td><td>" + esc(i.due) + "</td><td class='money'>" + money(i.rem, pl.cur) + "</td></tr>").join("") +
+      "</table></div>"
+    ).join("");
+    h += "</div>";
+
+    h += "<h3>🧾 آخر فواتيري الموثقة (" + (d.sl ? d.sl.length : 0) + ")</h3><div class='card'>";
+    if (!d.sl || !d.sl.length) h += emptyBox("🧾", "لا توجد فواتير سابقة");
+    else h += d.sl.map(s =>
+      "<div class='item'><div class='grow'><b>" + esc(s.no) + "</b><div class='sub'>" + esc(s.dt) + " • ختم: <code>" + esc(s.seal) + "</code></div></div>" +
+      "<span class='money'>" + money(s.tot, s.cur) + "</span></div>"
+    ).join("");
+    h += "</div>";
+
+    if (cleanPh) {
+      h += "<a class='btn ok block' target='_blank' href='https://wa.me/" + esc(cleanPh) + "?text=" + encodeURIComponent("مرحباً، أتواصل معكم من تطبيق العميل (" + d.cu + ")") + "'>💬 مراسلة المتجر عبر واتساب</a>";
+    }
+    h += "<button class='btn sec block' style='margin-top:8px' onclick=\"location.hash='';view='auth';render()\">🔐 الانتقال لشاشة دخول الموظفين</button></div>";
+    return h;
+  }
+
+  async function refreshLiveCustomerPortalIfAvailable(data){
+    if (!data || !data.api || !data.tok) return;
+    try {
+      const r = await fetch(String(data.api).replace(/\/+$/, "") + "/api/public/customer-portal/" + encodeURIComponent(data.tok));
+      if (!r.ok) return;
+      const live = await r.json();
+      if (live && live.cu) {
+        Object.assign(data, live);
+        $("view").innerHTML = renderPublicCustomerPortal(data);
+      }
+    } catch (_) {}
+  }
+
+  const _v9ShowPartyStmt = window.showPartyStatement;
+  window.showPartyStatement = function(kind, partyId){
+    _v9ShowPartyStmt(kind, partyId);
+    if (kind !== "customers") return;
+    const box = $("modalBox");
+    const cu = S.customers.find(x => x.id === partyId);
+    if (!box || !cu) return;
+    const cr = computeCustomerCreditScore(S, cu.name, cu.phone, todayStr());
+    const btn = document.createElement("div");
+    btn.style.marginTop = "10px";
+    btn.innerHTML = (cr ? "<div class='credit-meter'><div class='credit-ring' style='background:" + cr.color + "'>" + cr.score + "</div>" +
+      "<div><b>التقييم الائتماني: " + esc(cr.grade) + "</b><div class='sub'>دفعة أولى مقترحة للتقسيط: " + cr.recDownPct + "٪</div></div></div>" : "") +
+      "<button class='btn block' onclick=\"openCustomerPortalShareModal('" + cu.id + "')\">📱 إرسال تطبيق العميل الخفيف (صيانة + أقساط + نقاط)</button>";
+    box.appendChild(btn);
+  };
+
+  /* ==================== ٧. إشعارات واتساب التلقائية الرسمية (Meta Cloud API / Server / Webhook) ==================== */
+  window.dispatchOfficialWhatsApp = async function(phone, messageText, eventType, refNo){
+    const cfg = (S.settings && S.settings.whatsappApi) || {};
+    const waSecret = loadWaSecret();
+    const cleanPhone = String(phone || "").replace(/[^0-9]/g, "");
+    if (!cfg.enabled || !cleanPhone) return false;
+
+    const logEntry = { id: uid("wal"), at: todayStr() + " " + new Date().toTimeString().slice(0, 5), phone: cleanPhone, eventType, refNo, status: "جارٍ الإرسال", text: messageText };
+    S.whatsappLogs = S.whatsappLogs || [];
+    S.whatsappLogs.unshift(logEntry);
+    if (S.whatsappLogs.length > 150) S.whatsappLogs.length = 150;
+
+    try {
+      const syncBase = (S.settings.syncUrl || "").replace(/\/+$/, "");
+      const syncTok = sessionStorage.getItem("ATM_ERP_V60_SYNCTOK_" + (isGuest ? "guest" : (currentUser ? currentUser.id : "anon")));
+      if (syncBase && syncTok && cfg.mode === "server") {
+        const r = await fetch(syncBase + "/api/whatsapp/send", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Authorization": "Bearer " + syncTok },
+          body: JSON.stringify({ to: cleanPhone, text: messageText, event_type: eventType, ref_no: refNo })
+        });
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        logEntry.status = "أُرسل عبر خادمك ✓";
+      } else if (cfg.mode === "webhook" && waSecret.webhookUrl) {
+        const r = await fetch(waSecret.webhookUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ to: cleanPhone, message: messageText, event: eventType, ref: refNo })
+        });
+        if (!r.ok) throw new Error("Webhook HTTP " + r.status);
+        logEntry.status = "أُرسل عبر Webhook ✓";
+      } else if (cfg.phoneNumberId && waSecret.accessToken) {
+        const r = await fetch("https://graph.facebook.com/v21.0/" + encodeURIComponent(cfg.phoneNumberId) + "/messages", {
+          method: "POST",
+          headers: { "Authorization": "Bearer " + waSecret.accessToken, "Content-Type": "application/json" },
+          body: JSON.stringify({
+            messaging_product: "whatsapp",
+            to: cleanPhone,
+            type: "text",
+            text: { preview_url: true, body: messageText }
+          })
+        });
+        if (!r.ok) throw new Error("Meta API " + r.status);
+        logEntry.status = "أُرسل عبر Meta API ✓";
+      } else {
+        logEntry.status = "بانتظار ضبط التوكن";
+        save();
+        return false;
+      }
+      save();
+      toast("📨 أُرسل إشعار واتساب إلى " + cleanPhone);
+      return true;
+    } catch (e) {
+      logEntry.status = "تعذر الإرسال التلقائي (" + (e.message || "خطأ") + ")";
+      save();
+      return false;
+    }
+  };
+
+  const _v9CheckoutWa = checkout;
+  checkout = function(kind){
+    if (isDateLockedByFiscalClose(todayStr()))
+      return toast("🔒 تاريخ اليوم يقع ضمن سنة مالية مقفلة حتى " + S.settings.closedThroughDate + " — فك القفل من إقفال السنة المالية أولاً");
+    const prevLen = S.sales.length;
+    _v9CheckoutWa(kind);
+    if (S.sales.length > prevLen) {
+      const s = S.sales[0];
+      s.qrSeal = computeInvoiceSeal(s);
+      save();
+      const cfg = (S.settings && S.settings.whatsappApi) || {};
+      if (cfg.enabled && cfg.autoInvoice && s.phone) {
+        dispatchOfficialWhatsApp(s.phone, invoiceText(s) + "\nختم التحقق QR: " + s.qrSeal, "فاتورة بيع", s.number);
+      }
+    }
+  };
+
+  const _v9ApplyTicketStatus = applyTicketStatus;
+  applyTicketStatus = function(id, st){
+    _v9ApplyTicketStatus(id, st);
+    const t = S.tickets.find(x => x.id === id);
+    const cfg = (S.settings && S.settings.whatsappApi) || {};
+    if (t && cfg.enabled && cfg.autoTicket && t.phone) {
+      const trkUrl = typeof buildTicketTrackingUrl === "function" ? buildTicketTrackingUrl(t.id) : "";
+      const msg = bizHeaderText() + "\nتحديث حالة صيانة جهازكم (" + t.device + " — " + t.number + "):\nالحالة الجديدة: *" + st + "*" +
+        (trkUrl ? "\nرابط المتابعة المباشر:\n" + trkUrl : "");
+      dispatchOfficialWhatsApp(t.phone, msg, "تحديث صيانة", t.number);
+    }
+  };
+
+  window.openWhatsAppApiModal = function(){
+    const cfg = (S.settings && S.settings.whatsappApi) || {};
+    openModal("📨 إشعارات واتساب الاختيارية عبر API بمفاتيحك (Meta Cloud API)",
+      "<label><input type='checkbox' id='wa_en' style='width:auto' " + (cfg.enabled ? "checked" : "") + "> تفعيل الإرسال التلقائي بمفاتيحك عند الفوترة وتحديث الصيانة والتوصيل</label>" +
+      "<label>وضع الربط</label><select id='wa_mode'>" +
+      [["cloud","Meta WhatsApp Cloud API مباشرة (Graph v21.0)"],["server","عبر خادم المنصة السحابي (/api/whatsapp/send)"],["webhook","بوابة Webhook مخصصة (Evolution / UltraMsg)"]].map(m =>
+        "<option value='" + m[0] + "'" + (cfg.mode === m[0] ? " selected" : "") + ">" + m[1] + "</option>"
+      ).join("") + "</select>" +
+      "<div class='grid2'><div><label>Phone Number ID (ميتا)</label><input id='wa_pid' value='" + esc(cfg.phoneNumberId || "") + "' placeholder='1092837465...'></div>" +
+      "<div><label>Access Token (مفتاحك أنت)</label><input id='wa_tok' type='password' value='" + esc(loadWaSecret().accessToken || "") + "' placeholder='EAAG...'></div></div>" +
+      "<p class='sub'>لا إشعارات واتساب تلقائية دون مفاتيحك أنت: إما توكن Meta Cloud API لحساب واتساب أعمال تملكه، أو خادم تستضيفه بنفسك مضبوطة فيه متغيرات WHATSAPP_*، أو Webhook بوابة تملكها. التوكن ورابط Webhook يُحفظان على هذا الجهاز فقط ولا يُزامَنان ولا يدخلان النسخ الاحتياطية.</p>" +
+      "<label>أو رابط Webhook البوابة (عند اختيار Webhook)</label><input id='wa_wh' value='" + esc(loadWaSecret().webhookUrl || "") + "' placeholder='https://...'>" +
+      "<div class='row' style='margin:8px 0'>" +
+      "<label><input type='checkbox' id='wa_inv' style='width:auto' " + (cfg.autoInvoice ? "checked" : "") + "> الفواتير</label>" +
+      "<label><input type='checkbox' id='wa_tk' style='width:auto' " + (cfg.autoTicket ? "checked" : "") + "> حالة الصيانة</label>" +
+      "<label><input type='checkbox' id='wa_dlv' style='width:auto' " + (cfg.autoDelivery ? "checked" : "") + "> التوصيل</label></div>" +
+      "<button class='btn ok block' onclick='saveWhatsAppApiCfg()'>💾 حفظ إعدادات واتساب</button>" +
+      ((S.whatsappLogs || []).length ? "<h3>آخر سجل الإشعارات التلقائية</h3><div class='card'>" + S.whatsappLogs.slice(0, 12).map(l =>
+        "<div class='item'><div class='grow'><b>" + esc(l.eventType) + " (" + esc(l.refNo) + ")</b> → " + esc(l.phone) +
+        "<div class='sub'>" + esc(l.at) + " | " + esc(l.status) + "</div></div>" +
+        "<button class='btn sec sm' onclick=\"whatsappShare(decodeURIComponent('" + encodeURIComponent(l.text) + "'),'" + esc(l.phone) + "')\">إعادة يدوي</button></div>"
+      ).join("") + "</div>" : ""));
+  };
+
+  window.saveWhatsAppApiCfg = function(){
+    S.settings.whatsappApi = {
+      enabled: $("wa_en") && $("wa_en").checked,
+      mode: val("wa_mode") || "cloud",
+      phoneNumberId: val("wa_pid"),
+      autoInvoice: $("wa_inv") && $("wa_inv").checked,
+      autoTicket: $("wa_tk") && $("wa_tk").checked,
+      autoDelivery: $("wa_dlv") && $("wa_dlv").checked
+    };
+    saveWaSecret($("wa_tok") ? $("wa_tok").value.trim() : "", val("wa_wh"));
+    save(); closeModal(); toast("حُفظت إعدادات واتساب — التوكن على هذا الجهاز فقط");
+  };
+
+  /* ==================== ٨. إدارة التوصيل والطلبات الخارجية مع حالة السائق وعهدة التحصيل ==================== */
+  const DELIVERY_STATUSES = ["بانتظار التعيين","مع السائق","في الطريق","تم التسليم","مرتجع / فشل"];
+
+  function vDelivery(){
+    const q = (F.delivQ || "").toLowerCase();
+    const list = (S.deliveryOrders || []).filter(o =>
+      (F.delivFilter === "all" || o.status === F.delivFilter) &&
+      (!q || [o.number, o.customerName, o.phone, o.address, o.driverName, o.saleNumber].join(" ").toLowerCase().includes(q))
+    );
+    const activeCnt = (S.deliveryOrders || []).filter(o => ["بانتظار التعيين","مع السائق","في الطريق"].indexOf(o.status) >= 0).length;
+    const unsetCod = totalsByCurrency((S.deliveryOrders || []).filter(o => o.status === "تم التسليم" && !o.codSettled && parseNum(o.codAmount) > 0), o => o.codAmount, o => o.currency);
+
+    let h = "<div class='view-toolbar'><h2 style='margin:0'>🚚 إدارة التوصيل والطلبات الخارجية والسائقين</h2>" +
+      "<div class='row' style='flex:0 0 auto'><button class='btn sm' onclick='deliveryOrderForm()'>➕ طلب توصيل جديد</button>" +
+      "<button class='btn sec sm' onclick='driverFormModal()'>🛵 السائقون (" + (S.drivers || []).length + ")</button></div></div>";
+
+    h += "<div class='grid'>" +
+      "<div class='stat'><div class='l'>طلبات قيد التوصيل الآن</div><div class='v'>" + activeCnt + "</div></div>" +
+      statCards("عهدة تحصيل COD لدى السائقين", unsetCod) + "</div>";
+
+    h += "<div class='tabs' style='margin-top:10px'>" +
+      [["all","الكل"]].concat(DELIVERY_STATUSES.map(s => [s, s])).map(t =>
+        "<button class='" + (F.delivFilter === t[0] ? "on" : "") + "' onclick=\"F.delivFilter='" + t[0] + "';render()\">" + t[1] + "</button>"
+      ).join("") + "</div>" +
+      "<input placeholder='🔍 بحث برقم الطلب أو العميل أو العنوان أو السائق...' value='" + esc(F.delivQ) + "' oninput=\"F.delivQ=this.value;render();refocus(this)\">";
+
+    h += "<div class='card'>";
+    if (!list.length) h += emptyBox("🚚", "لا توجد طلبات توصيل في هذا التبويب");
+    else h += list.map(o => {
+      const cls = o.status === "تم التسليم" ? "ok" : o.status === "مرتجع / فشل" ? "bad" : "warn";
+      return "<div class='item'><div class='grow'><b>" + esc(o.number) + " — " + esc(o.customerName) + "</b> <span class='badge " + cls + "'>" + esc(o.status) + "</span>" +
+        (o.saleNumber ? " <span class='badge blue'>" + esc(o.saleNumber) + "</span>" : "") +
+        "<div class='sub'>📍 " + esc(o.address) + (o.phone ? " • 📞 " + esc(o.phone) : "") +
+        "<br>🛵 السائق: <b>" + esc(o.driverName || "غير معيّن") + "</b> | رسوم التوصيل: " + money(o.deliveryFee || 0, o.currency) +
+        " | التحصيل المطلوب COD: <b>" + money(o.codAmount || 0, o.currency) + "</b>" +
+        (o.codSettled ? " <span class='badge ok'>تمت تصفية العهدة ✓</span>" : "") + "</div></div>" +
+        "<div style='display:flex;flex-direction:column;gap:5px'>" +
+        "<button class='btn sec sm' onclick=\"deliveryStatusModal('" + o.id + "')\">🔄 الحالة / السائق</button>" +
+        (o.status === "تم التسليم" && !o.codSettled && parseNum(o.codAmount) > 0
+          ? "<button class='btn ok sm' onclick=\"settleDriverCodModal('" + o.id + "')\">💵 توريد العهدة</button>" : "") +
+        "</div></div>";
+    }).join("");
+    return h + "</div>";
+  }
+
+  window.driverFormModal = function(){
+    const list = S.drivers || [];
+    openModal("🛵 دليل السائقين ومناديب التوصيل",
+      "<div class='grid2'><div><label>اسم السائق *</label><input id='drv_name' placeholder='مثال: كابتن مازن'></div>" +
+      "<div><label>رقم الهاتف *</label><input id='drv_phone' inputmode='tel'></div></div>" +
+      "<label>وسيلة التوصيل / رقم اللوحة</label><input id='drv_veh' placeholder='دراجة نارية / سيارة'>" +
+      "<button class='btn ok block' onclick='saveDriverRecord()'>➕ إضافة السائق</button>" +
+      (list.length ? "<h3>السائقون المسجلون</h3>" + list.map(d => {
+        const active = (S.deliveryOrders || []).filter(o => o.driverId === d.id && ["مع السائق","في الطريق"].indexOf(o.status) >= 0).length;
+        return "<div class='item'><div class='grow'><b>" + esc(d.name) + "</b> (" + esc(d.vehicle || "مندوب") + ")" +
+          "<div class='sub'>📞 " + esc(d.phone) + " • طلبات نشطة معه: <b>" + active + "</b></div></div>" +
+          "<a class='btn ok sm' target='_blank' href='https://wa.me/" + esc(String(d.phone).replace(/\D/g,"")) + "'>💬</a></div>";
+      }).join("") : ""));
+  };
+
+  window.saveDriverRecord = function(){
+    const name = val("drv_name"), phone = val("drv_phone");
+    if (!name || !phone) return toast("أدخل اسم السائق ورقم هاتفه");
+    S.drivers.push({ id: uid("drv"), name, phone, vehicle: val("drv_veh"), active: true });
+    save(); driverFormModal(); render(); toast("أُضيف السائق");
+  };
+
+  window.deliveryOrderForm = function(saleIdOpt){
+    const sale = saleIdOpt ? S.sales.find(x => x.id === saleIdOpt) : null;
+    const remSale = sale ? remaining(saleNetTotal(S, sale), salePaidNet(S, sale)) : 0;
+    openModal("🚚 إنشاء طلب توصيل خارجي",
+      "<label>ربط بفاتورة بيع (اختياري)</label><select id='dlv_sale' onchange='prefillDeliveryFromSale(this.value)'>" +
+      "<option value=''>— طلب خارجي مستقل —</option>" +
+      S.sales.slice(0, 40).map(s => "<option value='" + esc(s.id) + "'" + (sale && sale.id === s.id ? " selected" : "") + ">" + esc(s.number) + " — " + esc(s.customerName) + " (" + money(saleNetTotal(S, s), s.currency) + ")</option>").join("") + "</select>" +
+      "<div class='grid2'><div><label>اسم العميل *</label><input id='dlv_cust' value='" + esc(sale ? sale.customerName : "") + "'></div>" +
+      "<div><label>هاتف العميل *</label><input id='dlv_phone' inputmode='tel' value='" + esc(sale ? sale.phone : "") + "'></div></div>" +
+      "<label>عنوان التوصيل التفصيلي *</label><input id='dlv_addr' placeholder='الحي / الشارع / المعلم القريب'>" +
+      "<div class='grid2'><div><label>السائق المكلّف</label><select id='dlv_drv'><option value=''>— بانتظار التعيين —</option>" +
+      (S.drivers || []).map(d => "<option value='" + esc(d.id) + "'>" + esc(d.name) + " (" + esc(d.phone) + ")</option>").join("") + "</select></div>" +
+      "<div><label>العملة</label><select id='dlv_cur'>" + curOptions(sale ? sale.currency : S.settings.defaultCurrency) + "</select></div></div>" +
+      "<div class='grid2'><div><label>رسوم التوصيل</label><input id='dlv_fee' inputmode='decimal' value='0'></div>" +
+      "<div><label>المبلغ المطلوب تحصيله من العميل (شاملاً الرسوم)</label><input id='dlv_cod' inputmode='decimal' value='" + remSale + "'></div></div>" +
+      "<label>بيان الطلب / ملاحظات للسائق</label><input id='dlv_notes' placeholder='تفاصيل الأصناف أو موعد التواجد'>" +
+      "<button class='btn ok block' onclick='saveDeliveryOrder()'>🚚 اعتماد طلب التوصيل</button>");
+  };
+
+  window.prefillDeliveryFromSale = function(sid){
+    const s = S.sales.find(x => x.id === sid); if (!s) return;
+    if ($("dlv_cust")) $("dlv_cust").value = s.customerName || "";
+    if ($("dlv_phone")) $("dlv_phone").value = s.phone || "";
+    if ($("dlv_cur")) $("dlv_cur").value = s.currency;
+    const rem = remaining(saleNetTotal(S, s), salePaidNet(S, s));
+    if ($("dlv_cod")) $("dlv_cod").value = round2(rem + num("dlv_fee"));
+  };
+
+  window.saveDeliveryOrder = function(){
+    const cust = val("dlv_cust"), phone = val("dlv_phone"), addr = val("dlv_addr");
+    if (!cust || !addr) return toast("أدخل اسم العميل وعنوان التوصيل");
+    const drv = (S.drivers || []).find(d => d.id === val("dlv_drv"));
+    const sale = S.sales.find(x => x.id === val("dlv_sale"));
+    const cur = val("dlv_cur") || (sale ? sale.currency : S.settings.defaultCurrency);
+    const fee = Math.max(0, round2(num("dlv_fee")));
+    const cod = Math.max(0, round2(num("dlv_cod")));
+
+    S.seq.delivery = (parseNum(S.seq.delivery) || 0) + 1;
+    const ord = {
+      id: uid("dlv"), number: "DLV-" + S.seq.delivery, date: todayStr(),
+      saleId: sale ? sale.id : "", saleNumber: sale ? sale.number : "",
+      customerName: cust, phone, address: addr,
+      driverId: drv ? drv.id : "", driverName: drv ? drv.name : "", driverPhone: drv ? drv.phone : "",
+      currency: cur, deliveryFee: fee, codAmount: cod, codSettled: cod === 0,
+      status: drv ? "مع السائق" : "بانتظار التعيين", notes: val("dlv_notes")
+    };
+    S.deliveryOrders.unshift(ord);
+    if (fee > 0) {
+      addJournal(todayStr(), "استحقاق رسوم توصيل طلب " + ord.number + " — " + cust, cur, [
+        { account: "ذمم عملاء", debit: fee, credit: 0 },
+        { account: "إيرادات أخرى — توصيل طلبات", debit: 0, credit: fee }
+      ]);
+    }
+    if (window.__atmLogAudit) window.__atmLogAudit("إنشاء طلب توصيل", ord.number + " — " + cust);
+    save(); closeModal(); go("delivery"); toast("🚚 سُجل طلب التوصيل " + ord.number);
+  };
+
+  window.deliveryStatusModal = function(id){
+    const o = (S.deliveryOrders || []).find(x => x.id === id); if (!o) return;
+    openModal("🔄 تحديث حالة وسائق الطلب " + o.number,
+      "<label>السائق المكلّف</label><select id='ds_drv'><option value=''>— بدون سائق —</option>" +
+      (S.drivers || []).map(d => "<option value='" + esc(d.id) + "'" + (o.driverId === d.id ? " selected" : "") + ">" + esc(d.name) + " (" + esc(d.phone) + ")</option>").join("") + "</select>" +
+      "<label>حالة التوصيل</label><select id='ds_st'>" +
+      DELIVERY_STATUSES.map(s => "<option" + (o.status === s ? " selected" : "") + ">" + s + "</option>").join("") + "</select>" +
+      "<div class='grid2' style='margin-top:8px'>" +
+      "<button class='btn ok' onclick=\"confirmDeliveryStatus('" + o.id + "')\">💾 حفظ التحديث</button>" +
+      (o.driverPhone ? "<button class='btn sec' onclick=\"whatsappShare('طلب توصيل " + esc(o.number) + "\\nالعميل: " + esc(o.customerName).replace(/'/g,"") + "\\nالهاتف: " + esc(o.phone) + "\\nالعنوان: " + esc(o.address).replace(/'/g,"") + "\\nالتحصيل: " + money(o.codAmount, o.currency) + "','" + esc(o.driverPhone) + "')\">💬 إرسال للسائق</button>" : "") +
+      "</div>");
+  };
+
+  window.confirmDeliveryStatus = function(id){
+    const o = (S.deliveryOrders || []).find(x => x.id === id); if (!o) return;
+    const drv = (S.drivers || []).find(d => d.id === val("ds_drv"));
+    o.driverId = drv ? drv.id : ""; o.driverName = drv ? drv.name : ""; o.driverPhone = drv ? drv.phone : "";
+    o.status = val("ds_st") || o.status;
+    save(); closeModal(); render();
+    const cfg = (S.settings && S.settings.whatsappApi) || {};
+    if (cfg.enabled && cfg.autoDelivery && o.phone) {
+      dispatchOfficialWhatsApp(o.phone, bizHeaderText() + "\nحالة طلب التوصيل (" + o.number + "): *" + o.status + "*" +
+        (o.driverName ? "\nالمندوب: " + o.driverName + " (" + o.driverPhone + ")" : ""), "تحديث توصيل", o.number);
+    }
+    toast("حُدّثت حالة التوصيل إلى: " + o.status);
+  };
+
+  window.settleDriverCodModal = function(id){
+    const o = (S.deliveryOrders || []).find(x => x.id === id); if (!o) return;
+    openModal("💵 تصفية وتوريد عهدة السائق — " + o.number,
+      "<p>السائق: <b>" + esc(o.driverName || "المندوب") + "</b><br>المبلغ المحصّل من العميل: <b>" + money(o.codAmount, o.currency) + "</b></p>" +
+      "<label>إيداع في حساب (" + curLabel(o.currency) + ")</label><select id='cod_acc'>" + accOptions(o.currency) + "</select>" +
+      "<button class='btn ok block' onclick=\"confirmSettleDriverCod('" + o.id + "')\">✅ استلام المبلغ وترحيل القيد</button>");
+  };
+
+  window.confirmSettleDriverCod = function(id){
+    const o = (S.deliveryOrders || []).find(x => x.id === id); if (!o || o.codSettled) return;
+    const acc = S.accounts.find(a => a.id === val("cod_acc"));
+    if (!acc || acc.currency !== o.currency) return toast("اختر حساباً بعملة " + curLabel(o.currency));
+    const amt = round2(parseNum(o.codAmount));
+    const feePortion = Math.min(amt, round2(parseNum(o.deliveryFee)));
+    const salePortion = round2(amt - feePortion);
+
+    if (o.saleId && salePortion > 0) {
+      addTx({ type: "income", category: "مبيعات", amount: salePortion, currency: o.currency, accountId: acc.id,
+        notes: "تحصيل توصيل " + o.number + " لفاتورة " + o.saleNumber, refType: "sale", refId: o.saleId });
+    } else if (salePortion > 0) {
+      addTx({ type: "income", category: "طلبات توصيل", amount: salePortion, currency: o.currency, accountId: acc.id,
+        notes: "تحصيل طلب خارجي " + o.number + " — " + o.customerName, refType: "delivery", refId: o.id });
+    }
+    if (feePortion > 0) {
+      addTx({ type: "income", category: "رسوم توصيل", amount: feePortion, currency: o.currency, accountId: acc.id,
+        notes: "رسوم توصيل " + o.number, refType: "deliveryFee", refId: o.id });
+    }
+    addJournal(todayStr(), "توريد عهدة توصيل " + o.number + " — " + (o.driverName || ""), o.currency, [
+      { account: cashAccountName(acc.id), debit: amt, credit: 0 },
+      { account: "ذمم عملاء", debit: 0, credit: amt }
+    ]);
+    o.codSettled = true;
+    o.settledAt = todayStr();
+    save(); closeModal(); render(); toast("✅ تم توريد عهدة التوصيل وتحديث الصندوق والفاتورة");
+  };
+
+  const _v9ShowInvDlv = showInvoice;
+  showInvoice = function(id){
+    _v9ShowInvDlv(id);
+    const box = $("modalBox"); if (!box) return;
+    const btn = document.createElement("button");
+    btn.className = "btn sec block"; btn.style.marginTop = "8px";
+    btn.innerHTML = "🚚 إرسال الفاتورة مع سائق توصيل (COD)";
+    btn.onclick = () => deliveryOrderForm(id);
+    box.insertBefore(btn, box.lastElementChild);
+  };
+
+  /* ==================== ٩. التنبؤ الذكي بالمخزون والمبيعات من بيانات الحساب الفعلية ==================== */
+  function computeSmartForecast(state, today){
+    const d30 = new Date(today + "T00:00:00"); d30.setDate(d30.getDate() - 30);
+    const d60 = new Date(today + "T00:00:00"); d60.setDate(d60.getDate() - 60);
+    const s30 = d30.toISOString().slice(0, 10), s60 = d60.toISOString().slice(0, 10);
+
+    const revForecastByCur = {};
+    Object.keys(CURS).forEach(cur => {
+      const curSales = (state.sales || []).filter(s => s.currency === cur);
+      if (!curSales.length) return;
+      const sumLast30 = round2(curSales.filter(s => s.date >= s30).reduce((a, s) => a + saleNetTotal(state, s), 0));
+      const sumPrev30 = round2(curSales.filter(s => s.date >= s60 && s.date < s30).reduce((a, s) => a + saleNetTotal(state, s), 0));
+      const dailyAvg = round2(sumLast30 / 30);
+      const growthRatio = sumPrev30 > 0 ? ((sumLast30 - sumPrev30) / sumPrev30) : 0;
+      const dampedFactor = Math.max(-0.35, Math.min(0.5, growthRatio * 0.5));
+      const projected30 = round2(sumLast30 * (1 + dampedFactor));
+      const trend = growthRatio > 0.08 ? "صاعد 📈" : (growthRatio < -0.08 ? "هابط 📉" : "مستقر ➖");
+      revForecastByCur[cur] = { sumLast30, sumPrev30, dailyAvg, projected30, projected7: round2(projected30 / 30 * 7), trend, growthPct: Math.round(growthRatio * 100) };
+    });
+
+    const sold30 = {};
+    const lastSoldDate = {};
+    (state.sales || []).forEach(s => {
+      (s.items || []).forEach(it => {
+        const netQ = Math.max(0, parseNum(it.qty) - returnedQtyFor(state, s, it));
+        if (netQ <= 0) return;
+        if (!lastSoldDate[it.productId] || s.date > lastSoldDate[it.productId]) lastSoldDate[it.productId] = s.date;
+        if (s.date >= s30) sold30[it.productId] = (sold30[it.productId] || 0) + netQ;
+      });
+    });
+
+    const stockoutRisks = [], deadStock = [];
+    (state.products || []).forEach(p => {
+      const q = prodQtyPure(p);
+      const sQty = sold30[p.id] || 0;
+      const dailyBurn = sQty / 30;
+      if (dailyBurn > 0) {
+        const daysLeft = Math.floor(q / dailyBurn);
+        const recOrder = Math.max(0, Math.ceil(dailyBurn * 30 - q));
+        if (daysLeft <= 21 || q <= parseNum(state.settings.lowStock)) {
+          stockoutRisks.push({ product: p, qty: q, sold30: sQty, dailyBurn: round2(dailyBurn), daysLeft, recOrder });
+        }
+      } else if (q > 0 && (!lastSoldDate[p.id] || lastSoldDate[p.id] < s30)) {
+        deadStock.push({ product: p, qty: q, lastSold: lastSoldDate[p.id] || "لم يُبع بعد", tiedCapital: round2(q * parseNum(p.cost)) });
+      }
+    });
+    stockoutRisks.sort((a, b) => a.daysLeft - b.daysLeft);
+    return { revForecastByCur, stockoutRisks, deadStock };
+  }
+
+  function vForecast(){
+    if (window.__atmActiveStaff && ["مدير","محاسب"].indexOf(window.__atmActiveStaff.role) < 0) {
+      return "<h2>🧠 التنبؤ الذكي</h2><div class='card'>" + emptyBox("🔒", "التنبؤ المالي والمخزني متاح للمالك أو المحاسب فقط") + "</div>";
+    }
+    const fc = computeSmartForecast(S, todayStr());
+    const curs = Object.keys(fc.revForecastByCur);
+
+    let h = "<div class='view-toolbar'><h2 style='margin:0'>🧠 التنبؤ الذكي بالمبيعات والمخزون</h2>" +
+      (fc.stockoutRisks.length ? "<button class='btn ok sm' onclick='createPoFromForecast()'>📋 توليد أمر شراء للتوقعات (" + fc.stockoutRisks.length + ")</button>" : "") + "</div>" +
+      "<p class='sub'>يُحسب إحصائياً ١٠٠٪ من سجل مبيعاتك ومخزونك الفعلي دون أي أرقام مخترعة، ولكل عملة منفصلة.</p>";
+
+    h += "<h3>📈 توقعات صافي المبيعات للـ 30 يوماً القادمة (لكل عملة)</h3>";
+    if (!curs.length) h += "<div class='card'>" + emptyBox("📊", "سجّل فواتير مبيعات فعلية ليبدأ محرك التنبؤ بحساب الاتجاه وتوقعات الإيرادات") + "</div>";
+    else h += "<div class='entity-grid wide'>" + curs.map(c => {
+      const r = fc.revForecastByCur[c];
+      return "<div class='card' style='margin:0'><b>" + curLabel(c) + " — الاتجاه: " + r.trend + " (" + (r.growthPct >= 0 ? "+" : "") + r.growthPct + "٪)</b>" +
+        "<div class='sub' style='margin-top:8px'>مبيعات آخر 30 يوماً الفعلية: <b>" + money(r.sumLast30, c) + "</b></div>" +
+        "<div class='sub'>المتوسط اليومي الفعلي: <b>" + money(r.dailyAvg, c) + " / يوم</b></div>" +
+        "<div class='sub'>توقع الـ 7 أيام القادمة: <b>" + money(r.projected7, c) + "</b></div>" +
+        "<div style='margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);font-size:15px'>توقع الـ 30 يوماً القادمة: <b class='money'>" + money(r.projected30, c) + "</b></div></div>";
+    }).join("") + "</div>";
+
+    h += "<h3>⏳ أصناف متوقع نفادها قريباً حسب سرعة السحب (" + fc.stockoutRisks.length + ")</h3><div class='card'>";
+    if (!fc.stockoutRisks.length) h += emptyBox("✅", "لا توجد أصناف مهددة بالنفاد خلال الـ 21 يوماً القادمة وفق معدل السحب الحالي");
+    else h += "<table><tr><th>الصنف</th><th>المتوفر</th><th>سحب 30ي</th><th>الأيام حتى النفاد</th><th>الطلب المقترح لـ 30ي</th></tr>" +
+      fc.stockoutRisks.map(x => "<tr><td><b>" + esc(x.product.name) + "</b></td><td>" + x.qty + "</td><td>" + x.sold30 + "</td>" +
+        "<td><span class='badge " + (x.daysLeft <= 5 ? "bad" : "warn") + "'>" + (x.daysLeft === 0 ? "نفد الآن!" : x.daysLeft + " يوم") + "</span></td>" +
+        "<td><b>" + x.recOrder + " وحدة</b></td></tr>").join("") + "</table>";
+    h += "</div>";
+
+    h += "<h3>💤 مخزون راكد بلا حركة بيع منذ 30 يوماً (" + fc.deadStock.length + ")</h3><div class='card'>";
+    if (!fc.deadStock.length) h += emptyBox("✨", "لا يوجد مخزون راكد — دوران الأصناف ممتاز");
+    else h += fc.deadStock.slice(0, 20).map(d =>
+      "<div class='item'><div class='grow'><b>" + esc(d.product.name) + "</b><div class='sub'>آخر بيع: " + esc(d.lastSold) + " | الكمية الراكدة: " + d.qty + "</div></div>" +
+      "<span class='badge warn'>رأس مال مجمّد: " + money(d.tiedCapital, d.product.currency) + "</span></div>"
+    ).join("");
+    return h + "</div>";
+  }
+
+  window.createPoFromForecast = function(){
+    const fc = computeSmartForecast(S, todayStr());
+    const actionable = fc.stockoutRisks.filter(x => x.recOrder > 0);
+    if (!actionable.length) return toast("لا توجد كميات مطلوبة للشراء حالياً");
+    const byCur = {};
+    actionable.forEach(x => {
+      const c = x.product.currency;
+      if (!byCur[c]) byCur[c] = [];
+      byCur[c].push({ productId: x.product.id, name: x.product.name, qty: x.recOrder, cost: parseNum(x.product.cost) });
+    });
+    Object.keys(byCur).forEach(c => {
+      S.seq.po = (parseNum(S.seq.po) || 0) + 1;
+      const items = byCur[c];
+      const tot = round2(items.reduce((s, i) => s + i.qty * i.cost, 0));
+      S.purchaseOrders.unshift({
+        id: uid("po"), number: "PO-" + S.seq.po, date: todayStr(),
+        supplierName: (S.suppliers && S.suppliers[0]) ? S.suppliers[0].name : "غير محدد — عدّله قبل الإرسال",
+        phone: (S.suppliers && S.suppliers[0]) ? (S.suppliers[0].phone || "") : "",
+        currency: c, status: "مسودة — لم تُرسل", items, total: tot,
+        notes: "مسودة أمر شراء مولّدة من التنبؤ لتغطية 30 يوماً — راجعها وأرسلها بنفسك"
+      });
+    });
+    save(); go("purchase_orders"); toast("✅ تم توليد أوامر الشراء التنبؤية");
+  };
+
+  /* ==================== ١٠. إقفال السنة المالية وترحيل الأرصدة الافتتاحية ==================== */
+  window.openFiscalYearCloseModal = function(){
+    if (window.__atmActiveStaff && window.__atmActiveStaff.role !== "مدير") return toast("إقفال السنة المالية متاح للمالك/المدير فقط");
+    const closeDate = todayStr();
+    const prevClose = S.settings.closedThroughDate || "";
+    const filterFn = e => (!prevClose || e.date > prevClose) && e.date <= closeDate && !e.isFiscalClosing;
+    const inc = incomeStatement(S, filterFn);
+    const activeCurs = Object.values(inc).filter(o => o.revenue || o.cogs || o.expenses);
+
+    const previewHtml = activeCurs.length
+      ? activeCurs.map(o => "<div class='item'><div class='grow'><b>" + curLabel(o.currency) + "</b>" +
+          "<div class='sub'>إيرادات: " + fmt(o.revenue) + " | تكلفة ومصروفات: " + fmt(round2(o.cogs + o.expenses)) + "</div></div>" +
+          "<span class='money'>صافي يرحّل للأرباح المبقاة: " + money(o.net, o.currency) + "</span></div>").join("")
+      : "<p class='sub'>لا توجد قيود إيرادات أو مصروفات مفتوحة غير مقفلة حتى تاريخ اليوم.</p>";
+
+    openModal("📅 إقفال السنة المالية وترحيل الأرصدة الافتتاحية",
+      "<p class='sub' style='line-height:1.8'>يقوم الإقفال السنوي بـ:<br>" +
+      "١) توليد <b>قيود إقفال مزدوجة متوازنة</b> لكل عملة على حدة تقفل حسابات الإيرادات والمصروفات في حساب <b>«الأرباح المبقاة ورأس المال المدوّر (3200)»</b>.<br>" +
+      "٢) توثيق لقطة الأرصدة الافتتاحية المرحلة (النقدية والبنوك والمخزون والذمم) وقفل الفترة المالية لمنع التعديل على العمليات السابقة.</p>" +
+      "<div class='grid2'><div><label>اسم/رقم السنة المقفلة *</label><input id='fy_label' value='" + esc(S.settings.fiscalYearLabel || new Date().getFullYear()) + "'></div>" +
+      "<div><label>تاريخ الإقفال *</label><input id='fy_date' type='date' value='" + closeDate + "'></div></div>" +
+      "<h3>معاينة صافي النتيجة التي ستُقفل لكل عملة</h3><div class='card'>" + previewHtml + "</div>" +
+      ((S.fiscalClosings || []).length ? "<h3>الإقفالات السنوية السابقة (" + S.fiscalClosings.length + ")</h3><div class='card'>" +
+        S.fiscalClosings.map(fc => "<div class='item'><div class='grow'><b>" + esc(fc.number) + " — سنة " + esc(fc.yearLabel) + "</b><div class='sub'>أُقفلت حتى: " + esc(fc.closeDate) + "</div></div>" +
+          "<button class='btn sec sm' onclick='unlockFiscalPeriodConfirm()'>فك القفل</button></div>").join("") + "</div>" : "") +
+      "<button class='btn warn block' onclick='executeFiscalYearClosing()'>🔒 اعتماد إقفال السنة المالية وترحيل الأرصدة</button>");
+  };
+
+  window.unlockFiscalPeriodConfirm = function(){
+    if (window.__atmActiveStaff && window.__atmActiveStaff.role !== "مدير") return;
+    /* فك القفل يعكس قيود إقفال آخر إقفال حتى لا يُقفل الصافي مرتين عند إعادة الإقفال */
+    const last = (S.fiscalClosings || [])[0];
+    if (last && !last.unlockedAt) {
+      const ids = Array.isArray(last.journalIds) && last.journalIds.length ? last.journalIds : null;
+      S.journal = (S.journal || []).filter(e => !(e.isFiscalClosing &&
+        (ids ? ids.indexOf(e.id) >= 0 : e.date === last.closeDate)));
+      last.unlockedAt = nowISO();
+    }
+    const stillClosed = (S.fiscalClosings || []).find(f => !f.unlockedAt);
+    S.settings.closedThroughDate = stillClosed ? stillClosed.closeDate : "";
+    if (window.__atmLogAudit) window.__atmLogAudit("فك قفل سنة مالية", "إعادة فتح الفترة للتسوية");
+    save(); closeModal(); render(); toast("🔓 فُك قفل الفترة المالية");
+  };
+
+  window.executeFiscalYearClosing = function(){
+    const closeDate = val("fy_date") || todayStr();
+    const yearLabel = val("fy_label") || closeDate.slice(0, 4);
+    const prevClose = S.settings.closedThroughDate || "";
+    if (prevClose && closeDate <= prevClose) return toast("هذه الفترة مقفلة مسبقاً حتى " + prevClose);
+
+    const rows = journalByAccount(S, e => (!prevClose || e.date > prevClose) && e.date <= closeDate && !e.isFiscalClosing);
+    const summaryByCur = {};
+    const closingJournalIds = [];
+
+    Object.keys(CURS).forEach(cur => {
+      const curRows = rows.filter(r => r.currency === cur && (isRevenueAccount(r.account) || isExpenseAccount(r.account)));
+      if (!curRows.length) return;
+      const closeLines = [];
+      let totalDebit = 0, totalCredit = 0;
+      curRows.forEach(r => {
+        const bal = round2(r.debit - r.credit);
+        if (bal > 0) { closeLines.push({ account: r.account, debit: 0, credit: bal }); totalCredit = round2(totalCredit + bal); }
+        else if (bal < 0) { closeLines.push({ account: r.account, debit: Math.abs(bal), credit: 0 }); totalDebit = round2(totalDebit + Math.abs(bal)); }
+      });
+      const diff = round2(totalDebit - totalCredit);
+      if (diff > 0) closeLines.push({ account: "الأرباح المبقاة ورأس المال المدوّر", debit: 0, credit: diff });
+      else if (diff < 0) closeLines.push({ account: "الأرباح المبقاة ورأس المال المدوّر", debit: Math.abs(diff), credit: 0 });
+
+      if (closeLines.length) {
+        const _fyJeId = uid("je_fy");
+        closingJournalIds.push(_fyJeId);
+        S.journal.unshift({
+          id: _fyJeId, date: closeDate,
+          description: "قيد إقفال السنة المالية " + yearLabel + " وترحيل صافي النتيجة",
+          currency: cur, isFiscalClosing: true, lines: closeLines
+        });
+        summaryByCur[cur] = diff;
+      }
+    });
+
+    const openingSnapshot = {};
+    const debts = computeDebts(S);
+    Object.keys(CURS).forEach(c => {
+      openingSnapshot[c] = {
+        cash: round2(S.accounts.filter(a => a.currency === c).reduce((s, a) => s + accountBalance(a, S.transactions), 0)),
+        inventory: round2(S.products.filter(p => p.currency === c).reduce((s, p) => s + parseNum(p.cost) * prodQtyPure(p), 0)),
+        receivables: round2(debts.filter(d => d.direction === "toUs" && d.currency === c).reduce((s, d) => s + d.rem, 0)),
+        payables: round2(debts.filter(d => d.direction === "byUs" && d.currency === c).reduce((s, d) => s + d.rem, 0)),
+        retainedNet: summaryByCur[c] || 0
+      };
+    });
+
+    S.seq.fiscal = (parseNum(S.seq.fiscal) || 0) + 1;
+    const rec = {
+      id: uid("fy"), number: "FY-" + S.seq.fiscal, yearLabel, closeDate,
+      closedAt: nowISO(), openingBalances: openingSnapshot, journalIds: closingJournalIds
+    };
+    S.fiscalClosings.unshift(rec);
+    S.settings.closedThroughDate = closeDate;
+    S.settings.fiscalYearLabel = String(Number(yearLabel) + 1 || yearLabel);
+    if (window.__atmLogAudit) window.__atmLogAudit("إقفال سنة مالية", rec.number + " حتى " + closeDate);
+    save(); closeModal(); render();
+    toast("🔒 أُقفلت السنة المالية " + yearLabel + " ورُحّلت الأرصدة الافتتاحية بنجاح");
+  };
+
+  /* ==================== ١١. معالج الاستضافة الاختيارية الفعلية + تحديث الواجهة الرئيسية وواجهة تسجيل الدخول ==================== */
+  window.openFreeHostingDeployWizard = function(){
+    const curUrl = (S.settings && S.settings.syncUrl) || localStorage.getItem("ATM_ERP_CLOUD_URL") || "";
+    openModal("☁️ الاستضافة الاختيارية على خادم تستضيفه بنفسك",
+      "<p class='sub' style='line-height:1.85'>لا توجد استضافة مفعّلة ولا مزامنة ولا استرداد كلمة سر بالبريد إلا إذا استضفت بنفسك خادم المنصة (<code>backend/api_server.js</code> v10.0.0) على حسابك لدى مزوّد تختاره. عند ضبط <code>AUTO_MIGRATE=true</code> في بيئة خادمك يهيّئ الخادم جداول PostgreSQL عند إقلاعه؛ وبدونها طبّق <code>database/schema.sql</code> (أو باتش v10 لقاعدة قائمة) بنفسك. خطط المزوّدين وحدودها تتغير وقد لا تكون مجانية — تحقق من خطتك:</p>" +
+      "<div class='card' style='background:var(--bg);font-size:13.5px;line-height:1.9'>" +
+      "<b>١) قاعدة PostgreSQL على حسابك</b> (مثل Neon أو غيره): أنشئ مشروعاً وانسخ رابط <code>DATABASE_URL</code>.<br>" +
+      "<b>٢) بريد استرداد كلمة السر (اختياري، مثل Resend):</b> انسخ مفتاح <code>RESEND_API_KEY</code> من حسابك.<br>" +
+      "<b>٣) استضافة الخادم على حسابك</b> (مثل Render أو Railway أو Docker): انشر مجلد المشروع (ملف <code>render.yaml</code> مرفق)، وضع <code>DATABASE_URL</code> و<code>RESEND_API_KEY</code> و<code>AUTO_MIGRATE=true</code> في متغيرات بيئة خادمك، ثم الصق رابط خادمك هنا وافحص صحته.</div>" +
+      "<label>رابط خادمك السحابي المستضاف</label>" +
+      "<input id='wiz_cloud_url' placeholder='https://your-server.example.com' value='" + esc(curUrl) + "'>" +
+      "<div class='grid2'><button class='btn' onclick=\"val('wiz_cloud_url')&&(localStorage.setItem('ATM_ERP_CLOUD_URL',val('wiz_cloud_url')),(S.settings&&(S.settings.syncUrl=val('wiz_cloud_url'))));openCloudAuthRecoveryModal()\">🔑 تسجيل / دخول واسترداد كلمة السر</button>" +
+      "<button class='btn sec' onclick=\"if($('sy_url'))$('sy_url').value=val('wiz_cloud_url');S.settings.syncUrl=val('wiz_cloud_url');testServerSync()\">🔌 فحص صحة الخادم</button></div>");
+  };
+
+  /* تحديث شاشة تسجيل الدخول vAuth للإصدار v10 */
+  const _v9Auth = vAuth;
+  vAuth = function(){
+    const users = loadAuth().users;
+    const bioSupported = isBiometricSupported();
+    const preUser = lockedUsername || F.authSelectedUser || (users.length === 1 ? users[0].username : "");
+    const selUserObj = users.find(u => preUser && u.username.toLowerCase() === preUser.toLowerCase());
+    const hasBioOnSel = !!(selUserObj && (selUserObj.biometricCredId || selUserObj.biometricAndroid));
+    const anyBioUser = users.find(u => u.biometricCredId || u.biometricAndroid);
+    const cloudSaved = localStorage.getItem("ATM_ERP_CLOUD_URL") || "";
+
+    let base = _v9Auth().replace(/v8\.0\.0|v9\.0\.0/g, "v" + V10_VERSION);
+
+    let v10AuthExtras = "";
+    if (authTab === "login" && (hasBioOnSel || anyBioUser)) {
+      const targetBioUser = hasBioOnSel ? selUserObj.username : anyBioUser.username;
+      v10AuthExtras += "<button type='button' class='v10-bio-btn' onclick=\"loginWithBiometric('" + esc(targetBioUser) + "')\">🫆 الدخول الفوري ببصمة الإصبع أو الوجه (@" + esc(targetBioUser) + ")</button>";
+    } else if (authTab === "login" && bioSupported && users.length) {
+      v10AuthExtras += "<div class='sub' style='text-align:center;margin-top:6px'>💡 يدعم جهازك الدخول ببصمة الإصبع/الوجه — ادخل بكلمة السر وفعّلها بضغطة واحدة من الإعدادات.</div>";
+    }
+
+    const recoveryAndVerifyStrip =
+      "<div class='grid2' style='margin-top:10px'>" +
+      "<button class='btn sec sm' onclick='openLocalRecoveryModal()'>🛟 نسيت كلمة السر؟</button>" +
+      "<button class='btn sec sm' onclick=\"openBarcodeScanner('qr_verify')\">✅ فحص فاتورة QR أوفلاين</button></div>" +
+      "<button class='btn sec block' style='margin-top:8px;border:1.5px dashed var(--blue)' onclick='openFreeHostingDeployWizard()'>☁️ " +
+      (cloudSaved ? "خادمك المحفوظ (" + esc(cloudSaved.replace(/^https?:\/\//, "").slice(0, 28)) + ") — إدارة ومزامنة" : "استضافة اختيارية على خادمك للمزامنة بين الأجهزة") + "</button>";
+
+    base = base.replace("🔓 دخول آمن إلى المنصة</button>", "🔓 دخول آمن إلى المنصة</button>" + v10AuthExtras);
+    base = base.replace("<div class='grid2'><button class='btn sec' onclick='enterGuest()'>", recoveryAndVerifyStrip + "<div class='grid2' style='margin-top:8px'><button class='btn sec' onclick='enterGuest()'>");
+    return base;
+  };
+
+  /* تحديث الواجهة الرئيسية التنفيذية vHome للإصدار v10 */
+  const _v9Home = vHome;
+  vHome = function(){
+    let base = _v9Home();
+    const stores = loadOwnerStores();
+    const curStore = stores.find(x => x.id === (F.activeStoreId || "main")) || stores[0];
+    const activeDlv = (S.deliveryOrders || []).filter(o => ["بانتظار التعيين","مع السائق","في الطريق"].indexOf(o.status) >= 0).length;
+    const fc = computeSmartForecast(S, todayStr());
+    const cloudSynced = S.settings.lastCloudSyncAt ? ("☁️ مزامن " + S.settings.lastCloudSyncAt.slice(11, 16)) : (S.settings.syncUrl ? "☁️ سحابة جاهزة" : "⚡ محلي أوفلاين");
+    const fyBadge = S.settings.closedThroughDate ? ("🔒 مقفل حتى " + S.settings.closedThroughDate) : ("📅 سنة " + (S.settings.fiscalYearLabel || new Date().getFullYear()));
+
+    const pulseStrip = "<div class='v10-pulse-strip'>" +
+      "<button class='v10-pulse-item' onclick=\"go('owner_hub')\"><span>👑 محلات المالك (" + stores.length + ")</span><b>" + esc(curStore.name) + "</b></button>" +
+      "<button class='v10-pulse-item' onclick=\"go('delivery')\"><span>🚚 التوصيل والمناديب</span><b>" + activeDlv + " طلب جاري</b></button>" +
+      "<button class='v10-pulse-item' onclick=\"go('forecast')\"><span>🧠 التنبؤ الذكي للمخزون</span><b>" + fc.stockoutRisks.length + " صنف قريب النفاد</b></button>" +
+      "<button class='v10-pulse-item' onclick='openFiscalYearCloseModal()'><span>⚖️ الفترة المالية</span><b>" + esc(fyBadge) + " • " + esc(cloudSynced) + "</b></button>" +
+      "</div>";
+
+    base = base.replace("</div></div><div class='view-toolbar'", pulseStrip + "</div></div><div class='view-toolbar'");
+    return base;
+  };
+
+  /* تحديث قائمة المزيد والإعدادات والتصيير الموحد */
+  const _v9More = vMore;
+  vMore = function(){
+    let base = _v9More().replace(/v9\.0\.0/g, "v" + V10_VERSION);
+    const activeDlv = (S.deliveryOrders || []).filter(o => ["بانتظار التعيين","مع السائق","في الطريق"].indexOf(o.status) >= 0).length;
+    const fcRisks = computeSmartForecast(S, todayStr()).stockoutRisks.length;
+    const storesCnt = loadOwnerStores().length;
+
+    const v10Grid =
+      "<h3>🌟 منظومة الإصدار العاشر الذكية (v" + V10_VERSION + ")</h3>" +
+      "<div class='app-icon-grid cols-" + ((S.settings && S.settings.gridCols) || "auto") + "'>" +
+      [
+        ["👑","لوحة المالك","متعددة المحلات","c-purple",storesCnt,"go('owner_hub')"],
+        ["🧠","التنبؤ الذكي","مبيعات ونفاد مخزون","c-cyan",fcRisks,"go('forecast')"],
+        ["🚚","التوصيل والسائقون","طلبات خارجية وCOD","c-amber",activeDlv,"go('delivery')"],
+        ["✅","فاحص فاتورة QR","مطابقة ختم أوفلاين","c-emerald",0,"go('qr_verify')"],
+        ["📅","إقفال سنة مالية","ترحيل أرصدة افتتاحية","c-rose",(S.fiscalClosings || []).length,"openFiscalYearCloseModal()"],
+        ["📨","واتساب عبر API","إشعارات بمفاتيحك","c-emerald",(S.whatsappLogs || []).length,"openWhatsAppApiModal()"],
+        ["🫆","بصمة الإصبع/الوجه","دخول سريع WebAuthn","c-purple",0,"enrollBiometricForCurrentUser()"],
+        ["☁️","الاستضافة الاختيارية","خادم تستضيفه بنفسك","c-cyan",0,"openFreeHostingDeployWizard()"]
+      ].map(t =>
+        "<button type='button' class='icon-tile' onclick=\"" + t[5] + "\">" +
+        (t[4] > 0 ? "<span class='tile-cnt'>" + t[4] + "</span>" : "") +
+        "<span class='tile-ic " + t[3] + "'>" + t[0] + "</span>" +
+        "<span class='tile-lbl'>" + t[1] + "</span>" +
+        "<span class='tile-sub'>" + t[2] + "</span></button>"
+      ).join("") + "</div>";
+
+    const anchor = base.indexOf("<h3>");
+    return anchor >= 0 ? base.slice(0, anchor) + v10Grid + base.slice(anchor) : base + v10Grid;
+  };
+
+  const _v9Settings = vSettings;
+  vSettings = function(){
+    let base = _v9Settings().replace(/v9\.0\.0/g, "v" + V10_VERSION);
+    if (window.__atmActiveStaff && window.__atmActiveStaff.role !== "مدير") return base;
+    const v10Sec =
+      "<h3>🫆 البصمة المحلية وواتساب عبر API وإقفال السنة المالية (v" + V10_VERSION + ")</h3><div class='card'>" +
+      "<div class='grid2'>" +
+      "<button class='btn ok' onclick='enrollBiometricForCurrentUser()'>🫆 تفعيل بصمة الإصبع / الوجه</button>" +
+      "<button class='btn sec' onclick='generateLocalRecoveryKeyModal()'>🛟 توليد مفتاح طوارئ لكلمة السر</button>" +
+      "<button class='btn' onclick='openWhatsAppApiModal()'>📨 إشعارات واتساب عبر API بمفاتيحك</button>" +
+      "<button class='btn warn' onclick='openFiscalYearCloseModal()'>📅 إقفال سنة مالية وترحيل أرصدة</button>" +
+      "<button class='btn sec' onclick='openFreeHostingDeployWizard()'>☁️ معالج الاستضافة الاختيارية</button>" +
+      "<button class='btn sec' onclick=\"go('owner_hub')\">👑 إدارة محلات المالك</button></div></div>";
+    return base.replace("<h3>الحساب</h3>", v10Sec + "<h3>الحساب</h3>");
+  };
+
+  const _v9Render = render;
+  render = function(){
+    const hash = String(location.hash || "");
+    if (hash.indexOf("#portal=") === 0) {
+      applyDark();
+      let payload = null;
+      try {
+        let b64 = hash.slice(8).replace(/-/g, "+").replace(/_/g, "/");
+        while (b64.length % 4) b64 += "=";
+        payload = JSON.parse(decodeURIComponent(escape(atob(b64))));
+      } catch (_) {}
+      $("hdrName").textContent = (payload && payload.biz) ? payload.biz : "بوابة العميل";
+      $("hdrSub").textContent = "تطبيق متابعة الصيانة والأقساط ونقاط الولاء";
+      ["hdrAlerts","hdrCmdBtn","hdrVoiceBtn","hdrBranchBtn","hdrStaffBtn","hdrStoreBtn"].forEach(id => { if ($(id)) $(id).style.display = "none"; });
+      if ($("voiceFabBtn")) $("voiceFabBtn").style.display = "none";
+      if ($("bottomNav")) $("bottomNav").style.display = "none";
+      $("view").innerHTML = payload ? renderPublicCustomerPortal(payload) : "<div class='card'>" + emptyBox("⚠️", "رابط تطبيق العميل غير صالح") + "</div>";
+      if (payload) refreshLiveCustomerPortalIfAvailable(payload);
+      return;
+    }
+
+    const customV10Views = {
+      owner_hub: vOwnerHub,
+      forecast: vForecast,
+      delivery: vDelivery,
+      qr_verify: vQrVerify
+    };
+    if (customV10Views[view] && (currentUser || isGuest)) {
+      const savedView = view;
+      view = "home";
+      _v9Render();
+      view = savedView;
+      renderNav(); updateBackBtn();
+      $("view").innerHTML = customV10Views[view]();
+    } else {
+      _v9Render();
+    }
+
+    const inAuth = (view === "auth" || (!currentUser && !isGuest));
+    const stBtn = $("hdrStoreBtn");
+    if (stBtn) {
+      stBtn.style.display = inAuth ? "none" : "inline-block";
+      const stores = loadOwnerStores();
+      const curSt = stores.find(x => x.id === (F.activeStoreId || "main")) || stores[0];
+      stBtn.textContent = "🏪 " + curSt.name + (stores.length > 1 ? " (" + stores.length + ")" : "");
+    }
+  };
+
+  if (window.ATM_APP) {
+    Object.assign(window.ATM_APP, {
+      version: V10_VERSION,
+      generateQrSvg,
+      verifyOfflineInvoiceQr,
+      computeCustomerCreditScore,
+      enrollBiometricForCurrentUser,
+      loginWithBiometric,
+      openFiscalYearCloseModal,
+      openWhatsAppApiModal,
+      openOwnerStoreSwitcher,
+      buildCustomerPortalUrl,
+      openFreeHostingDeployWizard
+    });
+  }
   render();
 })();
 </script>
