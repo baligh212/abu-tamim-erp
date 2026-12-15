@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>منصة ERP وإدارة المتجر v10.0.0</title>
+<title>منصة أبوتميم ERP وإدارة المتجر v11.0.0</title>
 <meta name="theme-color" content="#0a1f44">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
@@ -108,7 +108,7 @@ html.dark h2,html.dark h3{color:var(--navy)}
 <button class="hdrIcon" id="hdrAlerts" onclick="go('alerts')" aria-label="التنبيهات">🔔</button>
 <button class="hdrIcon" onclick="go('search')" aria-label="بحث شامل">🔍</button>
 <button class="hdrIcon" onclick="toggleDark()" aria-label="الوضع الليلي">🌙</button>
-<span class="ver">v10.0.0</span>
+<span class="ver">v11.0.0</span>
 </header>
 <main id="view"></main>
 <nav class="bottom" id="bottomNav"></nav>
@@ -118,7 +118,7 @@ html.dark h2,html.dark h3{color:var(--navy)}
 <input type="file" id="importFile" accept=".json,application/json" style="display:none">
 <script>
 "use strict";
-const APP_VERSION="10.0.0";
+const APP_VERSION="11.0.0";
 const LEGACY_KEY="ATM_ERP_V30";
 const AUTH_KEY="ATM_ERP_V40_AUTH";
 const GUEST_KEY="ATM_ERP_V40_GUEST";
@@ -1907,7 +1907,7 @@ function handleImportFile(file){
         S=normalizeState(data,currentUser?currentUser.businessName:"");
       }else{
         const inc=normalizeState(data,"");
-        ["warehouses","accounts","products","customers","suppliers","sales","purchases","tickets","transactions","debts","journal","returns","quotes","contracts","contractInvoices","installments","stockMovements","cashClosings","staff","auditLog","warrantyClaims","parkedCarts","branches","attendance","payrolls","purchaseOrders","loyaltyLog","buybacks","supplierRma","currencyExchanges","drivers","deliveryOrders","fiscalClosings","whatsappLogs"]
+        ["warehouses","accounts","products","customers","suppliers","sales","purchases","tickets","transactions","debts","journal","returns","quotes","contracts","contractInvoices","installments","stockMovements","cashClosings","staff","auditLog","warrantyClaims","parkedCarts","branches","attendance","payrolls","purchaseOrders","loyaltyLog","buybacks","supplierRma","currencyExchanges","drivers","deliveryOrders","fiscalClosings","whatsappLogs","deliveryZones"]
         .forEach(k=>{const ids=new Set(S[k].map(x=>x.id));
           inc[k].forEach(x=>{if(x&&x.id&&!ids.has(x.id))S[k].push(x)})});
         ["productCategories","incomeCategories","expenseCategories"].forEach(k=>{
@@ -8102,7 +8102,7 @@ if(document.readyState!=="loading")initApp();
     const out = _prevNormalizeState(data, businessName);
     out.settings.printer = Object.assign({ width: 80, address: "", name: "", autoDrawer: false }, out.settings.printer || {});
     if ([58,80].indexOf(parseNum(out.settings.printer.width)) < 0) out.settings.printer.width = 80;
-    ["buybacks","supplierRma","currencyExchanges","drivers","deliveryOrders","fiscalClosings","whatsappLogs"].forEach(k => { if (!Array.isArray(out[k])) out[k] = []; });
+    ["buybacks","supplierRma","currencyExchanges","drivers","deliveryOrders","fiscalClosings","whatsappLogs","deliveryZones"].forEach(k => { if (!Array.isArray(out[k])) out[k] = []; });
     out.seq = Object.assign({ buyback: 0, rma: 0, fx: 0 }, out.seq || {});
     (out.products || []).forEach(p => {
       p.priceWholesale = Math.max(0, parseNum(p.priceWholesale));
@@ -9418,7 +9418,7 @@ if(document.readyState!=="loading")initApp();
     }
     delete out.settings.whatsappApi.accessToken;
     delete out.settings.whatsappApi.webhookUrl;
-    ["drivers","deliveryOrders","fiscalClosings","whatsappLogs"].forEach(k => {
+    ["drivers","deliveryOrders","fiscalClosings","whatsappLogs","deliveryZones"].forEach(k => {
       if (!Array.isArray(out[k])) out[k] = [];
     });
     out.seq = Object.assign({ delivery: 0, fiscal: 0 }, out.seq || {});
@@ -10986,6 +10986,1576 @@ if(document.readyState!=="loading")initApp();
       openOwnerStoreSwitcher,
       buildCustomerPortalUrl,
       openFreeHostingDeployWizard
+    });
+  }
+  render();
+})();
+</script>
+<!-- ==================== ترقية المنصة الشاملة إلى الإصدار v11.0.0 ==================== -->
+<style id="atm-v11-styles">
+  /* ١. ترتيب وتنسيق شريط الترويسة العلوي لمنع التزاحم على الهواتف */
+  header {
+    flex-wrap: nowrap;
+    gap: 8px;
+    padding: 9px 12px;
+  }
+  header .t b { font-size: 16.5px; }
+  header .t span { font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .v11-hdr-ctx {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: rgba(255,255,255,.15);
+    border: 1px solid rgba(255,255,255,.26);
+    color: #fff;
+    border-radius: 11px;
+    padding: 5px 10px;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    font-family: inherit;
+    white-space: nowrap;
+    max-width: 165px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  @media (max-width: 640px) {
+    #hdrBranchBtn, #hdrVoiceBtn { display: none !important; }
+    .hdrIcon { min-width: 38px; height: 38px; font-size: 17px; border-radius: 10px; }
+    header .ver { display: none; }
+  }
+
+  /* ٢. واجهة تسجيل الدخول المرتبة والنظيفة (vAuth v11) */
+  .v11-auth-container {
+    max-width: 500px;
+    margin: 14px auto 40px;
+  }
+  .v11-auth-banner {
+    background: linear-gradient(135deg, #06132b 0%, #0e2a61 55%, #1565d8 100%);
+    color: #fff;
+    border-radius: 22px;
+    padding: 22px 18px 18px;
+    text-align: center;
+    box-shadow: 0 12px 30px rgba(6, 19, 43, .24);
+    margin-bottom: 12px;
+    border: 1px solid rgba(255,255,255,.14);
+  }
+  .v11-auth-logo {
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    background: #fff;
+    padding: 3px;
+    margin: 0 auto 10px;
+    box-shadow: 0 0 0 4px rgba(56, 189, 248, .3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 34px;
+  }
+  .v11-auth-logo img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+  .v11-auth-banner h1 { margin: 0 0 4px; font-size: 20px; font-weight: 900; }
+  .v11-auth-banner p { margin: 0 0 10px; font-size: 12.5px; opacity: .9; }
+  .v11-auth-badges { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+  .v11-auth-badges span {
+    background: rgba(255,255,255,.14);
+    border: 1px solid rgba(255,255,255,.22);
+    border-radius: 99px;
+    padding: 3px 10px;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .v11-auth-card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    padding: 18px 16px;
+    box-shadow: 0 4px 16px rgba(16, 46, 99, .06);
+    margin-bottom: 12px;
+  }
+  .v11-login-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 6px;
+  }
+  .v11-bio-inline {
+    background: linear-gradient(135deg, #0e9f6e, #059669);
+    color: #fff;
+    border: 0;
+    border-radius: 12px;
+    padding: 0 16px;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 800;
+    cursor: pointer;
+    min-height: 50px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    white-space: nowrap;
+    box-shadow: 0 4px 12px rgba(14, 159, 110, .25);
+  }
+  .v11-auth-tools-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .v11-auth-tool {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 10px 10px;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    cursor: pointer;
+    font-family: inherit;
+    color: var(--ink);
+    text-align: right;
+    transition: border-color .15s, transform .12s;
+  }
+  .v11-auth-tool:hover { border-color: var(--blue2); transform: translateY(-1px); }
+  .v11-auth-tool .tic {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: #e8f1ff;
+    color: #0f4fa8;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    flex: 0 0 auto;
+  }
+  html.dark .v11-auth-tool .tic { background: #1b3464; color: #9ec5ff; }
+  .v11-auth-tool b { display: block; font-size: 12.5px; color: var(--navy); }
+  .v11-auth-tool span { display: block; font-size: 11px; color: var(--mut); }
+
+  /* ٣. الواجهة الرئيسية المرتبة والمنظمة (vHome v11) */
+  .v11-cockpit {
+    background: linear-gradient(135deg, #071736 0%, #0f2c64 58%, #1565d8 100%);
+    color: #fff;
+    border-radius: 22px;
+    padding: 18px 16px;
+    margin-bottom: 14px;
+    box-shadow: 0 10px 26px rgba(10, 31, 68, .18);
+  }
+  .v11-cockpit-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+  .v11-status-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 14px;
+  }
+  .v11-status-chip {
+    background: rgba(255,255,255,.13);
+    border: 1px solid rgba(255,255,255,.22);
+    color: #fff;
+    border-radius: 99px;
+    padding: 4px 11px;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .v11-status-chip.ok { background: rgba(14, 159, 110, .3); border-color: #34d399; }
+  .v11-status-chip.warn { background: rgba(232, 161, 58, .3); border-color: #fbbf24; }
+  .v11-primary-ops {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+  }
+  @media (max-width: 520px) {
+    .v11-primary-ops { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  .v11-op-btn {
+    background: rgba(255,255,255,.13);
+    border: 1px solid rgba(255,255,255,.22);
+    color: #fff;
+    border-radius: 13px;
+    padding: 11px 8px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: background .15s;
+  }
+  .v11-op-btn:hover { background: rgba(255,255,255,.24); }
+  .v11-op-btn.main { background: #fff; color: #0a1f44; border-color: #fff; }
+  .v11-sec-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin: 16px 0 8px;
+  }
+  .v11-sec-head h3 { margin: 0; font-size: 16px; }
+  .abc-badge-A { background: #dcfce7; color: #166534; }
+  .abc-badge-B { background: #dbeafe; color: #1e40af; }
+  .abc-badge-C { background: #fef3c7; color: #92400e; }
+  html.dark .abc-badge-A { background: #0d3a2a; color: #7fe3bb; }
+  html.dark .abc-badge-B { background: #173a6e; color: #a9cfff; }
+  html.dark .abc-badge-C { background: #4a3510; color: #ffd28a; }
+</style>
+
+<script id="atm-v11-upgrade">
+"use strict";
+(function(){
+  const V11_VERSION = "11.0.0";
+  const DEVICE_META_KEY = "ATM_ERP_V11_DEVICE_META";
+  const PENDING_SYNC_KEY = "ATM_ERP_V11_PENDING_SYNC";
+  const OWNER_STORES_PREFIX = "ATM_ERP_V10_STORES_";
+  const STORE_DATA_PREFIX = "ATM_ERP_V10_STORE_DATA_";
+
+  document.title = "منصة أبوتميم ERP وإدارة المتجر v" + V11_VERSION;
+  const verBadge = document.querySelector("header .ver");
+  if (verBadge) verBadge.textContent = "v" + V11_VERSION;
+
+  /* معرّف الجهاز الحالي لتتبع المزامنة المتعددة بين الأجهزة */
+  function getDeviceMeta(){
+    try {
+      const d = JSON.parse(localStorage.getItem(DEVICE_META_KEY) || "null");
+      if (d && d.id) return d;
+    } catch (_) {}
+    const ua = navigator.userAgent || "";
+    const defName = /Android/i.test(ua) ? "جهاز Android" : /iPhone|iPad/i.test(ua) ? "جهاز iOS" : "كمبيوتر المكتب";
+    const meta = { id: "dev_" + makeSalt().slice(0, 10), name: defName };
+    try { localStorage.setItem(DEVICE_META_KEY, JSON.stringify(meta)); } catch (_) {}
+    return meta;
+  }
+  function saveDeviceName(newName){
+    const m = getDeviceMeta();
+    m.name = String(newName || "").trim() || m.name;
+    try { localStorage.setItem(DEVICE_META_KEY, JSON.stringify(m)); } catch (_) {}
+  }
+
+  Object.assign(F, {
+    homeSectionFilter: "all",
+    homeHubTab: F.homeHubTab || "ready",
+    forecastTab: "revenue"
+  });
+
+  /* ==================== ١. تهيئة البيانات الإضافية للإصدار v11.0.0 ==================== */
+  const _v10DefaultState = defaultState;
+  defaultState = function(businessName){
+    const st = _v10DefaultState(businessName);
+    st.settings.syncRevision = 0;
+    st.settings.lastSyncedRevision = 0;
+    st.settings.lastSyncDevice = "";
+    st.settings.gdriveKeepVersions = true;
+    st.settings.gdriveOnZClose = false;
+    st.settings.whatsappTemplates = {
+      invoice: "{الترويسة}\nمرحباً {العميل}، نشكركم لتسوقكم معنا.\nفاتورة رقم: {الرقم}\nالإجمالي: {المبلغ}\nالمتبقي: {المتبقي}\nختم التحقق QR: {الختم}",
+      ticket: "{الترويسة}\nمرحباً {العميل}، تحديث حالة جهازكم ({الجهاز} — {الرقم}):\nالحالة الآن: *{الحالة}*\nرابط المتابعة المباشر:\n{الرابط}",
+      delivery: "{الترويسة}\nمرحباً {العميل}، تحديث طلب التوصيل ({الرقم}):\nالحالة: *{الحالة}*\nالمندوب: {السائق}"
+    };
+    st.deliveryZones = [
+      { id: "zn_near", name: "داخل الحي / قريب", fee: 0 },
+      { id: "zn_city", name: "داخل المدينة", fee: 0 },
+      { id: "zn_outer", name: "أطراف المدينة / شحن خارجي", fee: 0 }
+    ];
+    return st;
+  };
+
+  const _v10NormalizeState = normalizeState;
+  normalizeState = function(data, businessName){
+    const out = _v10NormalizeState(data, businessName);
+    out.settings.syncRevision = Math.max(0, Math.floor(parseNum(out.settings.syncRevision)));
+    out.settings.lastSyncedRevision = Math.max(0, Math.floor(parseNum(out.settings.lastSyncedRevision)));
+    out.settings.lastSyncDevice = out.settings.lastSyncDevice || "";
+    if (typeof out.settings.gdriveKeepVersions !== "boolean") out.settings.gdriveKeepVersions = true;
+    out.settings.gdriveOnZClose = !!out.settings.gdriveOnZClose;
+    if (["off","6h","daily","weekly"].indexOf(out.settings.gdriveSchedule) < 0) out.settings.gdriveSchedule = "off";
+    out.settings.whatsappTemplates = Object.assign({
+      invoice: "{الترويسة}\nمرحباً {العميل}، نشكركم لتسوقكم معنا.\nفاتورة رقم: {الرقم}\nالإجمالي: {المبلغ}\nالمتبقي: {المتبقي}\nختم التحقق QR: {الختم}",
+      ticket: "{الترويسة}\nمرحباً {العميل}، تحديث حالة جهازكم ({الجهاز} — {الرقم}):\nالحالة الآن: *{الحالة}*\nرابط المتابعة المباشر:\n{الرابط}",
+      delivery: "{الترويسة}\nمرحباً {العميل}، تحديث طلب التوصيل ({الرقم}):\nالحالة: *{الحالة}*\nالمندوب: {السائق}"
+    }, out.settings.whatsappTemplates || {});
+    if (!Array.isArray(out.deliveryZones) || !out.deliveryZones.length) {
+      out.deliveryZones = [
+        { id: "zn_near", name: "داخل الحي / قريب", fee: 0 },
+        { id: "zn_city", name: "داخل المدينة", fee: 0 },
+        { id: "zn_outer", name: "أطراف المدينة / شحن خارجي", fee: 0 }
+      ];
+    }
+    return out;
+  };
+  S = normalizeState(S);
+
+  function canFinV11(){
+    const st = window.__atmActiveStaff;
+    return !st || st.role === "مدير" || st.role === "محاسب";
+  }
+  function canAdmV11(){
+    const st = window.__atmActiveStaff;
+    return !st || st.role === "مدير";
+  }
+  function syncTokKeyV11(){
+    return "ATM_ERP_V60_SYNCTOK_" + (isGuest ? "guest" : (currentUser ? currentUser.id : "anon"));
+  }
+  function ownerStoresKeyV11(){
+    return OWNER_STORES_PREFIX + (currentUser ? currentUser.id : "guest");
+  }
+  function getOwnerStoresV11(){
+    if (!currentUser && !isGuest) return [{ id: "main", name: "المحل الرئيسي", type: "المركز الرئيسي" }];
+    try {
+      const r = JSON.parse(localStorage.getItem(ownerStoresKeyV11()) || "null");
+      if (Array.isArray(r) && r.length) return r;
+    } catch (_) {}
+    return [{ id: "main", name: (S.settings && S.settings.name) || (currentUser ? currentUser.businessName : "المحل الرئيسي") || "المحل الرئيسي", type: "المركز الرئيسي" }];
+  }
+
+  /* حماية إضافية للفترات المالية المقفلة على المشتريات والمرتجعات */
+  function isClosedDateV11(d){
+    const c = S.settings && S.settings.closedThroughDate;
+    return !!(c && d && String(d).slice(0, 10) <= c);
+  }
+  const _v10SavePurchase = savePurchase;
+  savePurchase = function(){
+    if (isClosedDateV11(todayStr())) return toast("🔒 تاريخ اليوم ضمن سنة مالية مقفلة حتى " + S.settings.closedThroughDate);
+    return _v10SavePurchase();
+  };
+  const _v10SaveReturn = saveReturn;
+  saveReturn = function(saleId){
+    if (isClosedDateV11(todayStr())) return toast("🔒 تاريخ اليوم ضمن سنة مالية مقفلة حتى " + S.settings.closedThroughDate);
+    return _v10SaveReturn(saleId);
+  };
+
+  /* ==================== ٢. المزامنة الذكية بين الأجهزة + طابور عدم الاتصال + مزامنة المحلات المتعددة ==================== */
+  let _syncBusy = false;
+  function markPendingOfflineSync(flag){
+    try {
+      if (flag) localStorage.setItem(PENDING_SYNC_KEY, "1");
+      else localStorage.removeItem(PENDING_SYNC_KEY);
+    } catch (_) {}
+  }
+  function hasPendingOfflineSync(){
+    try { return localStorage.getItem(PENDING_SYNC_KEY) === "1"; } catch (_) { return false; }
+  }
+
+  /* استئناف المزامنة تلقائياً فور عودة الإنترنت */
+  window.addEventListener("online", () => {
+    if ((currentUser || isGuest) && S.settings && S.settings.autoCloudSync && hasPendingOfflineSync()) {
+      smartCloudSyncNow(true);
+    }
+  });
+
+  const _v10Save = save;
+  save = function(){
+    if (S && S.settings) {
+      S.settings.syncRevision = (parseNum(S.settings.syncRevision) || 0) + 1;
+      S.settings.lastSyncDevice = getDeviceMeta().name;
+    }
+    _v10Save();
+    if (S && S.settings && S.settings.autoCloudSync && S.settings.syncUrl) {
+      if (typeof navigator !== "undefined" && navigator.onLine === false) {
+        markPendingOfflineSync(true);
+      } else if ((currentUser || isGuest) && sessionStorage.getItem(syncTokKeyV11())) {
+        clearTimeout(window._v11AutoSyncT);
+        window._v11AutoSyncT = setTimeout(() => { if (!_syncBusy) smartCloudSyncNow(true); }, 4000);
+      }
+    }
+  };
+
+  window.smartCloudSyncNow = async function(silent){
+    if (_syncBusy) return;
+    const base = ((S.settings && S.settings.syncUrl) || localStorage.getItem("ATM_ERP_CLOUD_URL") || "").replace(/\/+$/, "");
+    const tok = sessionStorage.getItem(syncTokKeyV11());
+    if (!base || !tok) {
+      if (!silent) openMultiDeviceSyncCenter();
+      return;
+    }
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      markPendingOfflineSync(true);
+      if (!silent) toast("📴 لا يوجد اتصال حالياً — حُفظت التعديلات في طابور المزامنة التلقائية فور عودة الإنترنت");
+      return;
+    }
+    _syncBusy = true;
+    try {
+      /* فحص آخر نسخة على الخادم لمنع الكتابة فوق تعديلات جهاز آخر أحدث دون علم المستخدم */
+      const pullRes = await fetch(base + "/api/sync/pull", { headers: { "Authorization": "Bearer " + tok } });
+      if (pullRes.ok) {
+        const remote = await pullRes.json();
+        const remoteSnap = remote && remote.snapshot;
+        const remoteRev = remoteSnap && remoteSnap.settings ? parseNum(remoteSnap.settings.syncRevision) : 0;
+        const localRev = parseNum(S.settings.syncRevision);
+        const remoteDev = (remoteSnap && remoteSnap.settings && remoteSnap.settings.lastSyncDevice) || "";
+        const myDev = getDeviceMeta().name;
+        const lastSynced = parseNum(S.settings.lastSyncedRevision);
+        if (remoteSnap && remoteDev && remoteDev !== myDev && remoteRev > lastSynced && (localRev > lastSynced || remoteRev > localRev)) {
+          _syncBusy = false;
+          window._pendingPullSnapshot = remoteSnap;
+          openModal("⚠️ تنبيه تعارض مزامنة بين الأجهزة",
+            "<p style='line-height:1.85'>يوجد تحديث أحدث على الخادم رُفع من جهاز <b>«" + esc(remoteDev) + "»</b> (المراجعة #" + remoteRev + " مقابل مراجعتك #" + localRev + ").</p>" +
+            "<div class='grid2'><button class='btn ok' onclick='confirmPullSnapshot()'>⬇️ سحب أحدث نسخة من الخادم</button>" +
+            "<button class='btn warn' onclick='closeModal();forcePushAllToCloud()'>⬆️ اعتماد نسختي الحالية والرفع</button></div>");
+          return;
+        }
+      }
+      await forcePushAllToCloud(silent, false);
+    } catch (e) {
+      markPendingOfflineSync(true);
+      if (!silent) toast("⚠️ تعذرت المزامنة حالياً: " + (e.message || "تحقق من اتصال الخادم"));
+    } finally {
+      _syncBusy = false;
+    }
+  };
+
+  window.forcePushAllToCloud = async function(silent, force){
+    if (force === undefined) force = true; /* زر «اعتماد نسختي» في تنبيه التعارض */
+    const base = ((S.settings && S.settings.syncUrl) || "").replace(/\/+$/, "");
+    const tok = sessionStorage.getItem(syncTokKeyV11());
+    if (!base || !tok) return toast("اربط جلسة الخادم أولاً");
+    const dev = getDeviceMeta();
+    S.settings.lastSyncDevice = dev.name;
+    const r = await fetch(base + "/api/sync/push", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + tok },
+      body: JSON.stringify({ version: V11_VERSION, device_id: dev.id, device_name: dev.name, base_revision: parseNum(S.settings.lastSyncedRevision), force: !!force, snapshot: S })
+    });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || ("HTTP " + r.status));
+
+    /* مزامنة جميع المحلات الإضافية للمالك مع الخادم */
+    const stores = getOwnerStoresV11();
+    for (const st of stores) {
+      const snap = (st.id === (F.activeStoreId || "main")) ? S : (function(){
+        try {
+          const k = st.id === "main" ? (isGuest ? GUEST_KEY : dataKeyFor(currentUser.id)) : (STORE_DATA_PREFIX + currentUser.id + "_" + st.id);
+          return JSON.parse(localStorage.getItem(k) || "null") || defaultState(st.name);
+        } catch (_) { return defaultState(st.name); }
+      })();
+      await fetch(base + "/api/owner/stores/sync", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": "Bearer " + tok },
+        body: JSON.stringify({ store_code: st.id, name: st.name, store_type: st.type || "", default_currency: (snap.settings && snap.settings.defaultCurrency) || "YER", snapshot: snap })
+      }).catch(() => {});
+    }
+
+    S.settings.lastCloudSyncAt = d.updated_at || nowISO();
+    S.settings.lastSyncedRevision = parseNum(S.settings.syncRevision);
+    markPendingOfflineSync(false);
+    _v10Save();
+    render();
+    if (!silent) toast("☁️ تمت مزامنة بياناتك ومحلاتك(" + stores.length + ") مع الخادم بنجاح ✓");
+  };
+
+  window.pullAllOwnerStoresFromCloud = async function(){
+    const base = ((S.settings && S.settings.syncUrl) || "").replace(/\/+$/, "");
+    const tok = sessionStorage.getItem(syncTokKeyV11());
+    if (!base || !tok) return toast("سجّل الدخول إلى الخادم أولاً");
+    try {
+      const r = await fetch(base + "/api/owner/stores/pull", { headers: { "Authorization": "Bearer " + tok } });
+      if (!r.ok) return pullServerSnapshot();
+      const d = await r.json();
+      if (!d.rows || !d.rows.length) return pullServerSnapshot();
+      if (!confirm("سحب " + d.rows.length + " محل من خادمك سيستبدل نسخ هذه المحلات على هذا الجهاز بنسخ الخادم. متابعة؟")) return;
+      const localList = getOwnerStoresV11();
+      d.rows.forEach(row => {
+        if (!localList.some(x => x.id === row.store_code)) {
+          localList.push({ id: row.store_code, name: row.name, type: row.store_type || "محل مزامن" });
+        }
+        const k = row.store_code === "main"
+          ? (isGuest ? GUEST_KEY : dataKeyFor(currentUser.id))
+          : (STORE_DATA_PREFIX + currentUser.id + "_" + row.store_code);
+        if (row.snapshot_json && typeof row.snapshot_json === "object") {
+          localStorage.setItem(k, JSON.stringify(normalizeState(row.snapshot_json, row.name)));
+        }
+      });
+      localStorage.setItem(ownerStoresKeyV11(), JSON.stringify(localList));
+      loadAccountData();
+      S.settings.lastSyncedRevision = parseNum(S.settings.syncRevision); _v10Save();
+      closeModal(); render();
+      toast("☁️ تم سحب ومزامنة كافة المحلات (" + d.rows.length + ") على هذا الجهاز بنجاح!");
+    } catch (e) {
+      toast("تعذر سحب المحلات: " + e.message);
+    }
+  };
+
+  window.openMultiDeviceSyncCenter = function(){
+    const dev = getDeviceMeta();
+    const curUrl = (S.settings && S.settings.syncUrl) || localStorage.getItem("ATM_ERP_CLOUD_URL") || "";
+    const hasTok = !!sessionStorage.getItem(syncTokKeyV11());
+    const pending = hasPendingOfflineSync();
+
+    openModal("☁️ مركز المزامنة بين الأجهزة والاستضافة السحابية",
+      "<div class='card' style='background:var(--bg)'>" +
+      "<div style='display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px'>" +
+      "<b>💻 هذا الجهاز: " + esc(dev.name) + "</b>" +
+      "<span class='badge " + (hasTok ? "ok" : "warn") + "'>" + (hasTok ? "متصل بالخادم ✓" : "غير مربوط بجلسة حالياً") + "</span></div>" +
+      "<div class='sub' style='margin-top:4px'>المراجعة المحلية: #" + (S.settings.syncRevision || 0) +
+      (S.settings.lastCloudSyncAt ? " • آخر مزامنة: " + esc(String(S.settings.lastCloudSyncAt).slice(0, 16).replace("T", " ")) : "") +
+      (pending ? " • <span class='badge warn'>تعديلات بانتظار الإنترنت</span>" : "") + "</div>" +
+      "<div class='row' style='margin-top:8px'><input id='v11_dev_name' value='" + esc(dev.name) + "' placeholder='اسم هذا الجهاز (مثال: كاشير المحل)' style='margin:0'>" +
+      "<button class='btn sec sm' style='flex:0 0 auto' onclick=\"saveDeviceName(val('v11_dev_name'));toast('حُفظ اسم الجهاز')\">تسمية الجهاز</button></div></div>" +
+
+      "<label>رابط خادم المنصة المستضاف (HTTPS)</label>" +
+      "<input id='v11_sync_url' placeholder='https://your-erp.onrender.com' value='" + esc(curUrl) + "'>" +
+      "<label style='display:flex;align-items:center;gap:8px;margin-bottom:10px'><input type='checkbox' id='v11_auto_sync' style='width:auto;margin:0' " +
+      (S.settings.autoCloudSync ? "checked" : "") + " onchange=\"S.settings.autoCloudSync=this.checked;save()\"> مزامنة تلقائية بالخلفية عند كل حفظ وعند عودة الإنترنت</label>" +
+
+      "<div class='grid2'>" +
+      "<button class='btn' onclick=\"if(val('v11_sync_url')){S.settings.syncUrl=val('v11_sync_url');localStorage.setItem('ATM_ERP_CLOUD_URL',val('v11_sync_url'));save();}openCloudAuthRecoveryModal()\">🔑 دخول / تسجيل حساب الخادم</button>" +
+      "<button class='btn sec' onclick=\"if($('sy_url'))$('sy_url').value=val('v11_sync_url');S.settings.syncUrl=val('v11_sync_url');testServerSync()\">🔌 فحص اتصال الخادم</button>" +
+      "<button class='btn ok' onclick='smartCloudSyncNow(false)'>⬆️ مزامنة ورفع كل المحلات الآن</button>" +
+      "<button class='btn warn' onclick='pullAllOwnerStoresFromCloud()'>⬇️ سحب كل المحلات لهذا الجهاز</button></div>" +
+
+      "<hr style='border:0;border-top:1px solid var(--line);margin:12px 0'>" +
+      "<details><summary style='cursor:pointer;font-weight:800;color:var(--navy)'>📘 خطوات استضافة الخادم مجاناً خطوة بخطوة (Neon + Render / Railway)</summary>" +
+      "<div class='sub' style='margin-top:8px;line-height:1.9'>" +
+      "١) افتح حساباً مجانياً على <b>Neon.tech</b> وأنشئ قاعدة PostgreSQL وانسخ رابط <code>DATABASE_URL</code>.<br>" +
+      "٢) (اختياري لبريد استرداد كلمة السر) أنشئ حساباً على <b>Resend.com</b> وانسخ <code>RESEND_API_KEY</code>.<br>" +
+      "٣) ارفع مجلد المشروع إلى مستودع GitHub خاص، ثم من <b>Render.com</b> اختر <b>New → Blueprint</b> واربط المستودع (ملف <code>render.yaml</code> مجهز مسبقاً بـ <code>AUTO_MIGRATE=true</code> لبناء كافة الجداول تلقائياً فور الإقلاع).<br>" +
+      "٤) الصق رابط الخدمة الناتج أعلاه واضغط «دخول / تسجيل حساب الخادم» من جميع أجهزتك لتعمل المزامنة بين أجهزتك. خطط المزوّدين وحدودها تتغير وقد لا تبقى مجانية — تحقق من خطتك قبل الاعتماد عليها، ولا مزامنة دون خادمك وحسابك.</div></details>");
+  };
+  window.saveDeviceName = saveDeviceName;
+
+  /* ==================== ٣. مدير النسخ الاحتياطي التلقائي المجدول إلى Google Drive (مع سجل نسخ واستعادة مباشرة) ==================== */
+  let _gdToken = "";
+  async function ensureGoogleIdentityLoaded(){
+    if (window.google && window.google.accounts && window.google.accounts.oauth2) return;
+    await new Promise((resolve, reject) => {
+      const s = document.createElement("script");
+      s.src = "https://accounts.google.com/gsi/client";
+      s.async = true;
+      s.onload = resolve;
+      s.onerror = () => reject(new Error("تعذر تحميل Google Identity — تحقق من الإنترنت"));
+      document.head.appendChild(s);
+    });
+  }
+
+  async function requestDriveToken(silent){
+    const cid = (val("gd11_cid") || S.settings.gdriveClientId || "").trim();
+    if (!cid) {
+      if (!silent) toast("أدخل معرّف Google OAuth Client ID أولاً");
+      return "";
+    }
+    S.settings.gdriveClientId = cid;
+    await ensureGoogleIdentityLoaded();
+    return await new Promise((resolve) => {
+      const client = google.accounts.oauth2.initTokenClient({
+        client_id: cid,
+        scope: "https://www.googleapis.com/auth/drive.file",
+        callback: (resp) => {
+          if (resp && resp.access_token) {
+            _gdToken = resp.access_token;
+            resolve(_gdToken);
+          } else resolve("");
+        }
+      });
+      client.requestAccessToken({ prompt: _gdToken ? "" : (silent ? "" : "consent") });
+    });
+  }
+
+  window.backupNowToGoogleDriveV11 = async function(silent){
+    if (!canAdmV11()) return toast("صلاحية المالك أو المدير فقط");
+    try {
+      const tok = _gdToken || await requestDriveToken(silent);
+      if (!tok) return;
+      const stamp = nowISO().slice(0, 16).replace(/[:T]/g, "-");
+      const accSlug = isGuest ? "guest" : (currentUser ? currentUser.username : "account");
+      const keepVers = !!S.settings.gdriveKeepVersions;
+      const fileName = keepVers
+        ? ("erp-v11-" + accSlug + "-" + stamp + ".json")
+        : ("erp-v11-" + accSlug + "-latest.json");
+
+      const fullPayload = JSON.stringify({
+        app: "ATM_ERP",
+        version: V11_VERSION,
+        exportedAt: nowISO(),
+        account: accSlug,
+        activeStoreId: F.activeStoreId || "main",
+        storesList: getOwnerStoresV11(),
+        data: S
+      }, null, 2);
+
+      const boundary = "-------atmDriveV11Boundary" + Date.now();
+      const body =
+        "--" + boundary + "\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n" +
+        JSON.stringify({ name: fileName, mimeType: "application/json" }) +
+        "\r\n--" + boundary + "\r\nContent-Type: application/json\r\n\r\n" +
+        fullPayload + "\r\n--" + boundary + "--";
+
+      const usePatch = !keepVers && S.settings.gdriveFileId;
+      const url = usePatch
+        ? "https://www.googleapis.com/upload/drive/v3/files/" + encodeURIComponent(S.settings.gdriveFileId) + "?uploadType=multipart"
+        : "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart";
+
+      const res = await fetch(url, {
+        method: usePatch ? "PATCH" : "POST",
+        headers: { "Authorization": "Bearer " + tok, "Content-Type": "multipart/related; boundary=" + boundary },
+        body
+      });
+      const d = await res.json();
+      if (!res.ok) throw new Error((d && d.error && d.error.message) || ("HTTP " + res.status));
+      if (d && d.id) S.settings.gdriveFileId = d.id;
+      S.settings.gdriveLastAt = nowISO();
+      S.settings.lastBackupAt = nowISO();
+      if (window.__atmLogAudit) window.__atmLogAudit("نسخ Google Drive", fileName);
+      save(); render();
+      if (!silent) toast("☁️ تم حفظ النسخة الاحتياطية في Google Drive (" + fileName + ")");
+    } catch (e) {
+      if (!silent) toast("⚠️ تعذر النسخ إلى Google Drive: " + (e.message || "خطأ"));
+    }
+  };
+
+  window.listGoogleDriveBackupsV11 = async function(){
+    const box = $("gd11_files_box");
+    try {
+      const tok = _gdToken || await requestDriveToken(false);
+      if (!tok) return;
+      if (box) box.innerHTML = "<p class='sub'>⏳ جارٍ جلب النسخ المحفوظة من Google Drive...</p>";
+      const q = encodeURIComponent("mimeType='application/json' and trashed=false");
+      const r = await fetch("https://www.googleapis.com/drive/v3/files?pageSize=12&orderBy=modifiedTime%20desc&fields=files(id,name,modifiedTime,size)&q=" + q, {
+        headers: { "Authorization": "Bearer " + tok }
+      });
+      const d = await r.json();
+      if (!r.ok) throw new Error((d && d.error && d.error.message) || ("HTTP " + r.status));
+      const files = (d && d.files) || [];
+      if (!box) return;
+      if (!files.length) {
+        box.innerHTML = emptyBox("☁️", "لا توجد نسخ احتياطية منشأة عبر هذا التطبيق في Google Drive بعد");
+        return;
+      }
+      box.innerHTML = files.map(f =>
+        "<div class='item'><div class='grow'><b>" + esc(f.name) + "</b>" +
+        "<div class='sub'>" + esc(String(f.modifiedTime || "").slice(0, 16).replace("T", " ")) +
+        (f.size ? " • " + Math.round(Number(f.size) / 1024) + " KB" : "") + "</div></div>" +
+        "<button class='btn warn sm' onclick=\"restoreFromGoogleDriveFileV11('" + esc(f.id) + "','" + esc(f.name) + "')\">⬇️ استعادة</button></div>"
+      ).join("");
+    } catch (e) {
+      if (box) box.innerHTML = "<p class='sub'>⚠️ " + esc(e.message || "تعذر الجلب") + "</p>";
+    }
+  };
+
+  window.restoreFromGoogleDriveFileV11 = async function(fileId, fileName){
+    if (!canAdmV11()) return;
+    try {
+      const tok = _gdToken || await requestDriveToken(false);
+      if (!tok) return;
+      const r = await fetch("https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(fileId) + "?alt=media", {
+        headers: { "Authorization": "Bearer " + tok }
+      });
+      const parsed = await r.json();
+      const data = parsed && parsed.data ? parsed.data : parsed;
+      if (!data || typeof data !== "object" || !data.settings) throw new Error("ملف غير متوافق");
+      if (!confirm("استعادة نسخة Drive «" + fileName + "» ستستبدل بيانات المحل الحالي على هذا الجهاز. ستُحفظ نسخة أمان محلية من البيانات الحالية قبل الاستبدال. متابعة؟")) return;
+      try { localStorage.setItem("ATM_ERP_V11_PRERESTORE_BACKUP", JSON.stringify({ at: nowISO(), storeKey: STORE_KEY, data: S })); } catch (_) {}
+      S = normalizeState(data, currentUser ? currentUser.businessName : "");
+      if (window.__atmLogAudit) window.__atmLogAudit("استعادة Google Drive", fileName);
+      save(); closeModal(); render();
+      toast("✅ تم استبدال واستعادة البيانات من نسخة Google Drive: " + fileName);
+    } catch (e) {
+      toast("تعذرت الاستعادة من Drive: " + e.message);
+    }
+  };
+
+  window.openGoogleDriveManagerModal = function(){
+    if (!canAdmV11()) return toast("صلاحية المالك أو المدير فقط");
+    const cid = S.settings.gdriveClientId || "";
+    const sched = S.settings.gdriveSchedule || "off";
+    const lastAt = S.settings.gdriveLastAt ? S.settings.gdriveLastAt.slice(0, 16).replace("T", " ") : "لم يُرفع بعد";
+
+    openModal("☁️ النسخ الاحتياطي التلقائي المجدول إلى Google Drive",
+      "<p class='sub' style='line-height:1.8'>يرفع نسخة JSON عبر اتصال HTTPS مباشرةً من متصفحك إلى حسابك الشخصي في Google Drive بصلاحية <code>drive.file</code> المحدودة (لا يرى ملفات أخرى في حسابك)، بمعرّف OAuth Client ID من حسابك أنت. النسخة ليست مشفّرة إضافياً داخل الملف، فاحمِ حساب Google نفسه. الجدولة التلقائية تعمل أثناء فتح التطبيق وبعد تفويض Google في الجلسة الحالية فقط (توكن Google لا يُحفظ على الجهاز)، فهي ليست نسخاً بالخلفية عند إغلاق التطبيق.</p>" +
+      "<label>معرّف Google OAuth Client ID (من Google Cloud Console)</label>" +
+      "<input id='gd11_cid' placeholder='123456789-xxxx.apps.googleusercontent.com' value='" + esc(cid) + "'>" +
+      "<div class='grid2'><div><label>جدول النسخ التلقائي</label><select id='gd11_sched'>" +
+      [["off","يدوي فقط"],["6h","كل 6 ساعات تلقائياً"],["daily","يومياً تلقائياً"],["weekly","أسبوعياً تلقائياً"]].map(x =>
+        "<option value='" + x[0] + "'" + (sched === x[0] ? " selected" : "") + ">" + x[1] + "</option>"
+      ).join("") + "</select></div>" +
+      "<div><label>سياسة حفظ الملفات</label><select id='gd11_keep'>" +
+      "<option value='1'" + (S.settings.gdriveKeepVersions ? " selected" : "") + ">ملف مؤرخ جديد لكل نسخة (سجل نسخ)</option>" +
+      "<option value='0'" + (!S.settings.gdriveKeepVersions ? " selected" : "") + ">تحديث نفس الملف الأخير فقط</option></select></div></div>" +
+      "<label style='display:flex;align-items:center;gap:8px;margin:6px 0 12px'><input type='checkbox' id='gd11_zclose' style='width:auto;margin:0' " +
+      (S.settings.gdriveOnZClose ? "checked" : "") + "> رفع نسخة تلقائية إلى Google Drive فور كل إقفال صندوق يومي (Z-Report)</label>" +
+      "<div class='sub' style='margin-bottom:10px'>آخر نسخ إلى Google Drive: <b>" + esc(lastAt) + "</b></div>" +
+      "<div class='grid2'>" +
+      "<button class='btn ok' onclick='saveGDrivePrefsV11(true)'>☁️ حفظ ونسخ الآن إلى Drive</button>" +
+      "<button class='btn sec' onclick='saveGDrivePrefsV11(false)'>💾 حفظ الجدولة فقط</button></div>" +
+      "<button class='btn sec block' style='margin-top:8px' onclick='listGoogleDriveBackupsV11()'>📂 عرض واستعادة النسخ السابقة من Google Drive</button>" +
+      "<div id='gd11_files_box' style='margin-top:10px'></div>");
+  };
+
+  window.saveGDrivePrefsV11 = function(runNow){
+    S.settings.gdriveClientId = val("gd11_cid");
+    S.settings.gdriveSchedule = val("gd11_sched") || "off";
+    S.settings.gdriveKeepVersions = val("gd11_keep") === "1";
+    S.settings.gdriveOnZClose = !!($("gd11_zclose") && $("gd11_zclose").checked);
+    save();
+    if (runNow) backupNowToGoogleDriveV11(false);
+    else { closeModal(); render(); toast("حُفظت جدولة Google Drive"); }
+  };
+
+  /* مؤقت الجدولة التلقائية لـ Google Drive (يدعم 6 ساعات / يومياً / أسبوعياً + عند إقفال الصندوق) */
+  setInterval(() => {
+    if (!currentUser && !isGuest) return;
+    const sched = S.settings && S.settings.gdriveSchedule;
+    if (!sched || sched === "off" || !S.settings.gdriveClientId || !_gdToken) return;
+    const last = S.settings.gdriveLastAt ? new Date(S.settings.gdriveLastAt).getTime() : 0;
+    const ms = sched === "6h" ? 21600000 : (sched === "weekly" ? 604800000 : 86400000);
+    if (Date.now() - last >= ms) backupNowToGoogleDriveV11(true);
+  }, 120000);
+
+  if (typeof window.saveCashClosing === "function") {
+    const _v10SaveCashClosing = window.saveCashClosing;
+    window.saveCashClosing = function(){
+      const before = (S.cashClosings || []).length;
+      _v10SaveCashClosing();
+      if ((S.cashClosings || []).length > before && S.settings.gdriveOnZClose && S.settings.gdriveClientId) {
+        backupNowToGoogleDriveV11(true);
+      }
+    };
+  }
+
+  /* ==================== ٤. قوالب واتساب المخصصة + إعادة محاولة الرسائل المتعذرة ==================== */
+  window.formatWaTemplateV11 = function(tplKey, vars){
+    const tpls = (S.settings && S.settings.whatsappTemplates) || {};
+    let out = tpls[tplKey] || "";
+    if (!out) return "";
+    const map = Object.assign({ "{الترويسة}": bizHeaderText() }, vars || {});
+    Object.keys(map).forEach(k => { out = out.split(k).join(String(map[k] === undefined ? "" : map[k])); });
+    return out;
+  };
+
+  const _v10OpenWaModal = window.openWhatsAppApiModal;
+  window.openWhatsAppApiModal = function(){
+    _v10OpenWaModal();
+    const box = $("modalBox"); if (!box) return;
+    const tpls = S.settings.whatsappTemplates || {};
+    const failedCnt = (S.whatsappLogs || []).filter(l => String(l.status || "").indexOf("تعذر") >= 0).length;
+    const extra = document.createElement("div");
+    extra.style.marginTop = "12px";
+    extra.innerHTML =
+      "<details><summary style='cursor:pointer;font-weight:800;color:var(--navy)'>📝 تخصيص قوالب رسائل واتساب التلقائية</summary>" +
+      "<div style='margin-top:8px'><p class='sub'>المتغيرات المتاحة: <code>{الترويسة}</code> <code>{العميل}</code> <code>{الرقم}</code> <code>{المبلغ}</code> <code>{المتبقي}</code> <code>{الحالة}</code> <code>{الجهاز}</code> <code>{الرابط}</code> <code>{الختم}</code></p>" +
+      "<label>قالب فاتورة البيع</label><textarea id='wa_tpl_inv' rows='3'>" + esc(tpls.invoice || "") + "</textarea>" +
+      "<label>قالب تحديث حالة الصيانة</label><textarea id='wa_tpl_tk' rows='3'>" + esc(tpls.ticket || "") + "</textarea>" +
+      "<label>قالب تحديث طلب التوصيل</label><textarea id='wa_tpl_dlv' rows='3'>" + esc(tpls.delivery || "") + "</textarea>" +
+      "<button class='btn sec block' onclick='saveWaTemplatesV11()'>💾 حفظ القوالب المخصصة</button></div></details>" +
+      (failedCnt ? "<button class='btn warn block' style='margin-top:10px' onclick='retryFailedWhatsAppLogs()'>🔄 إعادة إرسال الإشعارات المتعذرة (" + failedCnt + ")</button>" : "");
+    box.appendChild(extra);
+  };
+
+  const WA_TPL_DEFAULTS_V11 = {
+    invoice: "{الترويسة}\nمرحباً {العميل}، نشكركم لتسوقكم معنا.\nفاتورة رقم: {الرقم}\nالإجمالي: {المبلغ}\nالمتبقي: {المتبقي}\nختم التحقق QR: {الختم}",
+    ticket: "{الترويسة}\nمرحباً {العميل}، تحديث حالة جهازكم ({الجهاز} — {الرقم}):\nالحالة الآن: *{الحالة}*\nرابط المتابعة المباشر:\n{الرابط}",
+    delivery: "{الترويسة}\nمرحباً {العميل}، تحديث طلب التوصيل ({الرقم}):\nالحالة: *{الحالة}*\nالمندوب: {السائق}"
+  };
+  const _v10DispatchWa = window.dispatchOfficialWhatsApp;
+  window.dispatchOfficialWhatsApp = function(phone, messageText, eventType, refNo){
+    try {
+      const kind = String(eventType || "").replace(" (إعادة)", "");
+      const tplKey = kind === "فاتورة بيع" ? "invoice" : kind === "تحديث صيانة" ? "ticket" : kind === "تحديث توصيل" ? "delivery" : "";
+      const tpl = tplKey && S.settings && S.settings.whatsappTemplates ? S.settings.whatsappTemplates[tplKey] : "";
+      if (tplKey && tpl && tpl !== WA_TPL_DEFAULTS_V11[tplKey]) {
+        let vars = { "{الرقم}": refNo || "" };
+        if (tplKey === "invoice") {
+          const sale = (S.sales || []).find(x => x.number === refNo);
+          if (sale) vars = Object.assign(vars, { "{العميل}": sale.customerName || "", "{المبلغ}": money(saleNetTotal(S, sale), sale.currency), "{المتبقي}": money(remaining(saleNetTotal(S, sale), salePaidNet(S, sale)), sale.currency), "{الختم}": sale.qrSeal || "" });
+        } else if (tplKey === "ticket") {
+          const tk = (S.tickets || []).find(x => x.number === refNo);
+          if (tk) vars = Object.assign(vars, { "{العميل}": tk.customerName || "", "{الجهاز}": tk.device || "", "{الحالة}": tk.status || "", "{الرابط}": (typeof buildTicketTrackingUrl === "function" ? buildTicketTrackingUrl(tk.id) : "") });
+        } else {
+          const od = (S.deliveryOrders || []).find(x => x.number === refNo);
+          if (od) vars = Object.assign(vars, { "{العميل}": od.customerName || "", "{الحالة}": od.status || "", "{السائق}": od.driverName || "" });
+        }
+        const rendered = formatWaTemplateV11(tplKey, vars);
+        if (rendered) messageText = rendered;
+      }
+    } catch (_) {}
+    return _v10DispatchWa(phone, messageText, eventType, refNo);
+  };
+
+  window.saveWaTemplatesV11 = function(){
+    S.settings.whatsappTemplates = {
+      invoice: $("wa_tpl_inv") ? $("wa_tpl_inv").value : S.settings.whatsappTemplates.invoice,
+      ticket: $("wa_tpl_tk") ? $("wa_tpl_tk").value : S.settings.whatsappTemplates.ticket,
+      delivery: $("wa_tpl_dlv") ? $("wa_tpl_dlv").value : S.settings.whatsappTemplates.delivery
+    };
+    save(); toast("✅ حُفظت قوالب رسائل واتساب");
+  };
+
+  window.retryFailedWhatsAppLogs = async function(){
+    const failed = (S.whatsappLogs || []).filter(l => String(l.status || "").indexOf("تعذر") >= 0).slice(0, 10);
+    if (!failed.length) return toast("لا توجد إشعارات متعذرة");
+    let okCount = 0;
+    for (const item of failed) {
+      const ok = await dispatchOfficialWhatsApp(item.phone, item.text, item.eventType + " (إعادة)", item.refNo);
+      if (ok) { item.status = "أُعيد الإرسال بنجاح ✓"; okCount++; }
+    }
+    save(); openWhatsAppApiModal();
+    toast("تمت إعادة محاولة " + failed.length + " إشعار (نجح: " + okCount + ")");
+  };
+
+  /* ==================== ٥. تحسينات إقفال السنة المالية: تدقيق التوازن + طباعة شهادة الإقفال والأرصدة الافتتاحية ==================== */
+  const _v10OpenFiscalModal = window.openFiscalYearCloseModal;
+  window.openFiscalYearCloseModal = function(){
+    _v10OpenFiscalModal();
+    const box = $("modalBox"); if (!box) return;
+    /* فحص توازن دفتر اليومية قبل الإقفال */
+    const jTotals = journalTotals(S.journal);
+    const unbalanced = Object.keys(jTotals).filter(c => Math.abs(jTotals[c].debit - jTotals[c].credit) >= 0.01);
+    const auditBanner = document.createElement("div");
+    auditBanner.className = "card";
+    auditBanner.style.background = unbalanced.length ? "#fde8e6" : "var(--bg)";
+    auditBanner.innerHTML = unbalanced.length
+      ? "<b>⚠️ تنبيه مراجعة قبل الإقفال:</b> يوجد فرق في توازن القيود للعملة: " + unbalanced.join("، ")
+      : "<b>✅ فحص ميزان المراجعة قبل الإقفال:</b> جميع دفاتر العملات متوازنة تماماً وجاهزة للترحيل.";
+    box.insertBefore(auditBanner, box.children[1] || null);
+
+    if ((S.fiscalClosings || []).length) {
+      const last = S.fiscalClosings[0];
+      const certBtn = document.createElement("button");
+      certBtn.className = "btn sec block";
+      certBtn.style.marginTop = "8px";
+      certBtn.innerHTML = "🖨️ طباعة محضر الإقفال والأرصدة الافتتاحية المرحلة (" + esc(last.number) + ")";
+      certBtn.onclick = () => printFiscalClosingCertificate(last.id);
+      box.appendChild(certBtn);
+    }
+  };
+
+  window.printFiscalClosingCertificate = function(fyId){
+    const fc = (S.fiscalClosings || []).find(x => x.id === fyId); if (!fc) return;
+    const ob = fc.openingBalances || {};
+    let html = bizHeaderHtml() +
+      "<h3 style='text-align:center'>محضر إقفال السنة المالية وترحيل الأرصدة الافتتاحية (" + esc(fc.number) + ")</h3>" +
+      "<p>السنة المالية المقفلة: <b>" + esc(fc.yearLabel) + "</b> | تاريخ الإقفال: <b>" + esc(fc.closeDate) + "</b></p>" +
+      "<table><tr><th>العملة</th><th>النقدية والبنوك</th><th>المخزون بالتكلفة</th><th>ذمم مدينة (لنا)</th><th>ذمم دائنة (علينا)</th><th>صافي الربح المرحّل</th></tr>" +
+      Object.keys(CURS).filter(c => ob[c] && (ob[c].cash || ob[c].inventory || ob[c].receivables || ob[c].payables || ob[c].retainedNet)).map(c =>
+        "<tr><td><b>" + curLabel(c) + "</b></td><td>" + fmt(ob[c].cash) + "</td><td>" + fmt(ob[c].inventory) + "</td><td>" +
+        fmt(ob[c].receivables) + "</td><td>" + fmt(ob[c].payables) + "</td><td class='money'>" + fmt(ob[c].retainedNet) + "</td></tr>"
+      ).join("") + "</table>" +
+      "<p style='margin-top:18px'>اعتماد المدير العام / المحاسب: .................................</p>";
+    $("printArea").innerHTML = html;
+    window.print();
+  };
+
+  /* ==================== ٦. تعزيز التنبؤ الذكي: تصنيف ABC للأصناف والربحية + ذروة أيام الأسبوع ==================== */
+  function computeAbcAndPeakInsights(state){
+    const prodStats = {};
+    (state.sales || []).forEach(s => {
+      (s.items || []).forEach(it => {
+        const netQ = Math.max(0, parseNum(it.qty) - returnedQtyFor(state, s, it));
+        if (netQ <= 0) return;
+        const k = it.productId + "|" + s.currency;
+        if (!prodStats[k]) prodStats[k] = { name: it.name, currency: s.currency, qty: 0, rev: 0, profit: 0 };
+        const rev = round2(netQ * parseNum(it.price));
+        const cost = round2(netQ * parseNum(it.cost));
+        prodStats[k].qty += netQ;
+        prodStats[k].rev = round2(prodStats[k].rev + rev);
+        prodStats[k].profit = round2(prodStats[k].profit + (rev - cost));
+      });
+    });
+
+    const abcByCur = {};
+    Object.keys(CURS).forEach(cur => {
+      const list = Object.values(prodStats).filter(x => x.currency === cur && x.rev > 0).sort((a, b) => b.rev - a.rev);
+      if (!list.length) return;
+      const totalRev = list.reduce((a, x) => a + x.rev, 0) || 1;
+      let cum = 0;
+      abcByCur[cur] = list.map(x => {
+        const shareBefore = cum / totalRev;
+        cum += x.rev;
+        const cls = shareBefore < 0.72 ? "A" : (shareBefore < 0.92 ? "B" : "C");
+        return Object.assign({}, x, { cls, pct: Math.round((x.rev / totalRev) * 100) });
+      });
+    });
+
+    const dayNames = ["الأحد","الإثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];
+    const dayCounts = [0,0,0,0,0,0,0];
+    (state.sales || []).forEach(s => {
+      const d = new Date(String(s.date).slice(0, 10) + "T00:00:00");
+      if (!isNaN(d.getTime())) dayCounts[d.getDay()]++;
+    });
+    let bestDayIdx = 0;
+    dayCounts.forEach((cnt, idx) => { if (cnt > dayCounts[bestDayIdx]) bestDayIdx = idx; });
+    const peakDay = dayCounts[bestDayIdx] > 0 ? (dayNames[bestDayIdx] + " (" + dayCounts[bestDayIdx] + " فاتورة)") : "تظهر بعد تسجيل المبيعات";
+    return { abcByCur, peakDay };
+  }
+
+  /* ==================== ٧. تعزيز رابط العميل (#portal=...) + تدوير الرمز + مشاركة مباشرة من الفاتورة والصيانة ==================== */
+  window.rotateCustomerPortalToken = function(customerId){
+    const cu = (S.customers || []).find(c => c.id === customerId); if (!cu) return;
+    const arr = new Uint8Array(16);
+    try { crypto.getRandomValues(arr); cu.portalToken = "cprt_" + Array.from(arr, b => b.toString(16).padStart(2, "0")).join(""); }
+    catch (_) { cu.portalToken = "cprt_" + uid("pt"); }
+    save();
+    openCustomerPortalShareModal(customerId);
+    toast("🔄 تم توليد رابط جديد وإلغاء الرابط السابق للعميل");
+  };
+
+  const _v10OpenPortalShare = window.openCustomerPortalShareModal;
+  window.openCustomerPortalShareModal = function(customerId){
+    _v10OpenPortalShare(customerId);
+    const box = $("modalBox"); if (!box) return;
+    const rotBtn = document.createElement("button");
+    rotBtn.className = "btn sec block";
+    rotBtn.style.marginTop = "8px";
+    rotBtn.innerHTML = "🔄 تدوير الرابط (إلغاء الرابط القديم وإصدار رابط جديد)";
+    rotBtn.onclick = () => rotateCustomerPortalToken(customerId);
+    box.appendChild(rotBtn);
+  };
+
+  window.sharePortalForCustomerByName = function(name, phone){
+    let cu = (S.customers || []).find(c =>
+      (name && c.name.toLowerCase() === String(name).toLowerCase()) ||
+      (phone && c.phone && String(c.phone).replace(/\D/g, "") === String(phone).replace(/\D/g, ""))
+    );
+    if (!cu && name && name !== "عميل نقدي") {
+      cu = { id: uid("cu"), name, phone: phone || "", notes: "", tier: "retail", loyaltyPoints: 0 };
+      S.customers.unshift(cu);
+      save();
+    }
+    if (!cu) return toast("حدد اسم العميل في الفاتورة أولاً لإنشاء رابط متابعة خاص به");
+    openCustomerPortalShareModal(cu.id);
+  };
+
+  /* إضافة زر رابط بوابة العميل داخل نافذة الفاتورة ونافذة تذكرة الصيانة + ختم QR في إيصال الصيانة */
+  const _v10ReceiptHtml = receiptHtml;
+  receiptHtml = function(t){
+    const base = _v10ReceiptHtml(t);
+    if (!t || typeof generateQrSvg !== "function") return base;
+    const secret = (S.settings && S.settings.qrSignSecret) || "atm_v11";
+    const seal = fallbackHash([S.settings.name || "ERP", t.number, t.date, round2(t.cost), t.currency, secret].join("|")).slice(2, 12).toUpperCase();
+    const qrPayload = ["ATM10-SRV", (S.settings.name || "ورشة").replace(/\|/g, " "), t.number, t.date, round2(t.cost), t.currency, t.status, seal].join("|");
+    const svg = generateQrSvg(qrPayload);
+    if (!svg) return base;
+    return base + "<div class='qr-box-v10'>" + svg + "<div style='font-size:10px;color:#334155;margin-top:3px'>ختم إيصال الصيانة: <b>" + esc(seal) + "</b></div></div>";
+  };
+
+  const _v10ShowInvoice = showInvoice;
+  showInvoice = function(id){
+    _v10ShowInvoice(id);
+    const s = S.sales.find(x => x.id === id);
+    const box = $("modalBox");
+    if (!s || !box || !s.customerName || s.customerName === "عميل نقدي") return;
+    const pBtn = document.createElement("button");
+    pBtn.className = "btn sec block";
+    pBtn.style.marginTop = "8px";
+    pBtn.innerHTML = "📱 رابط العميل لمتابعة صيانته وأقساطه وفواتيره دون حساب";
+    pBtn.onclick = () => sharePortalForCustomerByName(s.customerName, s.phone);
+    box.insertBefore(pBtn, box.lastElementChild);
+  };
+
+  const _v10TicketDetail = ticketDetail;
+  ticketDetail = function(id){
+    _v10TicketDetail(id);
+    const t = S.tickets.find(x => x.id === id);
+    const box = $("modalBox");
+    if (!t || !box) return;
+    const pBtn = document.createElement("button");
+    pBtn.className = "btn sec block";
+    pBtn.style.marginTop = "8px";
+    pBtn.innerHTML = "📱 إرسال رابط العميل الشامل (صيانته + أقساطه + نقاطه)";
+    pBtn.onclick = () => sharePortalForCustomerByName(t.customerName, t.phone);
+    box.appendChild(pBtn);
+  };
+
+  /* ==================== ٨. تحسينات التوصيل والسائقين: مناطق التوصيل + كشف تسليم السائق + تصفية COD مجمعة ==================== */
+  window.openDriverManifestModal = function(){
+    const drivers = S.drivers || [];
+    const unsettledByDrv = drivers.map(d => {
+      const ords = (S.deliveryOrders || []).filter(o => o.driverId === d.id);
+      const active = ords.filter(o => ["مع السائق","في الطريق"].indexOf(o.status) >= 0);
+      const codPending = ords.filter(o => o.status === "تم التسليم" && !o.codSettled && parseNum(o.codAmount) > 0);
+      const codTotals = totalsByCurrency(codPending, o => o.codAmount, o => o.currency);
+      return { driver: d, active, codPending, codTotals };
+    });
+
+    openModal("📋 كشوف تسليم السائقين وتصفية العهد المجمّعة",
+      "<button class='btn sec block' style='margin-bottom:10px' onclick='manageDeliveryZonesModal()'>📍 ضبط مناطق وأسعار التوصيل السريعة</button>" +
+      (!unsettledByDrv.length ? emptyBox("🛵", "أضف سائقين أولاً من دليل السائقين") :
+        unsettledByDrv.map(row =>
+          "<div class='card'><div style='display:flex;justify-content:space-between;align-items:center'><b>🛵 " + esc(row.driver.name) + "</b>" +
+          "<span class='badge blue'>جاري معه: " + row.active.length + "</span></div>" +
+          "<div class='sub' style='margin-top:4px'>عهدة COD مسلّمة بانتظار التوريد (" + row.codPending.length + " طلب): <b>" + esc(moneyLines(row.codTotals)) + "</b></div>" +
+          "<div class='row' style='margin-top:8px'>" +
+          "<button class='btn sec sm' onclick=\"printDriverRunSheet('" + row.driver.id + "')\">🖨️ طباعة كشف السائق</button>" +
+          (row.codPending.length ? "<button class='btn ok sm' onclick=\"bulkSettleDriverCod('" + row.driver.id + "')\">💵 توريد كل العهدة</button>" : "") +
+          "</div></div>"
+        ).join("")));
+  };
+
+  window.manageDeliveryZonesModal = function(){
+    const zones = S.deliveryZones || [];
+    openModal("📍 مناطق وأسعار التوصيل الجاهزة",
+      "<p class='sub'>تسهّل تعبئة رسوم التوصيل تلقائياً عند إنشاء طلب خارجي:</p>" +
+      zones.map((z, idx) =>
+        "<div class='grid2'><div><label>اسم المنطقة #" + (idx + 1) + "</label><input id='dz_n_" + idx + "' value='" + esc(z.name) + "'></div>" +
+        "<div><label>رسوم التوصيل الافتراضية</label><input id='dz_f_" + idx + "' inputmode='decimal' value='" + parseNum(z.fee) + "'></div></div>"
+      ).join("") +
+      "<button class='btn ok block' onclick='saveDeliveryZonesV11()'>💾 حفظ المناطق</button>");
+  };
+
+  window.saveDeliveryZonesV11 = function(){
+    (S.deliveryZones || []).forEach((z, idx) => {
+      if ($("dz_n_" + idx)) z.name = val("dz_n_" + idx) || z.name;
+      if ($("dz_f_" + idx)) z.fee = Math.max(0, round2(num("dz_f_" + idx)));
+    });
+    save(); closeModal(); toast("حُفظت مناطق التوصيل");
+  };
+
+  window.printDriverRunSheet = function(driverId){
+    const d = (S.drivers || []).find(x => x.id === driverId); if (!d) return;
+    const ords = (S.deliveryOrders || []).filter(o => o.driverId === driverId && ["مع السائق","في الطريق","تم التسليم"].indexOf(o.status) >= 0 && !o.codSettled);
+    const html = bizHeaderHtml() +
+      "<h3>كشف مهام وتحصيل السائق: " + esc(d.name) + " (" + esc(d.phone) + ") — " + todayStr() + "</h3>" +
+      (ords.length ? "<table><tr><th>الطلب</th><th>العميل والهاتف</th><th>العنوان</th><th>الحالة</th><th>التحصيل COD</th><th>توقيع العميل</th></tr>" +
+        ords.map(o => "<tr><td><b>" + esc(o.number) + "</b></td><td>" + esc(o.customerName) + "<br>" + esc(o.phone || "") + "</td><td>" +
+          esc(o.address) + "</td><td>" + esc(o.status) + "</td><td class='money'>" + money(o.codAmount, o.currency) + "</td><td>............</td></tr>").join("") + "</table>"
+        : "<p>لا توجد طلبات نشطة غير مصفّاة لهذا السائق.</p>");
+    $("printArea").innerHTML = html;
+    window.print();
+  };
+
+  window.bulkSettleDriverCod = function(driverId){
+    if (isClosedDateV11(todayStr())) return toast("🔒 تاريخ اليوم ضمن سنة مالية مقفلة حتى " + S.settings.closedThroughDate);
+    const pending = (S.deliveryOrders || []).filter(o => o.driverId === driverId && o.status === "تم التسليم" && !o.codSettled && parseNum(o.codAmount) > 0);
+    if (!pending.length) return toast("لا توجد مبالغ COD غير مصفاة لهذا السائق");
+    let settledCount = 0;
+    pending.forEach(o => {
+      const acc = S.accounts.find(a => a.currency === o.currency);
+      if (!acc) return;
+      const amt = round2(parseNum(o.codAmount));
+      const feePortion = Math.min(amt, round2(parseNum(o.deliveryFee)));
+      const salePortion = round2(amt - feePortion);
+      if (o.saleId && salePortion > 0) {
+        addTx({ type: "income", category: "مبيعات", amount: salePortion, currency: o.currency, accountId: acc.id, notes: "توريد مجمع توصيل " + o.number, refType: "sale", refId: o.saleId });
+      } else if (salePortion > 0) {
+        addTx({ type: "income", category: "طلبات توصيل", amount: salePortion, currency: o.currency, accountId: acc.id, notes: "توريد مجمع " + o.number, refType: "delivery", refId: o.id });
+      }
+      if (feePortion > 0) {
+        addTx({ type: "income", category: "رسوم توصيل", amount: feePortion, currency: o.currency, accountId: acc.id, notes: "رسوم توصيل " + o.number, refType: "deliveryFee", refId: o.id });
+      }
+      addJournal(todayStr(), "توريد عهدة سائق مجمعة — " + o.number, o.currency, [
+        { account: cashAccountName(acc.id), debit: amt, credit: 0 },
+        { account: "ذمم عملاء", debit: 0, credit: amt }
+      ]);
+      o.codSettled = true; o.settledAt = todayStr();
+      settledCount++;
+    });
+    save(); closeModal(); render();
+    toast("✅ تم توريد وتصفية " + settledCount + " طلب توصيل في الصناديق المقابلة");
+  };
+
+  /* إضافة اختيار المنطقة الجاهزة في نموذج طلب التوصيل */
+  const _v10DeliveryForm = window.deliveryOrderForm;
+  window.deliveryOrderForm = function(saleIdOpt){
+    _v10DeliveryForm(saleIdOpt);
+    const addrInput = $("dlv_addr");
+    if (!addrInput || !(S.deliveryZones || []).length) return;
+    const zBar = document.createElement("div");
+    zBar.className = "row";
+    zBar.style.marginBottom = "8px";
+    zBar.innerHTML = (S.deliveryZones || []).map(z =>
+      "<button type='button' class='btn sec sm' onclick=\"if($('dlv_fee')){$('dlv_fee').value=" + parseNum(z.fee) + ";}if($('dlv_addr')&&!$('dlv_addr').value)$('dlv_addr').value='" + esc(z.name) + " — ';\">📍 " +
+      esc(z.name) + (parseNum(z.fee) > 0 ? " (" + fmt(z.fee) + ")" : "") + "</button>"
+    ).join("");
+    addrInput.parentNode.insertBefore(zBar, addrInput);
+  };
+
+  /* ==================== ٩. شارة التقييم الائتماني المباشرة داخل سلة الكاشير والمتجر عند البيع الآجل ==================== */
+  window.refreshCartCreditBadgeV11 = function(){
+    const boxId = "v11_cart_credit_box";
+    let box = $(boxId);
+    const payEl = $("cart_paytype");
+    const custEl = $("cart_customer");
+    if (!payEl || !custEl) return;
+    if (!box) {
+      box = document.createElement("div");
+      box.id = boxId;
+      payEl.parentNode.insertBefore(box, payEl.nextSibling);
+    }
+    if (payEl.value === "full") { box.innerHTML = ""; return; }
+    const cname = custEl.value.trim(), cphone = $("cart_phone") ? $("cart_phone").value.trim() : "";
+    if (!cname && !cphone) {
+      box.innerHTML = "<div class='sub' style='color:var(--warn);margin-bottom:8px'>ℹ️ أدخل اسم أو هاتف العميل لعرض تقييمه الائتماني وسجل سداده قبل البيع الآجل.</div>";
+      return;
+    }
+    const cr = computeCustomerCreditScore(S, cname, cphone, todayStr());
+    if (!cr) { box.innerHTML = ""; return; }
+    box.innerHTML = "<div class='credit-meter' style='margin:6px 0 10px'>" +
+      "<div class='credit-ring' style='width:44px;height:44px;font-size:14px;background:" + cr.color + "'>" + cr.score + "</div>" +
+      "<div class='grow'><b>الجدارة الائتمانية: <span class='badge " + cr.badgeCls + "'>" + esc(cr.grade) + "</span></b>" +
+      "<div class='sub'>دفعة أولى موصى بها: <b>" + cr.recDownPct + "٪</b>" + (cr.reasons[0] ? " • " + esc(cr.reasons[0]) : "") + "</div></div></div>";
+  };
+
+  document.addEventListener("input", (e) => {
+    if (e.target && (e.target.id === "cart_customer" || e.target.id === "cart_phone")) refreshCartCreditBadgeV11();
+  });
+  document.addEventListener("change", (e) => {
+    if (e.target && e.target.id === "cart_paytype") refreshCartCreditBadgeV11();
+  });
+
+  /* ==================== ١٠. تعزيز لوحة المالك متعددة المحلات: إعادة تسمية المحل + نسخ كتالوج الأصناف لمحل جديد ==================== */
+  const _v10CreateStoreModal = window.createNewOwnerStoreModal;
+  window.createNewOwnerStoreModal = function(){
+    _v10CreateStoreModal();
+    const box = $("modalBox"); if (!box) return;
+    const chk = document.createElement("label");
+    chk.style.cssText = "display:flex;align-items:center;gap:8px;margin:8px 0 12px;font-weight:600";
+    chk.innerHTML = "<input type='checkbox' id='ns_clone_cat' style='width:auto;margin:0' checked> نسخ تعريفات وفئات وأسعار الأصناف من المحل الحالي (بكميات صفرية لتسريع التأسيس)";
+    const btn = box.querySelector("button.btn.ok");
+    if (btn) box.insertBefore(chk, btn);
+  };
+
+  const _v10ConfirmCreateStore = window.confirmCreateOwnerStore;
+  window.confirmCreateOwnerStore = function(){
+    const wantClone = !!($("ns_clone_cat") && $("ns_clone_cat").checked);
+    const sourceProds = wantClone ? (S.products || []).map(p => ({
+      id: uid("pr"), name: p.name, sku: p.sku || "", category: p.category || "أخرى",
+      price: p.price, priceWholesale: p.priceWholesale || 0, priceTechnician: p.priceTechnician || 0,
+      cost: p.cost, currency: p.currency, warehouseId: "wh_main",
+      track: p.track, qty: 0, imeis: [], warrantyMonths: p.warrantyMonths || 0, icon: p.icon || ""
+    })) : [];
+    const sourceCats = wantClone ? (S.productCategories || []).slice() : null;
+    const prevId = F.activeStoreId || "main";
+    _v10ConfirmCreateStore();
+    if (wantClone && (F.activeStoreId || "main") !== prevId && sourceProds.length) {
+      S.products = sourceProds;
+      if (sourceCats) S.productCategories = sourceCats;
+      save(); render();
+      toast("🏪 أُنشئ المحل الجديد مع استنساخ كتالوج الأصناف (" + sourceProds.length + " صنف بكمية 0)");
+    }
+  };
+
+  /* ==================== ١١. إعادة ترتيب وتنظيم واجهة تسجيل الدخول بالكامل (vAuth v11) ==================== */
+  vAuth = function(){
+    const users = loadAuth().users;
+    if (!users.length && authTab === "login" && !lockedUsername) authTab = "register";
+    const preUser = lockedUsername || F.authSelectedUser || (users.length === 1 ? users[0].username : "");
+    const selUserObj = users.find(u => preUser && u.username.toLowerCase() === preUser.toLowerCase());
+    const bioTarget = (selUserObj && (selUserObj.biometricCredId || selUserObj.biometricAndroid))
+      ? selUserObj
+      : users.find(u => u.biometricCredId || u.biometricAndroid);
+    const cloudSaved = localStorage.getItem("ATM_ERP_CLOUD_URL") || "";
+    const logoSrc = (S.settings && S.settings.logoDataUrl) ? S.settings.logoDataUrl : "";
+
+    let h = "<div class='v11-auth-container'>" +
+      /* ١. بطاقة الهوية العلوية الأنيقة */
+      "<div class='v11-auth-banner'>" +
+      "<div class='v11-auth-logo'>" + (logoSrc ? "<img src='" + esc(logoSrc) + "' alt='شعار'>" : "🏪") + "</div>" +
+      "<h1>منصة أبوتميم ERP وإدارة المتجر</h1>" +
+      "<p>مبيعات POS • تقسيط وائتمان • مخزون IMEI • صيانة • محاسبة متعددة المحلات — v" + V11_VERSION + "</p>" +
+      "<div class='v11-auth-badges'>" +
+      "<span>🔒 حسابات محلية معزولة</span>" +
+      "<span>💱 عملات منفصلة YER/SAR/USD</span>" +
+      "<span>☁️ مزامنة اختيارية بخادمك وDrive بحسابك</span></div></div>" +
+
+      /* ٢. شريط التبديل الواضح بين الدخول وإنشاء الحساب */
+      "<div class='auth-seg' role='tablist'>" +
+      "<button class='" + (authTab === "login" ? "on" : "") + "' onclick=\"authTab='login';render()\">🔓 تسجيل الدخول" + (users.length ? " (" + users.length + ")" : "") + "</button>" +
+      "<button class='" + (authTab === "register" ? "on" : "") + "' onclick=\"authTab='register';render()\">✨ إنشاء حساب نشاط</button></div>" +
+
+      /* ٣. بطاقة النموذج الرئيسية النظيفة */
+      "<div class='v11-auth-card'>";
+
+    if (authTab === "login") {
+      if (lockedUsername) {
+        h += "<div class='parked-banner' style='margin-bottom:12px'>🔒 <b>الجلسة مقفلة لحماية المحل</b> — أدخل كلمة سر <b>" + esc(lockedUsername) + "</b> أو البصمة للمتابعة.</div>";
+      }
+      if (users.length) {
+        h += "<label>الحسابات المحفوظة على هذا الجهاز</label><div class='acc-picker-grid'>" +
+          users.map(u => {
+            const isSel = preUser && preUser.toLowerCase() === u.username.toLowerCase();
+            const initCh = String(u.businessName || u.username || "أ").trim().slice(0, 1).toUpperCase();
+            const hasBio = !!(u.biometricCredId || u.biometricAndroid);
+            return "<button type='button' class='acc-chip " + (isSel ? "on" : "") + "' onclick=\"pickAuthAccount(decodeURIComponent('" + encodeURIComponent(u.username).replace(/'/g, "%27") + "'))\">" +
+              "<span class='acc-avatar'>" + esc(initCh) + "</span>" +
+              "<span class='acc-meta'><b>" + esc(u.businessName || u.username) + "</b><span>@" + esc(u.username) + (hasBio ? " • 🫆" : "") + "</span></span></button>";
+          }).join("") + "</div>";
+      } else {
+        h += emptyBox("🏪", "لا توجد حسابات محلية بعد — انتقل لتبويب «إنشاء حساب نشاط» للبدء في ثوانٍ.");
+      }
+
+      h += "<label>اسم المستخدم</label>" +
+        "<input id='au_user' autocomplete='username' placeholder='اسم المستخدم' value='" + esc(preUser) + "' onkeydown=\"if(event.key==='Enter'){if($('au_pass'))$('au_pass').focus()}\">" +
+        "<label>كلمة السر</label>" +
+        "<div class='pw-field'><input id='au_pass' type='password' autocomplete='current-password' placeholder='أدخل كلمة السر' onkeydown=\"if(event.key==='Enter')loginUser()\">" +
+        "<button type='button' class='pw-toggle' onclick=\"togglePwVis('au_pass',this)\" aria-label='إظهار'>👁️</button></div>" +
+        "<div class='v11-login-actions'>" +
+        "<button class='btn' style='flex:1' onclick='loginUser()'>🔓 دخول إلى المنصة</button>" +
+        (bioTarget ? "<button type='button' class='v11-bio-inline' onclick=\"loginWithBiometric('" + esc(bioTarget.username) + "')\" title='دخول بالبصمة أو الوجه'>🫆 بصمة</button>" : "") +
+        "</div>";
+    } else {
+      h += "<label>اسم النشاط / المتجر *</label>" +
+        "<input id='au_biz' placeholder='مثال: مركز أبوتميم للهواتف الذكية'>" +
+        "<div class='grid2'><div><label>اسم المستخدم للدخول *</label><input id='au_user' autocomplete='username' placeholder='مثال: admin'></div>" +
+        "<div><label>العملة الافتراضية</label><select id='au_cur' onchange=\"F.regCur=this.value\">" + curOptions(F.regCur || "YER") + "</select></div></div>" +
+        "<label>رقم الهاتف أو البريد (اختياري — يظهر في ترويسة الفواتير)</label>" +
+        "<input id='au_contact' placeholder='رقم الهاتف / واتساب'>" +
+        "<div class='grid2'><div><label>كلمة السر * (4+ أحرف)</label>" +
+        "<div class='pw-field'><input id='au_pass' type='password' autocomplete='new-password' oninput='updatePwStrength()'>" +
+        "<button type='button' class='pw-toggle' onclick=\"togglePwVis('au_pass',this)\">👁️</button></div></div>" +
+        "<div><label>تأكيد كلمة السر *</label>" +
+        "<div class='pw-field'><input id='au_pass2' type='password' autocomplete='new-password' oninput='updatePwStrength()' onkeydown=\"if(event.key==='Enter')registerUser()\">" +
+        "<button type='button' class='pw-toggle' onclick=\"togglePwVis('au_pass2',this)\">👁️</button></div></div></div>" +
+        "<div class='pw-meter'><div class='pw-meter-bar' id='au_pw_bar'></div></div>" +
+        "<div class='sub' id='au_pw_hint' style='margin-bottom:10px'>أدخل 4 أحرف على الأقل (يفضل 8 أحرف وأرقام)</div>" +
+        "<label style='display:flex;align-items:center;gap:8px;font-weight:600;margin-bottom:12px'><input type='checkbox' id='au_use_logo' style='width:auto;margin:0' checked> تفعيل الشعار الرسمي في الترويسة والفواتير (قابل للتغيير لاحقاً)</label>" +
+        "<button class='btn ok block' onclick='registerUser()'>✅ إنشاء الحساب والبدء فوراً</button>" +
+        "<p class='sub' style='margin-top:8px'>يبدأ حسابك <b>فارغاً ونظيفاً ١٠٠٪</b> بلا بيانات وهمية، مع صندوق نقدي افتراضي بعملتك المختارة.</p>";
+    }
+    h += "</div>" +
+
+      /* ٤. شبكة الأدوات المساندة الموحدة والمرتبة (2×2 بدلاً من التكدس العشوائي) */
+      "<div class='v11-auth-tools-grid'>" +
+      "<button type='button' class='v11-auth-tool' onclick='openMultiDeviceSyncCenter()'>" +
+      "<span class='tic'>☁️</span><div><b>" + (cloudSaved ? "خادمك متصل" : "مزامنة الأجهزة") + "</b><span>" + (cloudSaved ? "إدارة وسحب الحساب" : "بخادم تستضيفه وحسابك") + "</span></div></button>" +
+      "<button type='button' class='v11-auth-tool' onclick='openLocalRecoveryModal()'>" +
+      "<span class='tic'>🛟</span><div><b>استرداد كلمة السر</b><span>مفتاح طوارئ أو بريد</span></div></button>" +
+      "<button type='button' class='v11-auth-tool' onclick=\"openBarcodeScanner('qr_verify')\">" +
+      "<span class='tic'>✅</span><div><b>فحص فاتورة QR</b><span>تحقق فوري دون إنترنت</span></div></button>" +
+      "<button type='button' class='v11-auth-tool' onclick='enterGuest()'>" +
+      "<span class='tic'>👤</span><div><b>وضع الضيف</b><span>تجربة ببيانات منفصلة</span></div></button>" +
+      "</div>" +
+
+      "<div style='text-align:center'><button class='btn sec sm' onclick='openAuthRestoreGuide()'>📂 استعادة حساب من نسخة احتياطية JSON</button></div>" +
+      "</div>";
+    return h;
+  };
+
+  /* ==================== ١٢. إعادة ترتيب وتنظيم الواجهة الرئيسية بالكامل (vHome v11) ==================== */
+  function renderClean7DayChartV11(){
+    const activeCurs = Object.keys(CURS).filter(c => (S.sales || []).some(s => s.currency === c));
+    if (!activeCurs.length) return "";
+    const days = [];
+    const base = new Date(todayStr() + "T00:00:00");
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date(base); d.setDate(d.getDate() - i);
+      const ds = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+      days.push({ date: ds, short: ds.slice(5) });
+    }
+    return "<div class='trend-card'><div class='view-toolbar' style='margin-bottom:6px'>" +
+      "<b>📈 اتجاه صافي المبيعات لآخر 7 أيام (لكل عملة منفصلة)</b>" +
+      "<button class='btn sec sm' onclick=\"go('forecast')\">🧠 التنبؤ الذكي</button></div>" +
+      activeCurs.map(cur => {
+        const vals = days.map(d => round2(S.sales.filter(s => s.currency === cur && s.date === d.date).reduce((sum, s) => sum + saleNetTotal(S, s), 0)));
+        const maxV = Math.max(1, ...vals);
+        const sum7 = round2(vals.reduce((a, b) => a + b, 0));
+        const W = 560, H = 108, bw = 46, gap = 32, x0 = 24;
+        let bars = "";
+        vals.forEach((v, idx) => {
+          const x = x0 + idx * (bw + gap);
+          const bh = v > 0 ? Math.max(6, Math.round((v / maxV) * 62)) : 3;
+          const y = 78 - bh;
+          const fill = idx === 6 ? "#1565d8" : (v > 0 ? "#60a5fa" : "#cbd5e1");
+          bars += "<rect x='" + x + "' y='" + y + "' width='" + bw + "' height='" + bh + "' rx='6' fill='" + fill + "'/>" +
+            (v > 0 ? "<text x='" + (x + bw / 2) + "' y='" + (y - 4) + "' text-anchor='middle' font-size='10' fill='currentColor' font-weight='700'>" + esc(fmt(v)) + "</text>" : "") +
+            "<text x='" + (x + bw / 2) + "' y='96' text-anchor='middle' font-size='10.5' fill='#64748f'>" + days[idx].short + "</text>";
+        });
+        return "<div style='margin-top:6px'><div class='sub' style='display:flex;justify-content:space-between'>" +
+          "<span>" + curLabel(cur) + "</span><b>إجمالي 7 أيام: " + money(sum7, cur) + "</b></div>" +
+          "<svg viewBox='0 0 " + W + " " + H + "' width='100%' style='max-height:118px;display:block;overflow:visible'>" + bars + "</svg></div>";
+      }).join("") + "</div>";
+  }
+
+  function kpiBoxV11(title, icon, bgStyle, totals, defCur){
+    const keys = Object.keys(CURS).filter(c => totals[c]);
+    if (!keys.length) {
+      return "<div class='kpi-box-v8'><span class='kpi-ic-v8' style='" + bgStyle + "'>" + icon + "</span>" +
+        "<div class='kpi-body-v8'><div class='kl'>" + esc(title) + "</div><div class='kv'>0</div><div class='kc'>" + curLabel(defCur) + "</div></div></div>";
+    }
+    return keys.map(c =>
+      "<div class='kpi-box-v8'><span class='kpi-ic-v8' style='" + bgStyle + "'>" + icon + "</span>" +
+      "<div class='kpi-body-v8'><div class='kl'>" + esc(title) + "</div><div class='kv'>" + fmt(totals[c]) + "</div><div class='kc'>" + curLabel(c) + "</div></div></div>"
+    ).join("");
+  }
+
+  vHome = function(){
+    const t = todayStr(), m = t.slice(0, 7);
+    const shift = window.__atmActiveStaff || null;
+    const finOk = canFinV11();
+    const admOk = canAdmV11();
+    const al = computeAlerts(S, t);
+    const stores = getOwnerStoresV11();
+    const curStore = stores.find(x => x.id === (F.activeStoreId || "main")) || stores[0];
+    const openTickets = (S.tickets || []).filter(x => TICKET_TERMINAL.concat(["جاهز للاستلام"]).indexOf(x.status) < 0).length;
+    const readyTickets = al.readyTickets || [];
+    const overdueInst = al.installmentsOverdue || [];
+    const activeDlv = (S.deliveryOrders || []).filter(o => ["بانتظار التعيين","مع السائق","في الطريق"].indexOf(o.status) >= 0);
+    const unsetCod = (S.deliveryOrders || []).filter(o => o.status === "تم التسليم" && !o.codSettled && parseNum(o.codAmount) > 0);
+    const parkedCnt = (S.parkedCarts || []).length;
+    const debts = debtsUnified();
+
+    const hr = new Date().getHours();
+    const greet = hr < 12 ? "صباح الخير" : (hr < 17 ? "طاب يومك" : "مساء الخير");
+    const who = shift ? (shift.name + " (" + shift.role + ")") : (isGuest ? "ضيف" : (currentUser ? currentUser.username : "المالك"));
+    const heroLogo = (S.settings && S.settings.logoDataUrl)
+      ? "<img src='" + esc(S.settings.logoDataUrl) + "' alt='شعار'>"
+      : "<div class='hero-ic'>🏪</div>";
+
+    const hasCloudTok = !!sessionStorage.getItem(syncTokKeyV11());
+    const driveLast = S.settings && S.settings.gdriveLastAt;
+    const bkLast = S.settings && S.settings.lastBackupAt;
+
+    /* المنطقة ١: كابينة القيادة الموحدة (Executive Cockpit) */
+    let h = "<div class='v11-cockpit'>" +
+      "<div class='v11-cockpit-head'>" +
+      "<div class='home-hero-id'>" + heroLogo +
+      "<div class='home-hero-greeting'><b>" + greet + "، " + esc(who) + " 👋</b>" +
+      "<span>🏪 " + esc(curStore.name) + (stores.length > 1 ? " (من " + stores.length + " محلات)" : "") + " • 📅 " + esc(t) + "</span></div></div>" +
+      "<div style='display:flex;gap:6px;flex-wrap:wrap'>" +
+      (admOk ? "<button class='v11-status-chip' onclick=\"go('owner_hub')\">👑 لوحة المالك (" + stores.length + ")</button>" : "") +
+      "<button class='v11-status-chip' onclick='openCommandPalette()'>⚡ أوامر سريعة</button></div></div>" +
+
+      /* شريط الحالة السحابية والأمان المدمج بدون تشتيت */
+      "<div class='v11-status-bar'>" +
+      (admOk ? "<button class='v11-status-chip " + (hasCloudTok ? "ok" : "") + "' onclick='openMultiDeviceSyncCenter()'>☁️ " +
+        (hasCloudTok ? "المزامنة متصلة ✓" : (S.settings.syncUrl ? "ربط جلسة المزامنة" : "مزامنة الأجهزة")) + "</button>" : "") +
+      (admOk ? "<button class='v11-status-chip " + (driveLast ? "ok" : (bkLast ? "" : "warn")) + "' onclick='openGoogleDriveManagerModal()'>💾 " +
+        (driveLast ? "Drive محدّث ✓" : (bkLast ? "نسخ Google Drive" : "لم يُنسخ احتياطياً بعد")) + "</button>" : "") +
+      (admOk ? "<button class='v11-status-chip' onclick='openFiscalYearCloseModal()'>⚖️ " +
+        (S.settings.closedThroughDate ? ("مقفل حتى " + esc(S.settings.closedThroughDate)) : ("السنة المالية " + esc(S.settings.fiscalYearLabel || new Date().getFullYear()))) + "</button>" : "") +
+      (parkedCnt ? "<button class='v11-status-chip warn' onclick='openParkedCarts()'>⏸️ سلات معلقة: " + parkedCnt + "</button>" : "") +
+      "</div>" +
+
+      /* أزرار العمليات اليومية الأربعة الأكثر استخداماً */
+      "<div class='v11-primary-ops'>" +
+      "<button class='v11-op-btn main' onclick=\"go('pos')\">🧾 كاشير POS</button>" +
+      "<button class='v11-op-btn' onclick='ticketForm()'>🔧 استلام صيانة</button>" +
+      "<button class='v11-op-btn' onclick=\"openBarcodeScanner('pos')\">📷 مسح باركود</button>" +
+      "<button class='v11-op-btn' onclick=\"go('delivery')\">🚚 التوصيل (" + activeDlv.length + ")</button>" +
+      "</div></div>";
+
+    /* المنطقة ٢: ملخص الأداء المالي الصافي (أو التشغيلي للكاشير/الفني) */
+    if (finOk) {
+      const pMatch = dStr => F.homePeriod === "today" ? (dStr === t) : (F.homePeriod === "month" ? String(dStr).slice(0, 7) === m : true);
+      const pLbl = F.homePeriod === "today" ? "اليوم" : (F.homePeriod === "month" ? "هذا الشهر" : "الإجمالي");
+      const salesP = totalsByCurrency((S.sales || []).filter(s => pMatch(s.date)), s => saleNetTotal(S, s), s => s.currency);
+      const incP = totalsByCurrency((S.transactions || []).filter(x => x.type === "income" && pMatch(x.date)), x => x.amount, x => x.currency);
+      const expP = totalsByCurrency((S.transactions || []).filter(x => x.type === "expense" && pMatch(x.date)), x => x.amount, x => x.currency);
+      const toUs = totalsByCurrency(debts.filter(d => d.direction === "toUs"), d => d.rem, d => d.currency);
+      const defC = S.settings.defaultCurrency || "YER";
+
+      h += "<div class='v11-sec-head'><h3>📊 المؤشرات المالية (" + pLbl + " — عملات منفصلة)</h3>" +
+        "<div class='view-switch'>" +
+        [["today","اليوم"],["month","الشهر"],["all","الكل"]].map(p =>
+          "<button class='" + (F.homePeriod === p[0] ? "on" : "") + "' onclick=\"F.homePeriod='" + p[0] + "';render()\">" + p[1] + "</button>"
+        ).join("") + "</div></div>" +
+        "<div class='kpi-grid-v8'>" +
+        kpiBoxV11("صافي المبيعات (" + pLbl + ")", "🛍️", "", salesP, defC) +
+        kpiBoxV11("المقبوضات (" + pLbl + ")", "📥", "background:#e1f8ef;color:#087a52", incP, defC) +
+        kpiBoxV11("المصروفات (" + pLbl + ")", "📤", "background:#ffe9e7;color:#b02a21", expP, defC) +
+        kpiBoxV11("ذمم لنا عند العملاء", "📒", "background:#fff4df;color:#9a6410", toUs, defC) +
+        "</div>";
+    } else {
+      h += "<div class='v11-sec-head'><h3>⚡ ملخص الوردية التشغيلي (" + esc(t) + ")</h3></div>" +
+        "<div class='kpi-grid-v8'>" +
+        "<div class='kpi-box-v8'><span class='kpi-ic-v8'>🧾</span><div class='kpi-body-v8'><div class='kl'>فواتير اليوم</div><div class='kv'>" + S.sales.filter(s => s.date === t).length + "</div><div class='kc'>فاتورة بيع</div></div></div>" +
+        "<div class='kpi-box-v8'><span class='kpi-ic-v8' style='background:#fff4df;color:#9a6410'>🔧</span><div class='kpi-body-v8'><div class='kl'>صيانة قيد العمل</div><div class='kv'>" + openTickets + "</div><div class='kc'>تذكرة مفتوحة</div></div></div>" +
+        "<div class='kpi-box-v8'><span class='kpi-ic-v8' style='background:#e1f8ef;color:#087a52'>✅</span><div class='kpi-body-v8'><div class='kl'>جاهزة للتسليم</div><div class='kv'>" + readyTickets.length + "</div><div class='kc'>بانتظار العميل</div></div></div>" +
+        "<div class='kpi-box-v8'><span class='kpi-ic-v8' style='background:#e0f7ff;color:#0369a1'>🚚</span><div class='kpi-body-v8'><div class='kl'>طلبات توصيل جارية</div><div class='kv'>" + activeDlv.length + "</div><div class='kc'>مع السائقين</div></div></div></div>";
+    }
+
+    /* المنطقة ٣: مركز المتابعة الموحّد في بطاقة واحدة نظيفة بـ 4 تبويبات */
+    h += "<div class='v11-sec-head'><h3>🎯 مركز المتابعة اليومية السريعة</h3></div>" +
+      "<div class='tabs'>" +
+      "<button class='" + (F.homeHubTab === "ready" ? "on" : "") + "' onclick=\"F.homeHubTab='ready';render()\">🔧 صيانة جاهزة (" + readyTickets.length + ")</button>" +
+      "<button class='" + (F.homeHubTab === "low" ? "on" : "") + "' onclick=\"F.homeHubTab='low';render()\">📦 نواقص المخزون (" + al.lowStock.length + ")</button>" +
+      "<button class='" + (F.homeHubTab === "due" ? "on" : "") + "' onclick=\"F.homeHubTab='due';render()\">📅 أقساط متأخرة (" + overdueInst.length + ")</button>" +
+      "<button class='" + (F.homeHubTab === "dlv" ? "on" : "") + "' onclick=\"F.homeHubTab='dlv';render()\">🚚 توصيل وعهدة (" + (activeDlv.length + unsetCod.length) + ")</button></div>" +
+      "<div class='card'>";
+
+    if (F.homeHubTab === "ready") {
+      if (!readyTickets.length) h += emptyBox("✅", "لا توجد أجهزة صيانة جاهزة بانتظار الاستلام حالياً");
+      else h += readyTickets.slice(0, 6).map(tk =>
+        "<div class='item'><div class='grow'><b>" + esc(tk.number) + " — " + esc(tk.customerName) + "</b>" +
+        "<div class='sub'>📱 " + esc(tk.device) + " • التكلفة: " + money(tk.cost, tk.currency) + "</div></div>" +
+        (tk.phone ? "<button class='btn ok sm' onclick=\"notifyReadyTicketWhatsApp('" + tk.id + "')\">💬 إبلاغ</button>" : "") +
+        "<button class='btn sec sm' onclick=\"ticketDetail('" + tk.id + "')\">فتح</button></div>"
+      ).join("");
+    } else if (F.homeHubTab === "low") {
+      if (!al.lowStock.length) h += emptyBox("✅", "جميع الأصناف فوق حد المخزون المنخفض (" + esc(S.settings.lowStock) + ")");
+      else h += al.lowStock.slice(0, 6).map(p =>
+        "<div class='item'><div class='grow'><b>" + esc(p.name) + "</b><div class='sub'>" + esc(whName(p.warehouseId)) + "</div></div>" +
+        "<span class='badge " + (prodQty(p) === 0 ? "bad" : "warn") + "'>متبقٍّ: " + prodQty(p) + "</span>" +
+        "<button class='btn sec sm' onclick=\"productForm('" + p.id + "')\">تغذية</button></div>"
+      ).join("") + "<button class='btn sec sm block' style='margin-top:8px' onclick=\"go('forecast')\">🧠 فتح التنبؤ الذكي واقتراح الشراء</button>";
+    } else if (F.homeHubTab === "due") {
+      if (!overdueInst.length) h += emptyBox("✅", "لا توجد أقساط متأخرة عن الاستحقاق");
+      else h += overdueInst.slice(0, 6).map(x =>
+        "<div class='item'><div class='grow'><b>" + esc(x.plan.customerName) + "</b> — قسط #" + x.item.seq +
+        "<div class='sub'>الاستحقاق: " + esc(x.item.dueDate) + " • فاتورة " + esc(x.plan.saleNumber) + "</div></div>" +
+        "<span class='money'>" + money(x.rem, x.plan.currency) + "</span>" +
+        "<button class='btn ok sm' onclick=\"payInstallmentModal('" + x.plan.id + "','" + x.item.id + "')\">تحصيل</button></div>"
+      ).join("");
+    } else {
+      const dlvCombined = activeDlv.concat(unsetCod).slice(0, 6);
+      if (!dlvCombined.length) h += emptyBox("🚚", "لا توجد طلبات توصيل جارية أو عهد سائقين معلقة");
+      else h += dlvCombined.map(o =>
+        "<div class='item'><div class='grow'><b>" + esc(o.number) + " — " + esc(o.customerName) + "</b> <span class='badge warn'>" + esc(o.status) + "</span>" +
+        "<div class='sub'>🛵 " + esc(o.driverName || "بانتظار سائق") + " • COD: " + money(o.codAmount || 0, o.currency) + "</div></div>" +
+        "<button class='btn sec sm' onclick=\"go('delivery')\">متابعة</button></div>"
+      ).join("");
+    }
+    h += "</div>";
+
+    /* المنطقة ٤: شبكة الأقسام المرتبة حسب التخصص مع فلتر فوري */
+    const allTiles = [
+      { grp: "sales", icon: "🛍️", label: "المتجر", sub: "كتالوج وسلة", color: "", count: S.products.length, onclick: "go('store')" },
+      { grp: "sales", icon: "🧾", label: "كاشير POS", sub: "بيع فوري وشرائح", color: "c-emerald", count: parkedCnt, onclick: "go('pos')" },
+      { grp: "sales", icon: "📅", label: "الأقساط والائتمان", sub: "جدولة وتقييم سداد", color: "c-purple", count: overdueInst.length || (S.installments || []).filter(p => p.status === "نشط").length, alert: overdueInst.length > 0, onclick: "go('installments')" },
+      { grp: "sales", icon: "🚚", label: "التوصيل والسائقون", sub: "طلبات خارجية COD", color: "c-amber", count: activeDlv.length, onclick: "go('delivery')" },
+      { grp: "sales", icon: "👥", label: "العملاء والموردون", sub: "كشوف ورابط العميل", color: "c-cyan", count: S.customers.length + S.suppliers.length, onclick: "go('parties')" },
+      { grp: "sales", icon: "✅", label: "فاحص فاتورة QR", sub: "تحقق دون إنترنت", color: "c-emerald", count: 0, onclick: "go('qr_verify')" },
+
+      { grp: "repairs", icon: "🔧", label: "ورشة الصيانة", sub: "تذاكر وتوقيع العميل", color: "c-amber", count: openTickets, onclick: "go('maintenance')" },
+      { grp: "repairs", icon: "🛡️", label: "فاحص ضمان IMEI", sub: "السجل والتغطية", color: "c-purple", count: 0, onclick: "go('warranty')" },
+      { grp: "repairs", icon: "♻️", label: "شراء مستعمل", sub: "عقود Buyback بهوية", color: "c-cyan", count: (S.buybacks || []).length, onclick: "go('buyback')" },
+      { grp: "repairs", icon: "🏢", label: "عقود الشركات B2B", sub: "أساطيل وفوترة", color: "c-amber", count: (S.contracts || []).filter(c => c.status === "نشط").length, onclick: "go('contracts')" },
+
+      { grp: "stock", icon: "📦", label: "المخزون والمستودعات", sub: "أصناف وتحويل وجرد", color: "", count: al.lowStock.length, alert: al.lowStock.length > 0, onclick: "go('inventory')" },
+      { grp: "stock", icon: "🧠", label: "التنبؤ الذكي ABC", sub: "مبيعات ونفاد المخزون", color: "c-cyan", count: 0, onclick: "go('forecast')" },
+      { grp: "stock", icon: "📋", label: "أوامر الشراء PO", sub: "طلبات الموردين", color: "c-emerald", count: (S.purchaseOrders || []).length, onclick: "go('purchase_orders')" },
+      { grp: "stock", icon: "↩️", label: "مرتجعات موردين RMA", sub: "ضمان القطع المعيبة", color: "c-rose", count: (S.supplierRma || []).filter(r => r.status === "مفتوح" || r.status === "أُرسل للمورد").length, onclick: "go('rma')" },
+
+      ...(finOk ? [
+        { grp: "admin", icon: "💰", label: "المالية والقيود", sub: "حسابات وقوائم مالية", color: "c-emerald", count: 0, onclick: "go('finance')" },
+        { grp: "admin", icon: "📒", label: "الديون والذمم", sub: "تحصيل وتذكير واتساب", color: "c-rose", count: debts.length, alert: al.overdueDebts.length > 0, onclick: "go('debts')" },
+        { grp: "admin", icon: "💱", label: "صرافة العملات", sub: "سند صرف متوازن", color: "c-cyan", count: (S.currencyExchanges || []).length, onclick: "go('fx')" },
+        { grp: "admin", icon: "📊", label: "التقارير و PDF", sub: "تحليل مالي وتنفيذي", color: "", count: 0, onclick: "go('reports')" }
+      ] : []),
+      ...(admOk ? [
+        { grp: "admin", icon: "👑", label: "لوحة المالك", sub: "متعددة المحلات", color: "c-purple", count: stores.length, onclick: "go('owner_hub')" },
+        { grp: "admin", icon: "👨‍💼", label: "الموظفون والرواتب", sub: "حضور وعمولات HR", color: "c-amber", count: (S.staff || []).length, onclick: "go('hr')" },
+        { grp: "admin", icon: "☁️", label: "المزامنة و Drive", sub: "سحابة ونسخ مجدول", color: "c-cyan", count: 0, onclick: "openMultiDeviceSyncCenter()" },
+        { grp: "admin", icon: "⚙️", label: "الإعدادات والأمان", sub: "البصمة وواتساب والطابعة", color: "", count: 0, onclick: "go('settings')" }
+      ] : [])
+    ];
+
+    const filteredTiles = allTiles.filter(tl => F.homeSectionFilter === "all" || tl.grp === F.homeSectionFilter);
+    const colsCls = "cols-" + ((S.settings && S.settings.gridCols) || "auto");
+
+    h += "<div class='v11-sec-head'><h3>⊞ أقسام المنصة</h3>" +
+      "<div class='view-switch'>" +
+      [["all","الكل"],["sales","المبيعات"],["repairs","الصيانة"],["stock","المخزون"],["admin","المالية والإدارة"]].map(g =>
+        "<button class='" + (F.homeSectionFilter === g[0] ? "on" : "") + "' onclick=\"F.homeSectionFilter='" + g[0] + "';render()\">" + g[1] + "</button>"
+      ).join("") + "</div></div>";
+
+    h += "<div class='app-icon-grid " + colsCls + "'>" + filteredTiles.map(tl => {
+      const cntHtml = (tl.count && Number(tl.count) > 0) ? "<span class='tile-cnt " + (tl.alert ? "alert" : "") + "'>" + esc(tl.count) + "</span>" : "";
+      return "<button type='button' class='icon-tile' onclick=\"" + tl.onclick + "\">" + cntHtml +
+        "<span class='tile-ic " + (tl.color || "") + "'>" + tl.icon + "</span>" +
+        "<span class='tile-lbl'>" + esc(tl.label) + "</span>" +
+        "<span class='tile-sub'>" + esc(tl.sub) + "</span></button>";
+    }).join("") + "</div>";
+
+    /* المنطقة ٥: مخطط المبيعات لـ 7 أيام + أرصدة الصناديق الحية */
+    if (finOk) {
+      h += renderClean7DayChartV11();
+      if ((S.accounts || []).length) {
+        h += "<div class='v11-sec-head'><h3>🏦 أرصدة الصناديق والحسابات الحية</h3>" +
+          "<button class='btn sec sm' onclick=\"F.finTab='closing';go('finance')\">🔒 إقفال الصندوق Z</button></div>" +
+          "<div class='kpi-grid-v8'>" + S.accounts.map(a =>
+            "<div class='kpi-box-v8' style='cursor:pointer' onclick=\"F.finTab='accounts';go('finance')\">" +
+            "<span class='kpi-ic-v8' style='background:#e0f7ff;color:#0369a1'>" + (a.type === "بنك" ? "🏦" : a.type === "محفظة" ? "📱" : "💵") + "</span>" +
+            "<div class='kpi-body-v8'><div class='kl'>" + esc(a.name) + " (" + esc(a.type) + ")</div>" +
+            "<div class='kv'>" + fmt(accountBalance(a, S.transactions)) + "</div>" +
+            "<div class='kc'>" + curLabel(a.currency) + "</div></div></div>"
+          ).join("") + "</div>";
+      }
+    }
+    return h;
+  };
+
+  /* ==================== ١٣. ربط التحسينات في شاشات التنبؤ والتوصيل والإعدادات واختصارات الكاشير ==================== */
+  const _v10Render = render;
+  render = function(){
+    _v10Render();
+
+    /* حقن تصنيف ABC وذروة المبيعات داخل شاشة التنبؤ الذكي */
+    if (view === "forecast" && canFinV11()) {
+      const vEl = $("view");
+      if (vEl && !vEl.querySelector("#v11AbcCard")) {
+        const ins = computeAbcAndPeakInsights(S);
+        const curs = Object.keys(ins.abcByCur);
+        const div = document.createElement("div");
+        div.id = "v11AbcCard";
+        div.innerHTML = "<h3>🏆 تصنيف ABC للأصناف حسب المساهمة في الإيراد والربح (ذروة النشاط: " + esc(ins.peakDay) + ")</h3>" +
+          "<div class='card'>" +
+          (!curs.length ? emptyBox("📊", "يظهر تصنيف ABC تلقائياً بعد تسجيل فواتير المبيعات") :
+            curs.map(c => "<b>" + curLabel(c) + "</b><table style='margin:6px 0 12px'><tr><th>الفئة</th><th>الصنف</th><th>المباع</th><th>الإيراد</th><th>الربح الصافي</th></tr>" +
+              ins.abcByCur[c].slice(0, 12).map(r =>
+                "<tr><td><span class='badge abc-badge-" + r.cls + "'>فئة " + r.cls + " (" + r.pct + "%)</span></td><td><b>" + esc(r.name) + "</b></td><td>" +
+                r.qty + "</td><td>" + fmt(r.rev) + "</td><td class='money'>" + fmt(r.profit) + "</td></tr>"
+              ).join("") + "</table>").join("")) +
+          "</div>";
+        vEl.appendChild(div);
+      }
+    }
+
+    /* حقن زر كشف السائقين وتصفية العهد المجمعة ومناطق التوصيل في شاشة التوصيل */
+    if (view === "delivery") {
+      const vEl = $("view");
+      if (vEl && !vEl.querySelector("#v11ManifestBtn")) {
+        const bar = document.createElement("div");
+        bar.id = "v11ManifestBtn";
+        bar.className = "grid2";
+        bar.style.marginBottom = "10px";
+        bar.innerHTML = "<button class='btn sec sm' onclick='openDriverManifestModal()'>📋 كشف مهام السائقين وتوريد COD المجمّع</button>" +
+                        "<button class='btn sec sm' onclick='manageDeliveryZonesModal()'>📍 مناطق وأسعار التوصيل السريعة</button>";
+        const h2 = vEl.querySelector(".view-toolbar");
+        if (h2 && h2.nextSibling) vEl.insertBefore(bar, h2.nextSibling);
+      }
+    }
+
+    /* تحديث أزرار الإعدادات وربط مدير Google Drive ومركز المزامنة في v11 */
+    if (view === "settings" && canAdmV11()) {
+      const vEl = $("view");
+      if (vEl && !vEl.querySelector("#v11CloudDriveCard")) {
+        const card = document.createElement("div");
+        card.id = "v11CloudDriveCard";
+        card.innerHTML = "<h3>☁️ المزامنة بين الأجهزة ونسخ Google Drive المجدول (v" + V11_VERSION + ")</h3>" +
+          "<div class='card'><div class='grid2'>" +
+          "<button class='btn' onclick='openMultiDeviceSyncCenter()'>☁️ مركز مزامنة الأجهزة والخادم</button>" +
+          "<button class='btn ok' onclick='openGoogleDriveManagerModal()'>💾 جدولة واستعادة Google Drive</button></div></div>";
+        const firstCard = vEl.querySelector(".card");
+        if (firstCard && firstCard.nextSibling) vEl.insertBefore(card, firstCard.nextSibling);
+      }
+    }
+
+    if (view === "pos" || view === "store") {
+      setTimeout(refreshCartCreditBadgeV11, 20);
+    }
+  };
+
+  /* اختصارات لوحة المفاتيح السريعة للكاشير في الكمبيوتر */
+  document.addEventListener("keydown", (e) => {
+    if (!currentUser && !isGuest) return;
+    if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+    if (e.key === "F2") { e.preventDefault(); go("pos"); }
+    else if (e.key === "F4") { e.preventDefault(); openBarcodeScanner(view === "store" ? "store" : "pos"); }
+    else if (e.key === "F8" && (view === "pos" || view === "store")) { e.preventDefault(); parkCurrentCart(view); }
+  });
+
+  if (window.ATM_APP) {
+    Object.assign(window.ATM_APP, {
+      version: V11_VERSION,
+      openMultiDeviceSyncCenter,
+      smartCloudSyncNow,
+      openGoogleDriveManagerModal,
+      backupNowToGoogleDriveV11,
+      openDriverManifestModal,
+      printFiscalClosingCertificate
     });
   }
   render();
