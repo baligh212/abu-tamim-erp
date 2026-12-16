@@ -1,5 +1,5 @@
 -- =====================================================================
--- منصة إدارة متاجر وصيانة هواتف — ERP v15.0.0 (عامة لأي نشاط)
+-- منصة إدارة متاجر وصيانة هواتف — ERP v16.0.0 (عامة لأي نشاط)
 -- مخطط PostgreSQL متعدد الحسابات: كل نشاط (account) معزول تماماً عن
 -- غيره، وكل جدول تشغيلي مرتبط بـ account_id مع مفاتيح مركبة تمنع
 -- الإشارة إلى سجلات حساب آخر.
@@ -1668,7 +1668,7 @@ BEGIN
 END $$;
 
 -- =====================================================================
--- ترقية مخطط PostgreSQL إلى الإصدار v15.0.0
+-- ترقية مخطط PostgreSQL إلى الإصدار v16.0.0
 -- المزامنة التفاضلية للسجلات (Delta Sync)، كاونتر الرصيد والشحن،
 -- تفكيك الأجهزة لقطع خلع، الصيانة الخارجية بالباطن، عُهدة وبوكسات الورشة،
 -- رحلات المندوب الميداني، وحقول الضامن القانونية للأقساط.
@@ -1793,5 +1793,21 @@ DO $$
 BEGIN
   IF to_regclass('public.account_snapshots') IS NOT NULL THEN
     ALTER TABLE account_snapshots ALTER COLUMN app_version SET DEFAULT '15.0.0';
+  END IF;
+END $$;
+
+
+-- =====================================================================
+-- ترقية مخطط PostgreSQL إلى الإصدار v16.0.0
+-- دعم فهرسة تطبيق العملاء الموحد (customer.html) وتحديث إصدار اللقطات
+-- =====================================================================
+
+CREATE INDEX IF NOT EXISTS idx_public_portal_tokens_acc_kind
+    ON public_portal_tokens(account_id, token_kind);
+
+DO $$
+BEGIN
+  IF to_regclass('public.account_snapshots') IS NOT NULL THEN
+    ALTER TABLE account_snapshots ALTER COLUMN app_version SET DEFAULT '16.0.0';
   END IF;
 END $$;

@@ -1,14 +1,32 @@
 {
   "background_color": "#040B1C",
-  "description": "منصة أبوتميم ERP v15.0.0 — تخزين IndexedDB عالي السعة، مزامنة تفاضلية اختيارية بخادمك، مدقق محاسبي ذاتي، طباعة WebUSB/TSPL حيث يدعمها المتصفح، كاونتر رصيد وشحن، تفكيك أجهزة خلع، صيانة بالباطن، عقود تقسيط وضامن، رادار تقادم IMEI، عهدة ورشة ومندوب ميداني. يعمل محلياً ويبدأ فارغاً.",
+  "description": "منصة أبوتميم ERP v16.0.0 — واجهة سهلة الاستخدام بأيقونات شعاعية حديثة، وضع سهل ومتقدم، تطبيق عملاء متكامل PWA (متجر وتتبع صيانة وحجز ٣٠د وولاء)، مع كافة منظومات المحاسبة والمخزون والورشة.",
   "dir": "rtl",
   "display": "standalone",
   "icons": [
     {
-      "src": "assets/icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any"
+      "purpose": "any",
+      "sizes": "192x192",
+      "src": "assets/icons/icon-192.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "any",
+      "sizes": "512x512",
+      "src": "assets/icons/icon-512.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "maskable",
+      "sizes": "512x512",
+      "src": "assets/icons/icon-maskable-512.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "any",
+      "sizes": "180x180",
+      "src": "assets/icons/apple-touch-icon.png",
+      "type": "image/png"
     }
   ],
   "id": "./index.html",

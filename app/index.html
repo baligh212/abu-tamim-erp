@@ -3,11 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>منصة أبوتميم ERP وإدارة المتجر v15.0.0</title>
+<title>منصة أبوتميم ERP وإدارة المتجر v16.0.0</title>
 <meta name="theme-color" content="#0a1f44">
 <link rel="manifest" href="manifest.json">
-<link rel="icon" type="image/svg+xml" href="assets/icon.svg">
-<link rel="apple-touch-icon" href="assets/icon.svg">
+<link rel="icon" type="image/png" href="assets/icon.svg">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 :root{--navy:#0a1f44;--navy2:#102e63;--blue:#1565d8;--blue2:#2f8bff;--bg:#eef2f8;--card:#fff;--ink:#14213d;--mut:#64748f;--line:#dbe4f0;--ok:#0e9f6e;--warn:#e8a13a;--bad:#e0483e;--rad:16px}
@@ -108,7 +108,7 @@ html.dark h2,html.dark h3{color:var(--navy)}
 <button class="hdrIcon" id="hdrAlerts" onclick="go('alerts')" aria-label="التنبيهات">🔔</button>
 <button class="hdrIcon" onclick="go('search')" aria-label="بحث شامل">🔍</button>
 <button class="hdrIcon" onclick="toggleDark()" aria-label="الوضع الليلي">🌙</button>
-<span class="ver">v15.0.0</span>
+<span class="ver">v16.0.0</span>
 </header>
 <main id="view"></main>
 <nav class="bottom" id="bottomNav"></nav>
@@ -118,7 +118,7 @@ html.dark h2,html.dark h3{color:var(--navy)}
 <input type="file" id="importFile" accept=".json,application/json" style="display:none">
 <script>
 "use strict";
-const APP_VERSION="15.0.0";
+const APP_VERSION="16.0.0";
 const LEGACY_KEY="ATM_ERP_V30";
 const AUTH_KEY="ATM_ERP_V40_AUTH";
 const GUEST_KEY="ATM_ERP_V40_GUEST";
@@ -17171,7 +17171,7 @@ if(document.readyState!=="loading")initApp();
     toast("🔔 " + item.title + (item.body ? " — " + item.body : ""));
 
     if (S.settings.liveNotifications && S.settings.liveNotifications.browserPush && "Notification" in window && Notification.permission === "granted") {
-      try { new Notification(item.title, { body: item.body, icon: "assets/icons/icon-192.png" }); } catch (_) {}
+      try { new Notification(item.title, { body: item.body, icon: "assets/icon.svg" }); } catch (_) {}
     }
   };
 
@@ -21019,6 +21019,757 @@ if(document.readyState!=="loading")initApp();
     openLegalInstallmentContractModalV15, verifyOwnerBiometricQuickV15
   };
   if (window.ATM_APP) window.ATM_APP.version = V15_VERSION;
+  render();
+})();
+</script>
+<!-- ==================== ترقية الإصدار v16.0.0: الإصلاح الشامل + الواجهة السهلة والأيقونات الشعاعية + مركز تطبيق العملاء ==================== -->
+<style id="atm-v16-styles">
+  :root {
+    --v16-primary: #1565d8;
+    --v16-primary-soft: rgba(21, 101, 216, 0.11);
+    --v16-emerald: #0e9f6e;
+    --v16-emerald-soft: rgba(14, 159, 110, 0.12);
+    --v16-amber: #d97706;
+    --v16-amber-soft: rgba(217, 119, 6, 0.13);
+    --v16-purple: #6d28d9;
+    --v16-purple-soft: rgba(109, 40, 217, 0.12);
+    --v16-rose: #e11d48;
+    --v16-rose-soft: rgba(225, 29, 72, 0.12);
+    --v16-radius: 20px;
+  }
+  html.dark {
+    --v16-primary-soft: rgba(59, 130, 246, 0.2);
+    --v16-emerald-soft: rgba(16, 185, 129, 0.2);
+    --v16-amber-soft: rgba(245, 158, 11, 0.2);
+    --v16-purple-soft: rgba(139, 92, 246, 0.22);
+    --v16-rose-soft: rgba(244, 63, 94, 0.2);
+  }
+
+  .card {
+    border-radius: var(--v16-radius);
+    box-shadow: 0 4px 18px rgba(15, 35, 75, 0.05);
+    border: 1px solid var(--line);
+  }
+  .btn {
+    border-radius: 14px;
+    font-weight: 800;
+    letter-spacing: -0.1px;
+    transition: transform .12s ease, box-shadow .15s ease, filter .15s ease;
+  }
+  .btn:hover { filter: brightness(1.03); }
+
+  .v16-mode-banner {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; flex-wrap: wrap;
+    background: var(--card); border: 1.5px solid var(--line);
+    border-radius: 18px; padding: 10px 14px; margin-bottom: 14px;
+    box-shadow: 0 3px 12px rgba(16, 46, 99, 0.05);
+  }
+  .v16-mode-pill {
+    display: inline-flex; background: var(--bg); border-radius: 12px;
+    padding: 3px; border: 1px solid var(--line); gap: 4px;
+  }
+  .v16-mode-pill button {
+    border: 0; background: transparent; color: var(--mut);
+    font-family: inherit; font-size: 13px; font-weight: 800;
+    padding: 7px 14px; border-radius: 9px; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .v16-mode-pill button.on {
+    background: var(--blue); color: #fff;
+    box-shadow: 0 2px 8px rgba(21, 101, 216, 0.28);
+  }
+
+  .v16-easy-hero {
+    background: linear-gradient(135deg, #071938 0%, #10316b 58%, #1565d8 100%);
+    color: #fff; border-radius: 24px; padding: 20px 18px;
+    margin-bottom: 16px; box-shadow: 0 12px 28px rgba(10, 31, 68, 0.2);
+  }
+  .v16-easy-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px; margin-bottom: 16px;
+  }
+  @media (min-width: 760px) {
+    .v16-easy-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  }
+  .v16-big-action {
+    display: flex; flex-direction: column; align-items: flex-start;
+    justify-content: space-between; text-align: right;
+    background: var(--card); border: 1.5px solid var(--line);
+    border-radius: 22px; padding: 16px 15px; min-height: 134px;
+    cursor: pointer; font-family: inherit; color: var(--ink);
+    box-shadow: 0 4px 14px rgba(15, 35, 75, 0.05);
+    transition: transform .14s ease, border-color .14s ease, box-shadow .14s ease;
+  }
+  .v16-big-action:hover {
+    transform: translateY(-3px); border-color: var(--blue);
+    box-shadow: 0 10px 24px rgba(21, 101, 216, 0.14);
+  }
+  .v16-big-action:active { transform: scale(0.98); }
+  .v16-svg-box {
+    width: 48px; height: 48px; border-radius: 15px;
+    display: inline-flex; align-items: center; justify-content: center;
+    margin-bottom: 10px; flex: 0 0 auto;
+  }
+  .v16-svg-box svg { width: 25px; height: 25px; stroke-width: 2; }
+  .v16-svg-box.blue    { background: var(--v16-primary-soft); color: #1565d8; }
+  .v16-svg-box.emerald { background: var(--v16-emerald-soft); color: #0e9f6e; }
+  .v16-svg-box.amber   { background: var(--v16-amber-soft);   color: #d97706; }
+  .v16-svg-box.purple  { background: var(--v16-purple-soft);  color: #6d28d9; }
+  .v16-svg-box.rose    { background: var(--v16-rose-soft);    color: #e11d48; }
+  html.dark .v16-svg-box.blue    { color: #60a5fa; }
+  html.dark .v16-svg-box.emerald { color: #34d399; }
+  html.dark .v16-svg-box.amber   { color: #fbbf24; }
+  html.dark .v16-svg-box.purple  { color: #c4b5fd; }
+  html.dark .v16-svg-box.rose    { color: #fda4af; }
+
+  .v16-big-action b { font-size: 16px; color: var(--navy); display: block; margin-bottom: 3px; }
+  .v16-big-action span { font-size: 12px; color: var(--mut); line-height: 1.4; }
+
+  nav.bottom {
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+    backdrop-filter: blur(14px);
+    background: rgba(255, 255, 255, 0.94);
+    border-top: 1px solid var(--line);
+  }
+  html.dark nav.bottom { background: rgba(17, 28, 51, 0.94); }
+  nav.bottom button {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 3px; font-size: 12px; font-weight: 800; padding: 7px 4px; border-radius: 14px;
+  }
+  nav.bottom button svg { width: 22px; height: 22px; stroke-width: 2.1; }
+  nav.bottom button.on {
+    color: var(--blue); background: var(--v16-primary-soft);
+  }
+
+  .v16-quick-fab {
+    position: fixed; left: 16px; bottom: calc(78px + env(safe-area-inset-bottom));
+    z-index: 45; width: 54px; height: 54px; border-radius: 18px; border: 0;
+    background: linear-gradient(135deg, #1565d8, #0e9f6e); color: #fff;
+    box-shadow: 0 8px 22px rgba(21, 101, 216, 0.35);
+    display: flex; align-items: center; justify-content: center; cursor: pointer;
+    transition: transform .15s ease;
+  }
+  .v16-quick-fab:active { transform: scale(0.93); }
+  .v16-quick-fab svg { width: 26px; height: 26px; }
+
+  .v16-adv-details {
+    border: 1px dashed var(--line); border-radius: 14px;
+    padding: 10px 12px; margin: 10px 0; background: var(--bg);
+  }
+  .v16-adv-details summary {
+    cursor: pointer; font-weight: 800; font-size: 13.5px; color: var(--blue);
+    list-style: none; display: flex; align-items: center; justify-content: space-between;
+  }
+</style>
+
+<button id="v16QuickFabBtn" class="v16-quick-fab" onclick="openQuickActionSheetV16()" aria-label="إجراء سريع" style="display:none">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+</button>
+
+<script id="atm-v16-upgrade">
+"use strict";
+(function(){
+  const V16_VERSION = "16.0.0";
+  document.title = "منصة أبوتميم ERP وإدارة المتجر v" + V16_VERSION;
+  const verBadge = document.querySelector("header .ver");
+  if (verBadge) verBadge.textContent = "v" + V16_VERSION;
+
+  const SVG_IC = {
+    home:    "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-linecap='round' stroke-linejoin='round'><path d='M3 10.5L12 3l9 7.5'/><path d='M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5'/><path d='M9 21v-6h6v6'/></svg>",
+    pos:     "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-linecap='round' stroke-linejoin='round'><rect x='3' y='4' width='18' height='16' rx='2.5'/><path d='M7 8h10'/><path d='M7 12h3'/><path d='M14 12h3'/><path d='M7 16h3'/><path d='M14 16h3'/></svg>",
+    repair:  "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-linecap='round' stroke-linejoin='round'><path d='M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2-2 2.6-2.6z'/></svg>",
+    box:     "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-linecap='round' stroke-linejoin='round'><path d='M21 8l-9-5-9 5v8l9 5 9-5V8z'/><path d='M3.3 7.8L12 12.5l8.7-4.7'/><path d='M12 12.5V21'/></svg>",
+    wallet:  "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-linecap='round' stroke-linejoin='round'><rect x='2.5' y='5' width='19' height='14' rx='2.5'/><path d='M16 12h5.5'/><circle cx='16.5' cy='12' r='1'/></svg>",
+    grid:    "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-linecap='round' stroke-linejoin='round'><rect x='3' y='3' width='7.5' height='7.5' rx='2'/><rect x='13.5' y='3' width='7.5' height='7.5' rx='2'/><rect x='3' y='13.5' width='7.5' height='7.5' rx='2'/><rect x='13.5' y='13.5' width='7.5' height='7.5' rx='2'/></svg>",
+    custApp: "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-linecap='round' stroke-linejoin='round'><rect x='6' y='2.5' width='12' height='19' rx='2.5'/><path d='M10 18h4'/><circle cx='12' cy='9' r='2.3'/><path d='M8.8 14.2a4 4 0 0 1 6.4 0'/></svg>",
+    scan:    "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-linecap='round' stroke-linejoin='round'><path d='M3 7V5a2 2 0 0 1 2-2h2'/><path d='M17 3h2a2 2 0 0 1 2 2v2'/><path d='M21 17v2a2 2 0 0 1-2 2h-2'/><path d='M7 21H5a2 2 0 0 1-2-2v-2'/><line x1='4' y1='12' x2='20' y2='12'/></svg>"
+  };
+
+  Object.assign(F, { moreCat: "all", moreSearchQ: "", hubCustId: "" });
+
+  const _v15DefaultState = defaultState;
+  defaultState = function(businessName){
+    const st = _v15DefaultState(businessName);
+    st.settings.easyMode = true;
+    return st;
+  };
+  const _v15NormalizeState = normalizeState;
+  normalizeState = function(data, businessName){
+    const out = _v15NormalizeState(data, businessName);
+    if (typeof out.settings.easyMode !== "boolean") out.settings.easyMode = true;
+    return out;
+  };
+  S = normalizeState(S);
+
+  /* ربط window.print بجسر الطباعة النظامي في أندرويد (PrintManager) */
+  const _nativeBrowserPrint = window.print ? window.print.bind(window) : function(){};
+  window.print = function(){
+    if (window.AndroidBridge && typeof AndroidBridge.printHtml === "function") {
+      const docTitle = (S && S.settings && S.settings.name) ? S.settings.name : "مستند منصة أبوتميم";
+      AndroidBridge.printHtml(docTitle);
+      return;
+    }
+    _nativeBrowserPrint();
+  };
+
+  /* إعادة ربط عداد مراجعة المزامنة syncRevision وحارس الأوفلاين داخل save() */
+  const _v15SaveFn = save;
+  save = function(){
+    if ((currentUser || isGuest) && !(window.__atmActiveStaff && window.__atmActiveStaff.role === "محاسب خارجي")) {
+      S.settings = S.settings || {};
+      S.settings.syncRevision = (parseNum(S.settings.syncRevision) || 0) + 1;
+      try {
+        const dm = JSON.parse(localStorage.getItem("ATM_ERP_V11_DEVICE_META") || "{}");
+        if (dm.name) S.settings.lastSyncDevice = dm.name;
+      } catch (_) {}
+      if (typeof navigator !== "undefined" && navigator.onLine === false && S.settings.syncUrl) {
+        try { localStorage.setItem("ATM_ERP_PENDING_SYNC_" + STORE_KEY, "1"); } catch (_) {}
+      }
+    }
+    return _v15SaveFn();
+  };
+
+  /* توجيه حدث delta_update في قناة البث الحي SSE إلى السحب التفاضلي الخفيف دون إعادة رفع كاملة */
+  window.connectSecureLiveSyncV13 = async function(){
+    if (window._v16ActiveEs) { try { window._v16ActiveEs.close(); } catch (_) {} window._v16ActiveEs = null; }
+    const base = ((S.settings && S.settings.syncUrl) || "").replace(/\/+$/, "");
+    const tok = sessionStorage.getItem("ATM_ERP_V60_SYNCTOK_" + (isGuest ? "guest" : (currentUser ? currentUser.id : "anon"))) || "";
+    if (!base || !tok || typeof EventSource === "undefined" || (!currentUser && !isGuest)) return;
+
+    let streamUrl = base + "/api/sync/stream?token=" + encodeURIComponent(tok);
+    try {
+      const tr = await fetch(base + "/api/sync/stream-ticket", { method: "POST", headers: { "Authorization": "Bearer " + tok } });
+      if (tr.ok) { const td = await tr.json(); if (td && td.ticket) streamUrl = base + "/api/sync/stream?ticket=" + encodeURIComponent(td.ticket); }
+    } catch (_) {}
+
+    try {
+      const es = new EventSource(streamUrl);
+      window._v16ActiveEs = es;
+      es.addEventListener("sync_update", (ev) => {
+        try {
+          const d = JSON.parse(ev.data || "{}");
+          const myDevId = (JSON.parse(localStorage.getItem("ATM_ERP_V11_DEVICE_META") || "{}")).id || "";
+          if (d.device_id && d.device_id === myDevId) return;
+
+          if (d.type === "delta_update" && typeof window.pullDeltaSyncNowV15 === "function") {
+            window.pullDeltaSyncNowV15(true);
+          } else if (d.type === "new_web_order" || d.type === "new_repair_booking" || d.type === "payment_verified" || d.type === "payment_reported" || d.type === "new_customer_rating") {
+            if (typeof window.pushRealtimeNotificationV14 === "function") {
+              const titles = {
+                new_web_order: "🛍️ طلب جديد من تطبيق العملاء",
+                new_repair_booking: "⚡ حجز موعد صيانة من العميل",
+                payment_verified: "💳 دفعة إلكترونية مؤكدة",
+                payment_reported: "💳 إشعار حوالة من عميل",
+                new_customer_rating: "⭐ تقييم خدمة جديد"
+              };
+              window.pushRealtimeNotificationV14({ title: titles[d.type] || "تحديث جديد", body: d.customer_name || d.ticket_no || "", targetRole: d.type === "new_repair_booking" ? "tech" : "owner" });
+            }
+            if (typeof window.pullCloudEventsInboxV14 === "function") window.pullCloudEventsInboxV14(true);
+          } else if (typeof window.pullDeltaSyncNowV15 === "function" && S.settings.deltaSyncEnabled) {
+            window.pullDeltaSyncNowV15(true);
+          }
+        } catch (_) {}
+      });
+    } catch (_) {}
+  };
+  window.startLiveSyncStreamV12 = window.connectSecureLiveSyncV13;
+
+  /* شريط التنقل السفلي المحدث بالأيقونات الشعاعية الواضحة */
+  renderNav = function(){
+    const nav = $("bottomNav");
+    if (!nav) return;
+    if (view === "auth" || (!currentUser && !isGuest)) { nav.style.display = "none"; nav.innerHTML = ""; return; }
+    nav.style.display = "flex";
+    const items = [
+      ["home",        SVG_IC.home,    "الرئيسية"],
+      ["quick_pos",   SVG_IC.pos,     "البيع"],
+      ["maintenance", SVG_IC.repair,  "الصيانة"],
+      ["customer_hub",SVG_IC.custApp, "تطبيق العملاء"],
+      ["more",        SVG_IC.grid,    "كل الأقسام"]
+    ];
+    const mainIds = items.map(i => i[0]);
+    nav.innerHTML = items.map(n => {
+      const on = (n[0] === view) || (n[0] === "quick_pos" && (view === "pos" || view === "store")) || (n[0] === "more" && mainIds.indexOf(view) < 0 && view !== "pos" && view !== "store");
+      return "<button class='" + (on ? "on" : "") + "' onclick=\"go('" + n[0] + "')\">" + n[1] + "<span>" + n[2] + "</span></button>";
+    }).join("");
+  };
+
+  window.openQuickActionSheetV16 = function(){
+    openModal("⚡ ماذا تريد أن تفعل الآن؟",
+      "<div class='v16-easy-grid' style='margin-bottom:6px'>" +
+      "<button class='v16-big-action' onclick=\"closeModal();go('quick_pos')\"><span class='v16-svg-box emerald'>" + SVG_IC.pos + "</span><div><b>بيع سريع (٣ لمسات)</b><span>إصدار فاتورة فورية</span></div></button>" +
+      "<button class='v16-big-action' onclick=\"closeModal();ticketForm()\"><span class='v16-svg-box amber'>" + SVG_IC.repair + "</span><div><b>استلام جهاز صيانة</b><span>فتح تذكرة وطباعة ملصق</span></div></button>" +
+      "<button class='v16-big-action' onclick=\"closeModal();openBarcodeScanner('pos')\"><span class='v16-svg-box blue'>" + SVG_IC.scan + "</span><div><b>مسح باركود / IMEI</b><span>إضافة للسلة أو فحص ضمان</span></div></button>" +
+      "<button class='v16-big-action' onclick=\"closeModal();go('debts')\"><span class='v16-svg-box rose'>" + SVG_IC.wallet + "</span><div><b>تحصيل دين أو قسط</b><span>تسجيل دفعة من عميل</span></div></button>" +
+      "<button class='v16-big-action' onclick=\"closeModal();productForm()\"><span class='v16-svg-box purple'>" + SVG_IC.box + "</span><div><b>إضافة منتج جديد</b><span>هاتف أو إكسسوار أو قطعة</span></div></button>" +
+      "<button class='v16-big-action' onclick=\"closeModal();go('customer_hub')\"><span class='v16-svg-box blue'>" + SVG_IC.custApp + "</span><div><b>تطبيق العملاء</b><span>مشاركة المتجر وتتبع الصيانة</span></div></button>" +
+      "</div>");
+  };
+
+  window.openEasySetupWizardV16 = function(){
+    openModal("🪄 إعداد المحل السريع في ٣ خطوات",
+      "<label>١) اسم المحل أو المركز (يظهر أعلى الفاتورة وتطبيق العملاء)</label>" +
+      "<input id='ez_name' value='" + esc(S.settings.name || "") + "' placeholder='مثال: مركز أبوتميم للهواتف الذكية'>" +
+      "<div class='grid2'><div><label>٢) رقم واتساب المحل لاستقبال طلبات العملاء</label><input id='ez_wa' inputmode='tel' value='" + esc(S.settings.whatsapp || S.settings.phone || "") + "' placeholder='96777xxxxxxx'></div>" +
+      "<div><label>٣) العملة الأساسية للبيع</label><select id='ez_cur'>" + curOptions(S.settings.defaultCurrency || "YER") + "</select></div></div>" +
+      "<button class='btn ok block' onclick=\"S.settings.name=val('ez_name')||S.settings.name;S.settings.whatsapp=val('ez_wa');S.settings.phone=S.settings.phone||val('ez_wa');S.settings.defaultCurrency=val('ez_cur');save();closeModal();render();toast('✅ تم تجهيز إعدادات محلك بنجاح!')\">✅ حفظ والبدء بالعمل</button>");
+  };
+
+  window.toggleEasyModeV16 = function(flag){
+    S.settings.easyMode = !!flag;
+    save(); render();
+    toast(S.settings.easyMode ? "✨ فُعّل الوضع السهل المبسّط" : "🚀 فُعّل الوضع المتقدم الكامل");
+  };
+
+  /* الشاشة الرئيسية السهلة والواضحة (Easy Mode + Pro Mode) */
+  const _v15Home = vHome;
+  vHome = function(){
+    const easy = S.settings && S.settings.easyMode !== false;
+    const modeBar = "<div class='v16-mode-banner'>" +
+      "<div><b style='font-size:14.5px'>" + (easy ? "✨ الوضع السهل النشط" : "🚀 الوضع المتقدم النشط") + "</b>" +
+      "<div class='sub' style='margin:0'>" + (easy ? "أهم العمليات اليومية بوضوح تام ودون تعقيد" : "كافة المؤشرات المالية وأدوات الفروع والمحاسبة") + "</div></div>" +
+      "<div class='v16-mode-pill'>" +
+      "<button class='" + (easy ? "on" : "") + "' onclick='toggleEasyModeV16(true)'>✨ سهل</button>" +
+      "<button class='" + (!easy ? "on" : "") + "' onclick='toggleEasyModeV16(false)'>🚀 متقدم</button></div></div>";
+
+    if (!easy) return modeBar + _v15Home();
+
+    const t = todayStr();
+    const salesToday = totalsByCurrency((S.sales || []).filter(s => s.date === t), s => saleNetTotal(S, s), s => s.currency);
+    const cashNow = totalsByCurrency(S.accounts || [], a => accountBalance(a, S.transactions), a => a.currency);
+    const openTks = (S.tickets || []).filter(x => TICKET_TERMINAL.indexOf(x.status) < 0);
+    const readyTks = openTks.filter(x => x.status === "جاهز للاستلام");
+    const webOrds = (S.webOrders || []).filter(w => w.status !== "حُمّل في الكاشير");
+    const isFreshStore = !(S.products || []).length && !(S.tickets || []).length;
+
+    let h = modeBar;
+    h += "<div class='v16-easy-hero'>" +
+      "<div style='display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap'>" +
+      "<div><div style='font-size:13px;opacity:.85'>أهلاً بك في " + esc(S.settings.name || "متجرك") + "</div>" +
+      "<h2 style='color:#fff;margin:3px 0 0;font-size:22px'>ابدأ عمليتك بلمسة واحدة</h2></div>" +
+      "<button class='hero-act-btn primary' onclick='openEasySetupWizardV16()'>🪄 ضبط سريع للمحل</button></div>" +
+      (isFreshStore ? "<div style='margin-top:12px;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.14);font-size:13px'>💡 <b>خطوتك الأولى:</b> اضغط «إضافة صنف للمخزون» أو «استلام جهاز صيانة» لتبدأ فوراً!</div>" : "") +
+      "</div>";
+
+    h += "<div class='v16-easy-grid'>" +
+      "<button type='button' class='v16-big-action' onclick=\"go('quick_pos')\">" +
+        "<span class='v16-svg-box emerald'>" + SVG_IC.pos + "</span>" +
+        "<div><b>بيع سريع (كاشير)</b><span>إصدار فاتورة نقدية أو آجلة بـ ٣ لمسات</span></div></button>" +
+      "<button type='button' class='v16-big-action' onclick='ticketForm()'>" +
+        "<span class='v16-svg-box amber'>" + SVG_IC.repair + "</span>" +
+        "<div><b>استلام جهاز صيانة</b><span>تسجيل عطل العميل وطباعة إيصال</span></div></button>" +
+      "<button type='button' class='v16-big-action' onclick=\"go('debts')\">" +
+        "<span class='v16-svg-box rose'>" + SVG_IC.wallet + "</span>" +
+        "<div><b>الديون والأقساط</b><span>تحصيل دفعة أو مراجعة الذمم</span></div></button>" +
+      "<button type='button' class='v16-big-action' onclick='productForm()'>" +
+        "<span class='v16-svg-box blue'>" + SVG_IC.box + "</span>" +
+        "<div><b>إضافة صنف للمخزون</b><span>هاتف برقم IMEI أو إكسسوار أو قطعة</span></div></button>" +
+      "</div>";
+
+    h += "<div class='v14-cockpit-grid'>" +
+      "<div class='card' style='margin:0;cursor:pointer' onclick=\"go('reports')\"><b>🛍️ مبيعات اليوم (" + (S.sales || []).filter(s => s.date === t).length + " فاتورة)</b><div style='font-size:18px;font-weight:900;color:var(--blue);margin-top:6px'>" + esc(moneyLines(salesToday)) + "</div></div>" +
+      "<div class='card' style='margin:0;cursor:pointer' onclick=\"go('finance')\"><b>💰 السيولة المتوفرة بالصندوق</b><div style='font-size:18px;font-weight:900;color:var(--ok);margin-top:6px'>" + esc(moneyLines(cashNow)) + "</div></div>" +
+      "<div class='card' style='margin:0;cursor:pointer' onclick=\"go('maintenance')\"><b>🔧 أجهزة الورشة الحالية</b><div style='font-size:15px;font-weight:800;margin-top:6px'>قيد العمل: " + openTks.length + " • جاهز للتسليم: <span style='color:var(--ok)'>" + readyTks.length + "</span></div></div>" +
+      "<div class='card' style='margin:0;cursor:pointer' onclick=\"go('customer_hub')\"><b>📱 تطبيق العملاء والمتجر</b><div style='font-size:15px;font-weight:800;margin-top:6px'>طلبات جديدة: <span style='color:var(--blue)'>" + webOrds.length + "</span> • فتح ونسخ الرابط ➜</div></div>" +
+      "</div>";
+
+    h += "<div class='card'><b style='display:block;margin-bottom:8px'>⚡ اختصارات مفيدة</b><div class='row'>" +
+      "<button class='btn sec sm' onclick=\"openBarcodeScanner('pos')\">📷 مسح باركود</button>" +
+      "<button class='btn sec sm' onclick=\"go('telecom_desk')\">📲 شحن رصيد وكروت</button>" +
+      "<button class='btn sec sm' onclick=\"go('smart_tradein')\">🔁 استبدال جهاز</button>" +
+      "<button class='btn sec sm' onclick=\"go('inventory')\">📦 جرد المخزون</button>" +
+      "<button class='btn sec sm' onclick='openVoiceAssistant()'>🎙️ أمر صوتي</button></div></div>";
+    return h;
+  };
+
+  /* قائمة «كل الأقسام» الموحدة والمنظمة بـ ٥ تبويبات + بحث فوري بدون تكرار */
+  const V16_UNIFIED_CATALOG = [
+    { cat: "sales",   ic: "⚡", lbl: "كاشير ٣ لمسات السريع",   sub: "بيع فوري بشاشة واحدة",       clr: "c-emerald", act: "go('quick_pos')" },
+    { cat: "sales",   ic: "🧾", lbl: "نقطة البيع POS المفصلة", sub: "شرائح أسعار وخصم وباركود",   clr: "",          act: "go('pos')" },
+    { cat: "sales",   ic: "🛍️", lbl: "كتالوج المتجر والفواتير", sub: "المنتجات والمرتجعات وعروض السعر", clr: "c-cyan", act: "go('store')" },
+    { cat: "sales",   ic: "📲", lbl: "كاونتر الرصيد والشحن",   sub: "شرائح اتصالات وكروت وعمولة",  clr: "c-emerald", act: "go('telecom_desk')" },
+    { cat: "sales",   ic: "🔁", lbl: "استبدال الأجهزة Trade-In",sub: "تقييم معياري وعقد KYC",      clr: "c-amber",   act: "go('smart_tradein')" },
+    { cat: "sales",   ic: "🎁", lbl: "الباقات والعروض الذكية", sub: "تجميع هاتف + ملحقات بسعر عرض",clr: "c-purple",  act: "go('bundles')" },
+    { cat: "sales",   ic: "🎟️", lbl: "قسائم الخصم والاشتراكات",sub: "كوبونات وباقات حماية سنوية", clr: "c-rose",    act: "go('vouchers')" },
+    { cat: "sales",   ic: "🖥️", lbl: "شاشة عرض الزبون الثانية",sub: "شاشة مواجهة للعميل #cfd",     clr: "c-cyan",    act: "openCustomerFacingDisplayWindowV14()" },
+    { cat: "sales",   ic: "🛵", lbl: "التوصيل والمناديب",      sub: "تتبع الطلبات وتحصيل COD",     clr: "c-amber",   act: "go('delivery')" },
+    { cat: "sales",   ic: "🚐", lbl: "المندوب الميداني Van-Sales",sub: "توزيع جملة وتحصيل أوفلاين",clr: "c-emerald", act: "go('van_sales')" },
+
+    { cat: "repair",  ic: "🔧", lbl: "تذاكر ورشة الصيانة",     sub: "استلام وفحص وتسليم الأجهزة",  clr: "c-amber",   act: "go('maintenance')" },
+    { cat: "repair",  ic: "🛠️", lbl: "لوحة كانبان الورشة SLA", sub: "سحب وإفلات ومؤقّت التأخير",   clr: "c-cyan",    act: "go('kanban')" },
+    { cat: "repair",  ic: "📅", lbl: "تقويم الورشة وصيانة ٣٠د",sub: "حجوزات المواعيد وحجز القطع",  clr: "c-emerald", act: "go('workshop_cal')" },
+    { cat: "repair",  ic: "🧠", lbl: "تشخيص الأعطال الذكي",   sub: "اقتراح القطع والتكلفة التقديرية",clr: "c-purple",act: "go('ai_diag')" },
+    { cat: "repair",  ic: "🏭", lbl: "صيانة خارجية بالباطن",   sub: "ورش شريكة وفحص جودة QC",      clr: "c-rose",    act: "go('outsourced_repairs')" },
+    { cat: "repair",  ic: "🔩", lbl: "تفكيك أجهزة لقطع خلع",   sub: "توزيع التكلفة على القطع ١٠٠٪",clr: "c-amber",   act: "go('device_harvest')" },
+    { cat: "repair",  ic: "🛡️", lbl: "فحص ضمان وأصالة IMEI",   sub: "سجل الجهاز والضمان والعقود",  clr: "c-purple",  act: "go('warranty')" },
+    { cat: "repair",  ic: "🔬", lbl: "عُهدة المعدات والبوكسات",sub: "أدوات الفنيين وتجديد السوفت", clr: "c-cyan",    act: "go('workshop_assets')" },
+
+    { cat: "stock",   ic: "📦", lbl: "المخزون والمستودعات",    sub: "الأصناف والكميات وفواتير الشراء",clr: "",       act: "go('inventory')" },
+    { cat: "stock",   ic: "🔩", lbl: "مصفوفة توافق قطع الغيار",sub: "درجات الجودة وموقع الدرج",   clr: "c-cyan",    act: "go('spare_parts')" },
+    { cat: "stock",   ic: "📷", lbl: "جرد الرفوف السريع بالكاميرا",sub: "عدّ فعلي متتالي بالباركود",clr: "c-emerald",act: "openBatchShelfScannerModal()" },
+    { cat: "stock",   ic: "🚚", lbl: "شحنات الفروع بالطريق",   sub: "تحويل باعتماد مزدوج وIMEI",   clr: "c-purple",  act: "go('branch_transfers')" },
+    { cat: "stock",   ic: "📡", lbl: "رادار تقادم أسعار IMEI", sub: "كشف الأجهزة الراكدة وتآكل السعر",clr: "c-rose", act: "go('imei_aging')" },
+    { cat: "stock",   ic: "🔬", lbl: "نسبة التالف للموردين",   sub: "تحليل جودة الدفعات وRMA",     clr: "c-amber",   act: "go('batch_defects')" },
+    { cat: "stock",   ic: "↩️", lbl: "مرتجعات ضمان الموردين RMA",sub: "متابعة الاستبدال وخصم القيمة",clr: "c-rose", act: "go('rma')" },
+    { cat: "stock",   ic: "♻️", lbl: "شراء الأجهزة المستعملة", sub: "توثيق هوية البائع وحالة الجهاز",clr: "c-emerald",act: "go('buyback')" },
+    { cat: "stock",   ic: "⚡", lbl: "التسعير الديناميكي",     sub: "تسعير اختياري حسب الطلب",     clr: "c-amber",   act: "go('dynamic_pricing')" },
+
+    { cat: "finance", ic: "💰", lbl: "المالية والحسابات والقيود",sub: "الصناديق وقائمة الدخل والميزان",clr: "c-emerald",act: "go('finance')" },
+    { cat: "finance", ic: "🔒", lbl: "إقفال الصندوق اليومي Z", sub: "مطابقة الكاش الفعلي بالدفاتر",clr: "c-amber",   act: "F.finTab='closing';go('finance')" },
+    { cat: "finance", ic: "📒", lbl: "الديون والذمم",          sub: "تحصيل ديون العملاء وسداد الموردين",clr: "c-rose",act: "go('debts')" },
+    { cat: "finance", ic: "📅", lbl: "الأقساط والعقود القانونية",sub: "جدولة وسندات أمر وفحص الضامن",clr: "c-purple",act: "go('installments')" },
+    { cat: "finance", ic: "🏦", lbl: "مطابقة كشوف المحافظ CSV",sub: "مطابقة حوالات البنوك آلياً",  clr: "c-cyan",    act: "go('bank_recon')" },
+    { cat: "finance", ic: "💳", lbl: "بوابات الدفع الإلكتروني",sub: "روابط سداد المحافظ ومطابقتها",clr: "c-emerald", act: "go('payments_hub')" },
+    { cat: "finance", ic: "💱", lbl: "صرافة العملات المتعددة", sub: "تحويل بين يمني وسعودي ودولار",clr: "c-amber",   act: "go('fx')" },
+    { cat: "finance", ic: "📈", lbl: "التقارير الذكية الأسبوعية",sub: "ربحية كل قسم وفني وموديل",   clr: "c-cyan",    act: "go('weekly_reports')" },
+    { cat: "finance", ic: "🧾", lbl: "الضرائب وتصدير المحاسبين",sub: "QuickBooks / Odoo / بوابة المراجع",clr: "c-purple",act: "go('tax_auditor')" },
+    { cat: "finance", ic: "🩺", lbl: "المدقق المحاسبي الذاتي", sub: "شهادة توازن الدفاتر وIndexedDB",clr: "c-emerald",act: "go('integrity_audit')" },
+
+    { cat: "admin",   ic: "📱", lbl: "مركز تطبيق العملاء الجاهز",sub: "متجر وتتبّع وحجز وبطاقة QR",clr: "c-emerald", act: "go('customer_hub')" },
+    { cat: "admin",   ic: "🌐", lbl: "إدارة كتالوج المتجر العام",sub: "اختيار الأصناف الظاهرة للعملاء",clr: "c-cyan", act: "go('storefront')" },
+    { cat: "admin",   ic: "👥", lbl: "العملاء والموردون وبطاقة QR",sub: "كشوف الحساب ونقاط الولاء", clr: "",          act: "go('parties')" },
+    { cat: "admin",   ic: "🏢", lbl: "عقود الشركات B2B",       sub: "أساطيل الأجهزة والفوترة الدورية",clr: "c-amber",act: "go('contracts')" },
+    { cat: "admin",   ic: "🖥️", lbl: "لوحة ويب المالك اللحظية",sub: "مؤشرات السيولة والأرباح #owner",clr: "c-purple",act: "go('owner_cockpit')" },
+    { cat: "admin",   ic: "☁️", lbl: "المزامنة الحية والاستضافة",sub: "ربط الأجهزة وDelta Sync",   clr: "c-cyan",    act: "openCloudDeployLiveWizardV13()" },
+    { cat: "admin",   ic: "🛡️", lbl: "الصلاحيات وسقف الخصم",   sub: "إخفاء التكلفة وأدوار الموظفين",clr: "c-rose",  act: "openGranularRbacModalV14()" },
+    { cat: "admin",   ic: "🖨️", lbl: "الطابعة الحرارية والباركود",sub: "Bluetooth ESC/POS & WebUSB TSPL",clr: "c-amber",act: "openPrinterSettings()" },
+    { cat: "admin",   ic: "🤖", lbl: "المساعد الذكي والصوتي",  sub: "تحليل محلي وأوامر صوتية عربية",clr: "c-purple",act: "go('assistant')" },
+    { cat: "admin",   ic: "⚙️", lbl: "الإعدادات والنسخ الاحتياطي",sub: "الهوية وتشفير النسخ والحساب",clr: "",        act: "go('settings')" }
+  ];
+
+  vMore = function(){
+    const q = String(F.moreSearchQ || "").trim().toLowerCase();
+    const cat = F.moreCat || "all";
+    const tabs = [
+      ["all",     "🌐 الكل (" + V16_UNIFIED_CATALOG.length + ")"],
+      ["sales",   "🛍️ المبيعات والكاشير"],
+      ["repair",  "🔧 الورشة والصيانة"],
+      ["stock",   "📦 المخزون والفروع"],
+      ["finance", "💰 المالية والتقارير"],
+      ["admin",   "📱 تطبيق العملاء والإدارة"]
+    ];
+    const filtered = V16_UNIFIED_CATALOG.filter(item =>
+      (cat === "all" || item.cat === cat) &&
+      (!q || item.lbl.toLowerCase().includes(q) || item.sub.toLowerCase().includes(q))
+    );
+
+    let h = "<div class='view-toolbar'><h2 style='margin:0'>⊞ دليل أقسام المنصة المنظّم (v" + V16_VERSION + ")</h2>" +
+      "<button class='btn sec sm' onclick='toggleEasyModeV16(!S.settings.easyMode)'>" + (S.settings.easyMode ? "🚀 التبديل للوضع المتقدم" : "✨ التبديل للوضع السهل") + "</button></div>" +
+      "<input id='v16MoreSearchIn' placeholder='🔍 ابحث بسرعة عن أي قسم أو ميزة (مثال: أقساط، باركود، رصيد، عملاء)...' value='" + esc(F.moreSearchQ || "") + "' oninput=\"F.moreSearchQ=this.value;render();if($('v16MoreSearchIn')){$('v16MoreSearchIn').focus();$('v16MoreSearchIn').setSelectionRange(this.value.length,this.value.length);}\">" +
+      "<div class='tabs'>" + tabs.map(t =>
+        "<button class='" + (cat === t[0] ? "on" : "") + "' onclick=\"F.moreCat='" + t[0] + "';render()\">" + t[1] + "</button>"
+      ).join("") + "</div>";
+
+    if (!filtered.length) {
+      h += "<div class='card'>" + emptyBox("🔍", "لا توجد أداة مطابقة لبحثك — جرّب كلمة أخرى") + "</div>";
+    } else {
+      h += "<div class='app-icon-grid cols-" + ((S.settings && S.settings.gridCols) || "auto") + "'>" +
+        filtered.map(t =>
+          "<button type='button' class='icon-tile' onclick=\"" + t.act + "\">" +
+          "<span class='tile-ic " + t.clr + "'>" + t.ic + "</span>" +
+          "<span class='tile-lbl'>" + esc(t.lbl) + "</span>" +
+          "<span class='tile-sub'>" + esc(t.sub) + "</span></button>"
+        ).join("") + "</div>";
+    }
+
+    h += "<div class='card' style='margin-top:12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px'>" +
+      "<div><b>🏪 " + esc(S.settings.name || "نشاطي") + "</b><div class='sub'>" + (isGuest ? "وضع الضيف" : ("الحساب: " + esc(currentUser ? currentUser.username : ""))) + " • الإصدار v" + V16_VERSION + "</div></div>" +
+      "<div class='row keep2' style='flex:0 0 auto'>" +
+      (currentUser ? "<button class='btn sec sm' onclick='lockApp()'>🔒 قفل</button>" : "") +
+      "<button class='btn bad sm' onclick='logoutApp()'>🚪 خروج</button></div></div>";
+    return h;
+  };
+
+  /* مركز تجهيز ومشاركة تطبيق العملاء المتكامل (vCustomerAppHub) */
+  window.buildUnifiedCustomerAppPayloadV16 = function(customerIdOpt){
+    const cu = customerIdOpt ? (S.customers || []).find(c => c.id === customerIdOpt) : null;
+    if (cu && (!cu.portalToken || cu.portalToken.length < 12)) {
+      cu.portalToken = "cprt_" + makeSalt().slice(0, 16);
+      save();
+    }
+    const firstTok = (cu && cu.portalToken) ||
+      ((S.customers || []).find(c => c.portalToken && c.portalToken.length >= 12) || {}).portalToken ||
+      ((S.tickets || []).find(t => t.trackToken && t.trackToken.length >= 12) || {}).trackToken || "";
+
+    const visProducts = (S.products || []).filter(p => p.showInStorefront !== false && prodQty(p) > 0).slice(0, 45).map(p => ({
+      id: p.id, n: p.name, c: p.category || "عام", p: p.price, cur: p.currency, ic: p.icon || "📱", q: prodQty(p)
+    }));
+    const bundles = (S.bundles || []).slice(0, 12).map(b => ({
+      id: b.id, n: b.name, p: b.bundlePrice, cur: b.currency
+    }));
+
+    const matchCu = (n, ph) => cu && (
+      (cu.name && String(n || "").toLowerCase() === cu.name.toLowerCase()) ||
+      (cu.phone && String(ph || "").replace(/\D/g, "") === String(cu.phone).replace(/\D/g, ""))
+    );
+
+    const myTickets = (S.tickets || []).filter(t => cu ? matchCu(t.customerName, t.phone) : false).slice(0, 8).map(t => ({
+      no: t.number, dev: t.device, st: t.status, dt: t.date, due: t.dueDate || "", war: t.warrantyUntil || "",
+      cost: t.cost, rem: remaining(t.cost, paidForRef(S.transactions, "ticket", t.id)), cur: t.currency, tok: t.trackToken || ""
+    }));
+    const myInst = (S.installments || []).filter(pl => pl.status === "نشط" && (cu ? matchCu(pl.customerName, pl.phone) : false)).slice(0, 5).map(pl => ({
+      no: pl.number, sale: pl.saleNumber, cur: pl.currency,
+      items: (pl.items || []).filter(i => remaining(i.amount, i.paid || 0) > 0).slice(0, 6).map(i => ({
+        seq: i.seq, due: i.dueDate, rem: remaining(i.amount, i.paid || 0)
+      }))
+    }));
+
+    const methods = (S.paymentMethods || []).map(m => ({ p: m.provider, n: m.accountNumber, h: m.holder || "", cur: m.currency }));
+    return {
+      v: 16,
+      biz: S.settings.name || "مركز الهواتف الذكية",
+      addr: S.settings.address || "",
+      wa: S.settings.whatsapp || S.settings.phone || "",
+      cur: S.settings.defaultCurrency || "YER",
+      welcome: (S.settings.storefront && S.settings.storefront.welcomeNote) || "أهلاً بك في تطبيق عملائنا — تسوّق وتابع صيانتك وأقساطك وضمانك بسهولة",
+      slug: (S.settings.storefront && S.settings.storefront.slug) || "",
+      api: S.settings.syncUrl || "",
+      tok: firstTok,
+      cu: cu ? { id: cu.id, n: cu.name, ph: cu.phone || "", pts: cu.loyaltyPoints || 0, tier: cu.tier || "retail", qr: "ATM14-CUST|" + cu.id + "|" + cu.portalToken } : null,
+      cat: visProducts,
+      bnd: bundles,
+      tk: myTickets,
+      ins: myInst,
+      mth: methods
+    };
+  };
+
+  window.buildCustomerAppLinkV16 = function(customerIdOpt, useStandaloneFile){
+    const payload = buildUnifiedCustomerAppPayloadV16(customerIdOpt);
+    const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(payload)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    const baseHref = location.href.split("#")[0].split("?")[0];
+    if (useStandaloneFile) {
+      const dir = baseHref.replace(/\/index\.html$/i, "/").replace(/\/[^\/]*\.html$/i, "/");
+      return dir.replace(/\/+$/, "") + "/customer.html#app=" + b64;
+    }
+    return baseHref + "#customer=" + b64;
+  };
+
+  function vCustomerAppHub(){
+    const selCustId = F.hubCustId || "";
+    const appLink = buildCustomerAppLinkV16(selCustId, true);
+    const inlineLink = buildCustomerAppLinkV16(selCustId, false);
+    const shortQrSource = inlineLink.length <= 360 ? inlineLink : (location.href.split("#")[0].split("?")[0].replace(/\/index\.html$/i, "") + "/customer.html");
+    const qrSvg = typeof generateQrSvg === "function" ? generateQrSvg(shortQrSource) : code39Svg("CUSTOMER-APP");
+    const visCnt = (S.products || []).filter(p => p.showInStorefront !== false && prodQty(p) > 0).length;
+
+    let h = "<div class='view-toolbar'><h2 style='margin:0'>📱 مركز تجهيز ومشاركة تطبيق العملاء (Customer App PWA)</h2>" +
+      "<button class='btn sec sm' onclick=\"go('storefront')\">🛍️ ضبط أصناف المتجر (" + visCnt + ")</button></div>" +
+      "<p class='sub'>تطبيق متكامل قابل للتثبيت على هواتف عملائك (<code>customer.html</code>) بدون تعقيد تسجيل دخول: يجمع <b>المتجر والطلب أونلاين/أوفلاين، تتبع الصيانة الحي، حجز الصيانة السريعة خلال ٣٠ دقيقة، بطاقة الولاء الرقمية QR، سداد الأقساط بالمحافظ، وفحص الضمان</b>.</p>";
+
+    h += "<div class='card'><h3>١) تخصيص الرابط العام للمحل أو لعميل محدد</h3>" +
+      "<label>اختر نوع الرابط المراد مشاركته</label>" +
+      "<select onchange=\"F.hubCustId=this.value;render()\">" +
+      "<option value=''" + (!selCustId ? " selected" : "") + ">🌐 رابط تطبيق العملاء العام للمحل (متجر + حجز صيانة + تتبع برقم التذكرة)</option>" +
+      (S.customers || []).map(c => "<option value='" + esc(c.id) + "'" + (selCustId === c.id ? " selected" : "") + ">👤 تطبيق مخصص للعميل: " + esc(c.name) + (c.phone ? " (" + esc(c.phone) + ")" : "") + " — يشمل بطاقته وأقساطه وصيانته</option>").join("") +
+      "</select>" +
+      "<label>رابط تطبيق العملاء المستقل القابل للتثبيت (customer.html)</label>" +
+      "<input readonly value='" + esc(appLink) + "' onclick='this.select()'>" +
+      "<div class='grid2'>" +
+      "<button class='btn ok' onclick=\"shareText('حمّل وافتح تطبيق عملائنا للتسوق ومتابعة صيانتك وحجز مواعيدك ونقاط ولائك:\\n'+decodeURIComponent('" + encodeURIComponent(appLink) + "'),'تطبيق العملاء')\">📤 إرسال ومشاركة لعملائك (واتساب)</button>" +
+      "<button class='btn' onclick=\"window.open(decodeURIComponent('" + encodeURIComponent(inlineLink) + "'),'_blank')\">👁️ معاينة تطبيق العميل الآن</button></div></div>";
+
+    const standHtml = "<div style='border:2.5px solid #0a1f44;border-radius:22px;padding:20px;text-align:center;max-width:340px;margin:0 auto;background:#fff;color:#0a1f44'>" +
+      "<div style='font-size:19px;font-weight:900;margin-bottom:4px'>" + esc(S.settings.name || "مرحباً بكم") + "</div>" +
+      "<div style='font-size:12.5px;color:#475569;margin-bottom:10px'>امسح الرمز بكاميرا هاتفك لفتح تطبيق العملاء</div>" +
+      "<div style='max-width:210px;margin:0 auto'>" + qrSvg + "</div>" +
+      "<div style='font-size:12px;font-weight:800;margin-top:10px'>🛍️ تسوّق • 🔧 تتبّع صيانتك • ⚡ احجز موعد ٣٠د • 🪪 نقاط ولائك</div></div>";
+    window._v16QrStandHtml = standHtml;
+
+    h += "<div class='card'><h3>٢) ستاند باركود الكاونتر المطبوع للزبائن</h3>" + standHtml +
+      "<button class='btn sec block' style='margin-top:12px' onclick=\"$('printArea').innerHTML=window._v16QrStandHtml;window.print()\">🖨️ طباعة ستاند QR لوضعه على طاولة الاستقبال</button></div>";
+    return h;
+  }
+
+  /* مشغل تطبيق العملاء المدمج عند فتح الرابط (#customer=...) */
+  window._v16CustCart = [];
+  window.v16CustAddCart = function(pid){
+    const d = window._v16CustPayload; if (!d) return;
+    const item = (d.cat || []).find(x => x.id === pid); if (!item) return;
+    const ex = window._v16CustCart.find(x => x.id === pid);
+    if (ex) { if (ex.qty < item.q) ex.qty++; } else window._v16CustCart.push({ id: item.id, n: item.n, p: item.p, cur: item.cur, qty: 1 });
+    render(); toast("🛒 أُضيف «" + item.n + "» إلى سلتك");
+  };
+  window.v16CustSendOrder = async function(){
+    const d = window._v16CustPayload; if (!d || !window._v16CustCart.length) return toast("السلة فارغة");
+    const name = val("c16_name") || (d.cu && d.cu.n) || "", ph = val("c16_ph") || (d.cu && d.cu.ph) || "", addr = val("c16_addr") || "";
+    if (!name || !ph) return toast("أدخل اسمك ورقم هاتفك لإتمام الطلب");
+    const tot = round2(window._v16CustCart.reduce((s, i) => s + parseNum(i.p) * i.qty, 0));
+    const cur = window._v16CustCart[0].cur || d.cur;
+    const ordCode = "ATM-ORD-" + btoa(unescape(encodeURIComponent(JSON.stringify({
+      cu: name, ph, ad: addr, items: window._v16CustCart.map(i => ({ k: "p", id: i.id, q: i.qty }))
+    })))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+
+    if (d.api && d.slug) {
+      try {
+        const r = await fetch(String(d.api).replace(/\/+$/, "") + "/api/public/storefront/" + encodeURIComponent(d.slug) + "/order", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ customer_name: name, customer_phone: ph, address: addr, currency: cur, total: tot, order_code: ordCode, items: window._v16CustCart })
+        });
+        if (r.ok) { window._v16CustCart = []; render(); toast("✅ أُرسل طلبك للمحل مباشرةً وسيتواصلون معك فوراً!"); return; }
+      } catch (_) {}
+    }
+    const wa = String(d.wa || "").replace(/\D/g, "");
+    const msg = "🛍️ طلب جديد من تطبيق العملاء — " + d.biz + "\nالعميل: " + name + " | " + ph + (addr ? "\nالعنوان: " + addr : "") + "\n" +
+      window._v16CustCart.map(i => "• " + i.n + " ×" + i.qty + " = " + fmt(i.p * i.qty)).join("\n") +
+      "\nالإجمالي: " + money(tot, cur) + "\n" + ordCode;
+    window._v16CustCart = []; render();
+    if (wa) window.open("https://wa.me/" + wa + "?text=" + encodeURIComponent(msg), "_blank");
+    else shareText(msg, "طلب متجر");
+  };
+
+  function renderEmbeddedCustomerAppV16(d){
+    window._v16CustPayload = d;
+    const tab = F.c16Tab || "shop";
+    const q = String(F.c16Q || "").toLowerCase();
+    const cartCnt = (window._v16CustCart || []).reduce((s, i) => s + i.qty, 0);
+
+    let h = "<div style='max-width:720px;margin:0 auto'>" +
+      "<div class='v16-easy-hero' style='padding:18px 16px'>" +
+      "<div style='display:flex;justify-content:space-between;align-items:center;gap:8px'>" +
+      "<div><b style='font-size:19px'>🏪 " + esc(d.biz) + "</b><div style='font-size:12.5px;opacity:.9;margin-top:2px'>" + esc(d.welcome) + "</div></div>" +
+      (d.cu ? "<span class='badge ok'>🎁 " + (d.cu.pts || 0) + " نقطة</span>" : "") + "</div></div>" +
+      "<div class='tabs'>" +
+      [["shop","🛍️ المتجر (" + (d.cat || []).length + ")"],["cart","🛒 السلة (" + cartCnt + ")"],["track","🔧 صيانتي"],["book","⚡ حجز ٣٠د"],["card","🪪 بطاقتي وأقساطي"]].map(t =>
+        "<button class='" + (tab === t[0] ? "on" : "") + "' onclick=\"F.c16Tab='" + t[0] + "';render()\">" + t[1] + "</button>"
+      ).join("") + "</div>";
+
+    if (tab === "shop") {
+      const list = (d.cat || []).filter(p => !q || p.n.toLowerCase().includes(q) || p.c.toLowerCase().includes(q));
+      h += "<input placeholder='🔍 ابحث عن هاتف أو إكسسوار...' value='" + esc(F.c16Q || "") + "' oninput=\"F.c16Q=this.value;render()\">" +
+        (!list.length ? "<div class='card'>" + emptyBox("🛍️", "لا توجد منتجات معروضة حالياً") + "</div>" :
+          "<div class='entity-grid'>" + list.map(p =>
+            "<div class='prod-tile'><div class='prod-thumb'><span>" + esc(p.ic || "📱") + "</span><span class='badge ok stk-pill'>متوفر</span></div>" +
+            "<div class='prod-tile-title'>" + esc(p.n) + "</div><div class='prod-tile-meta'>" + esc(p.c) + "</div>" +
+            "<div class='prod-tile-foot'><div class='prod-tile-price'>" + money(p.p, p.cur) + "</div>" +
+            "<button class='btn sm block' onclick=\"v16CustAddCart('" + esc(p.id) + "')\">➕ أضف للسلة</button></div></div>"
+          ).join("") + "</div>");
+    } else if (tab === "cart") {
+      if (!window._v16CustCart.length) h += "<div class='card'>" + emptyBox("🛒", "سلة مشترياتك فارغة — تصفّح المتجر وأضف ما يعجبك") + "</div>";
+      else {
+        const tot = round2(window._v16CustCart.reduce((s, i) => s + parseNum(i.p) * i.qty, 0));
+        const cur = window._v16CustCart[0].cur || d.cur;
+        h += "<div class='card'>" + window._v16CustCart.map((i, idx) =>
+          "<div class='item'><div class='grow'><b>" + esc(i.n) + "</b><div class='sub'>" + money(i.p, i.cur) + " × " + i.qty + "</div></div>" +
+          "<span class='money'>" + fmt(i.p * i.qty) + "</span>" +
+          "<button class='btn bad sm' onclick=\"window._v16CustCart.splice(" + idx + ",1);render()\">✕</button></div>"
+        ).join("") +
+        "<div class='item'><div class='grow'><b>الإجمالي المطلوب</b></div><span class='money'>" + money(tot, cur) + "</span></div>" +
+        "<label>اسمك الكريم *</label><input id='c16_name' value='" + esc((d.cu && d.cu.n) || "") + "'>" +
+        "<label>رقم الهاتف / واتساب *</label><input id='c16_ph' inputmode='tel' value='" + esc((d.cu && d.cu.ph) || "") + "'>" +
+        "<label>عنوان التوصيل (اختياري)</label><input id='c16_addr' placeholder='الحي / الشارع أو استلام من المحل'>" +
+        "<button class='btn ok block' onclick='v16CustSendOrder()'>🚀 تأكيد وإرسال الطلب للمحل</button></div>";
+      }
+    } else if (tab === "track") {
+      const tks = d.tk || [];
+      h += "<div class='card'><h3>🔧 حالة أجهزة الصيانة الخاصة بك</h3>" +
+        (tks.length ? tks.map(t => {
+          const step = t.st === "تم التسليم" ? 4 : t.st === "جاهز للاستلام" ? 3 : t.st === "مستلم" ? 1 : 2;
+          return "<div class='card' style='background:var(--bg)'><b>" + esc(t.no) + " — " + esc(t.dev) + "</b> <span class='badge " + (step >= 3 ? "ok" : "warn") + "'>" + esc(t.st) + "</span>" +
+            "<div class='sub'>التكلفة: " + money(t.cost, t.cur) + " • المتبقي: <b>" + money(t.rem, t.cur) + "</b>" + (t.war ? " • الضمان حتى: " + esc(t.war) : "") + "</div>" +
+            "<div class='perf-bar-track' style='margin-top:8px'><div class='perf-bar-fill ok' style='width:" + (step * 25) + "%'></div></div></div>";
+        }).join("") : "<p class='sub'>تواصل مع المحل برقم تذكرتك أو افتح الرابط الشخصي المرسل إليك في واتساب لمتابعة حالة جهازك لحظياً.</p>") + "</div>";
+    } else if (tab === "book") {
+      window._pubBookPayload = { biz: d.biz, wa: d.wa, api: d.api, tok: d.tok };
+      h += "<div class='card'><h3>⚡ احجز صيانة فورية خلال ٣٠ دقيقة دون انتظار</h3>" +
+        "<label>اسمك الكريم *</label><input id='pbk_cu' value='" + esc((d.cu && d.cu.n) || "") + "'>" +
+        "<label>رقم الجوال *</label><input id='pbk_ph' inputmode='tel' value='" + esc((d.cu && d.cu.ph) || "") + "'>" +
+        "<label>موديل الهاتف *</label><input id='pbk_dev' placeholder='مثال: iPhone 14 Pro'>" +
+        "<input type='hidden' id='pbk_exp' value='1'>" +
+        "<label>العطل المطلوب إصلاحه</label><input id='pbk_iss' placeholder='تغيير شاشة / بطارية / مدخل شحن'>" +
+        "<div class='grid2'><div><label>التاريخ</label><input id='pbk_dt' type='date' value='" + todayStr() + "'></div>" +
+        "<div><label>الوقت</label><select id='pbk_tm'><option>10:00</option><option>11:00</option><option>12:00</option><option>17:00</option><option>18:00</option><option>19:00</option><option>20:00</option></select></div></div>" +
+        "<button class='btn ok block' onclick='submitPublicBookingV14()'>✅ تأكيد الموعد وحجز القطعة</button></div>";
+    } else if (tab === "card") {
+      const qrSvg = d.cu && d.cu.qr && typeof generateQrSvg === "function" ? generateQrSvg(d.cu.qr) : "";
+      h += (d.cu ? "<div class='v14-pass-card' style='margin-bottom:12px'><b>🪪 بطاقة ولاء العميل الرقمية</b><h2 style='color:#fff;margin:6px 0'>" + esc(d.cu.n) + "</h2>" +
+        "<div>🎁 رصيد نقاطك: <b>" + (d.cu.pts || 0) + " نقطة</b></div>" +
+        (qrSvg ? "<div style='background:#fff;padding:10px;border-radius:14px;max-width:190px;margin:10px auto'>" + qrSvg + "</div>" : "") + "</div>" : "") +
+        "<div class='card'><h3>📅 الأقساط وطرق السداد المتاحة</h3>" +
+        ((d.ins && d.ins.length) ? d.ins.map(pl => "<b>عقد " + esc(pl.no) + " (" + esc(pl.sale) + ")</b>" +
+          pl.items.map(it => "<div class='sub'>• قسط #" + it.seq + " بتاريخ " + esc(it.due) + ": <b>" + money(it.rem, pl.cur) + "</b></div>").join("")
+        ).join("<hr>") : "<div class='sub'>لا توجد أقساط مستحقة مسجلة على هذه البطاقة.</div>") +
+        ((d.mth && d.mth.length) ? "<h4 style='margin-bottom:4px'>💳 حسابات المحافظ المعتمدة للسداد:</h4>" +
+          d.mth.map(m => "<div class='sub'>• <b>" + esc(m.p) + "</b> (" + esc(m.cur) + "): <code>" + esc(m.n) + "</code> " + esc(m.h) + "</div>").join("") : "") +
+        "</div>";
+    }
+    return h + "</div>";
+  }
+
+  /* تبسيط النماذج الطويلة بطي الحقول غير الإلزامية في الوضع السهل */
+  const _v15ProductForm = productForm;
+  productForm = function(id){
+    _v15ProductForm(id);
+    if (!(S.settings && S.settings.easyMode !== false)) return;
+    const box = $("modalBox"); if (!box || $("v16AdvProdFold")) return;
+    const warrIn = $("pf_warrantyMonths");
+    const newCatIn = $("pf_newcat");
+    if (warrIn && newCatIn) {
+      const det = document.createElement("details");
+      det.id = "v16AdvProdFold";
+      det.className = "v16-adv-details";
+      det.innerHTML = "<summary><span>⚙️ خيارات متقدمة (فئة جديدة، مدة الضمان)</span><span>▾</span></summary><div id='v16AdvProdBody' style='margin-top:8px'></div>";
+      warrIn.parentNode.insertBefore(det, warrIn.previousElementSibling);
+      const body = det.querySelector("#v16AdvProdBody");
+      [newCatIn.previousElementSibling, newCatIn, warrIn.previousElementSibling, warrIn].forEach(el => { if (el) body.appendChild(el); });
+    }
+  };
+
+  const _v15Render = render;
+  render = function(){
+    const hash = String(location.hash || "");
+    const fab = $("v16QuickFabBtn");
+
+    if (hash.indexOf("#customer=") === 0) {
+      applyDark();
+      if (fab) fab.style.display = "none";
+      let d = null;
+      try {
+        let b64 = hash.slice(10).replace(/-/g, "+").replace(/_/g, "/");
+        while (b64.length % 4) b64 += "=";
+        d = JSON.parse(decodeURIComponent(escape(atob(b64))));
+        localStorage.setItem("ATM_CUSTOMER_APP_CACHE_V16", JSON.stringify(d));
+      } catch (_) {
+        try { d = JSON.parse(localStorage.getItem("ATM_CUSTOMER_APP_CACHE_V16") || "null"); } catch (__) {}
+      }
+      if (d) {
+        $("hdrName").textContent = d.biz || "تطبيق العملاء";
+        $("hdrSub").textContent = "تسوّق • تتبّع صيانتك • احجز موعدك • نقاط ولائك";
+        ["hdrAlerts","hdrCmdBtn","hdrVoiceBtn","hdrBranchBtn","hdrStaffBtn","hdrStoreBtn"].forEach(id => { if ($(id)) $(id).style.display = "none"; });
+        if ($("voiceFabBtn")) $("voiceFabBtn").style.display = "none";
+        if ($("bottomNav")) $("bottomNav").style.display = "none";
+        $("view").innerHTML = renderEmbeddedCustomerAppV16(d);
+        return;
+      }
+    }
+
+    if (view === "customer_hub" && (currentUser || isGuest)) {
+      const tv = view; view = "home"; _v15Render(); view = tv;
+      renderNav(); updateBackBtn();
+      $("view").innerHTML = vCustomerAppHub();
+    } else {
+      _v15Render();
+    }
+
+    const vEl = $("view");
+    if (vEl && view === "auth") {
+      vEl.innerHTML = vEl.innerHTML.replace(/v15\.0\.0/g, "v" + V16_VERSION);
+    }
+
+    if (fab) {
+      const isPublicHash = /^#(customer|portal|shop|pay|rate|book|track|cfd)/.test(hash);
+      fab.style.display = (!isPublicHash && view !== "auth" && (currentUser || isGuest)) ? "flex" : "none";
+    }
+  };
+
+  window.ATM_V16_FEATURES = {
+    version: V16_VERSION,
+    vCustomerAppHub, buildUnifiedCustomerAppPayloadV16, buildCustomerAppLinkV16,
+    openQuickActionSheetV16, openEasySetupWizardV16, toggleEasyModeV16
+  };
+  if (window.ATM_APP) window.ATM_APP.version = V16_VERSION;
   render();
 })();
 </script>

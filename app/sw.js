@@ -1,5 +1,5 @@
 /**
- * Service Worker — منصة إدارة متاجر وصيانة هواتف ERP v15.0.0
+ * Service Worker — منصة إدارة متاجر وصيانة هواتف ERP v16.0.0
  *
  * يخزّن مؤقتاً ملفات الواجهة الثابتة فقط (الصفحة والبيان والأيقونات)
  * ليعمل التطبيق كـ PWA عند الاستضافة عبر http/https.
@@ -10,14 +10,21 @@
  */
 'use strict';
 
-const CACHE_NAME = 'erp-pwa-v15.0.0';
+const CACHE_NAME = 'erp-pwa-v16.0.0';
 
 // ملفات الواجهة فقط — لا تضف هنا أي نقطة API أو بيانات
 const SHELL_ASSETS = [
   './',
   './index.html',
+  './customer.html',
   './manifest.json',
-  './assets/icon.svg',
+  './customer-manifest.json',
+  './assets/icons/icon-192.png',
+  './assets/icons/icon-512.png',
+  './assets/icons/icon-maskable-512.png',
+  './assets/icons/apple-touch-icon.png',
+  './assets/logo.png',
+  './assets/logo.webp',
 ];
 
 self.addEventListener('install', (event) => {

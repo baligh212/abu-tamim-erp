@@ -1,0 +1,22 @@
+{
+  "id": "./",
+  "name": "تطبيق عملاء أبوتميم للهواتف والصيانة",
+  "short_name": "تطبيق العملاء",
+  "description": "تسوّق الهواتف والإكسسوارات، تتبّع جهازك في الصيانة من بيانات المحل، احجز صيانة، واستعرض بطاقة ولائك وأقساطك. الطلبات الحية تحتاج خادم المحل.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#0e2a61",
+  "background_color": "#071633",
+  "icons": [
+    {
+      "src": "../app/assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>تطبيق عملاء أبوتميم — المتجر وتتبع الصيانة والولاء v16.0.0</title>
+<meta name="theme-color" content="#0e2a61">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="../app/assets/icon.svg">
+<link rel="apple-touch-icon" href="../app/assets/icon.svg">
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  :root{--bg:#f2f6fc;--card:#ffffff;--ink:#0f1f3d;--mut:#64748b;--line:#dde6f3;--blue:#1565d8;--ok:#0e9f6e;--warn:#d97706;--bad:#e11d48}
+  html.dark{--bg:#0b1324;--card:#15223c;--ink:#e8eefb;--mut:#94a3b8;--line:#263859;--blue:#3b82f6}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:Cairo,"Segoe UI",Tahoma,sans-serif;padding-bottom:92px}
+  header{position:sticky;top:0;z-index:30;background:linear-gradient(135deg,#071633,#10316b,#1565d8);color:#fff;padding:13px 16px;display:flex;align-items:center;gap:12px;box-shadow:0 4px 18px rgba(7,22,51,.25)}
+  header img{width:46px;height:46px;border-radius:50%;background:#fff;padding:2px;object-fit:cover;border:2px solid rgba(255,255,255,.4)}
+  header .ttl{flex:1;min-width:0}
+  header .ttl b{display:block;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  header .ttl span{display:block;font-size:12px;opacity:.88;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .icon-btn{background:rgba(255,255,255,.16);border:0;color:#fff;width:40px;height:40px;border-radius:12px;cursor:pointer;font-size:17px;display:inline-flex;align-items:center;justify-content:center}
+  main{max-width:760px;margin:0 auto;padding:14px}
+  .hero-banner{background:linear-gradient(135deg,#081d42,#133b82,#0e9f6e);color:#fff;border-radius:22px;padding:18px;margin-bottom:14px;box-shadow:0 8px 24px rgba(10,31,68,.18)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;margin-bottom:12px;box-shadow:0 4px 14px rgba(15,31,61,.04)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:11px}
+  .p-card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px;display:flex;flex-direction:column;justify-content:space-between;transition:transform .14s ease}
+  .p-card:hover{transform:translateY(-2px);border-color:var(--blue)}
+  .p-ic{height:84px;border-radius:14px;background:rgba(21,101,216,.08);display:flex;align-items:center;justify-content:center;font-size:36px;margin-bottom:8px}
+  .price{font-size:16px;font-weight:900;color:var(--blue);margin:6px 0}
+  input,select,textarea{width:100%;padding:12px 13px;border:1.5px solid var(--line);border-radius:13px;background:var(--card);color:var(--ink);font-family:inherit;font-size:15px;margin:4px 0 10px}
+  label{font-size:13.5px;font-weight:800;display:block}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:var(--blue);color:#fff;border:0;border-radius:13px;padding:12px 16px;font-family:inherit;font-size:15px;font-weight:800;cursor:pointer;width:100%;min-height:48px;text-decoration:none}
+  .btn.ok{background:var(--ok)}.btn.sec{background:rgba(21,101,216,.11);color:var(--blue)}.btn.bad{background:var(--bad)}
+  .badge{display:inline-block;padding:3px 10px;border-radius:99px;font-size:11.5px;font-weight:800;background:rgba(21,101,216,.12);color:var(--blue)}
+  .badge.ok{background:rgba(14,159,110,.14);color:var(--ok)}.badge.warn{background:rgba(217,119,6,.15);color:var(--warn)}
+  .step-bar{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:12px 0 6px}
+  .step-dot{height:7px;border-radius:99px;background:var(--line)}
+  .step-dot.on{background:var(--ok)}
+  .pass{background:linear-gradient(135deg,#071633,#123572,#1565d8);color:#fff;border-radius:22px;padding:18px;box-shadow:0 10px 26px rgba(7,22,51,.25)}
+  .cat-chips{display:flex;gap:7px;overflow-x:auto;padding-bottom:8px;margin-bottom:8px}
+  .cat-chips button{flex:0 0 auto;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:7px 14px;font-family:inherit;font-size:13px;font-weight:800;cursor:pointer}
+  .cat-chips button.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+  nav{position:fixed;bottom:0;right:0;left:0;z-index:35;background:var(--card);border-top:1px solid var(--line);display:flex;padding:6px 6px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -4px 16px rgba(0,0,0,.07)}
+  nav button{flex:1;border:0;background:none;color:var(--mut);font-family:inherit;font-size:11.5px;font-weight:800;padding:6px 2px;border-radius:12px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;position:relative}
+  nav button.on{color:var(--blue);background:rgba(21,101,216,.1)}
+  nav svg{width:22px;height:22px}
+  .nav-badge{position:absolute;top:2px;left:18%;background:var(--bad);color:#fff;font-size:10px;min-width:17px;height:17px;line-height:17px;border-radius:99px;padding:0 4px}
+  #toast{position:fixed;bottom:88px;left:50%;transform:translateX(-50%);background:#0f1f3d;color:#fff;padding:10px 18px;border-radius:12px;font-weight:800;font-size:14px;display:none;z-index:90;max-width:92vw;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.28)}
+</style>
+</head>
+<body>
+<header>
+  <img id="hdrBrandLogo" src="data:image/webp;base64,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" alt="شعار أبوتميم">
+  <div class="ttl"><b id="bizTitle">ابوتميم للهواتف الذكية — تطبيق العملاء</b><span id="bizSub">تسوّق • تتبّع صيانتك • احجز موعدك • نقاط ولائك</span></div>
+  <button class="icon-btn" id="installBtn" style="display:none" onclick="installPwa()" title="تثبيت التطبيق على هاتفك">📲</button>
+  <button class="icon-btn" onclick="toggleTheme()" title="الوضع الليلي / النهاري">🌓</button>
+</header>
+
+<main id="appView"></main>
+
+<nav>
+  <button id="nv_shop" class="on" onclick="setTab('shop')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+    <span>المتجر</span>
+  </button>
+  <button id="nv_cart" onclick="setTab('cart')">
+    <span id="cartDot" class="nav-badge" style="display:none">0</span>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.7 13.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L23 6H6"/></svg>
+    <span>السلة</span>
+  </button>
+  <button id="nv_track" onclick="setTab('track')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2-2 2.6-2.6z"/></svg>
+    <span>صيانتي</span>
+  </button>
+  <button id="nv_book" onclick="setTab('book')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+    <span>حجز ٣٠د</span>
+  </button>
+  <button id="nv_card" onclick="setTab('card')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+    <span>بطاقتي</span>
+  </button>
+</nav>
+<div id="toast"></div>
+
+<script>
+"use strict";
+(function(){
+  /* مولد QR القياسي المدمج لعرض بطاقة ولاء العميل القابلة للمسح في الكاشير */
+  const QR_V_L = {
+    1:[19,7,1,19,0,0,[]], 2:[34,10,1,34,0,0,[6,18]], 3:[55,15,1,55,0,0,[6,22]],
+    4:[80,20,1,80,0,0,[6,26]], 5:[108,26,1,108,0,0,[6,30]], 6:[136,18,2,68,0,0,[6,34]],
+    7:[156,20,2,78,0,0,[6,22,38]], 8:[194,24,2,97,0,0,[6,24,42]], 9:[232,30,2,116,0,0,[6,26,46]],
+    10:[274,18,2,68,2,69,[6,28,50]], 11:[324,20,4,81,0,0,[6,30,54]], 12:[370,24,2,92,2,93,[6,32,58]],
+    13:[428,26,4,107,0,0,[6,34,62]], 14:[461,30,3,115,1,116,[6,26,46,66]]
+  };
+  const GF_EXP = new Array(512).fill(0), GF_LOG = new Array(256).fill(0);
+  (function initGF(){
+    let x = 1;
+    for (let i = 0; i < 255; i++) {
+      GF_EXP[i] = x; GF_LOG[x] = i;
+      x <<= 1; if (x & 0x100) x ^= 0x11d;
+    }
+    for (let i = 255; i < 512; i++) GF_EXP[i] = GF_EXP[i - 255];
+  })();
+  function gfMul(a, b){ return (a === 0 || b === 0) ? 0 : GF_EXP[GF_LOG[a] + GF_LOG[b]]; }
+  function rsEncode(data, eccLen){
+    let poly = [1];
+    for (let i = 0; i < eccLen; i++) {
+      const nxt = new Array(poly.length + 1).fill(0), root = GF_EXP[i];
+      for (let j = 0; j < poly.length; j++) { nxt[j] ^= poly[j]; nxt[j + 1] ^= gfMul(poly[j], root); }
+      poly = nxt;
+    }
+    const rem = new Array(eccLen).fill(0);
+    for (let i = 0; i < data.length; i++) {
+      const factor = data[i] ^ rem[0];
+      rem.shift(); rem.push(0);
+      if (factor !== 0) for (let j = 0; j < eccLen; j++) rem[j] ^= gfMul(poly[j + 1], factor);
+    }
+    return rem;
+  }
+
+  window.generateQrSvg = function(text){
+    try {
+      const raw = Array.from(new TextEncoder().encode(String(text || "")));
+      let ver = 0;
+      for (let v = 1; v <= 14; v++) {
+        const lenBits = v <= 9 ? 8 : 16;
+        if (Math.ceil((4 + lenBits + raw.length * 8) / 8) <= QR_V_L[v][0]) { ver = v; break; }
+      }
+      if (!ver) return "";
+      const [totalDc, eccLen, g1Blk, g1Dc, g2Blk, g2Dc, aligns] = QR_V_L[ver];
+      const bits = [];
+      const pushBits = (val, n) => { for (let i = n - 1; i >= 0; i--) bits.push((val >> i) & 1); };
+      pushBits(4, 4);
+      pushBits(raw.length, ver <= 9 ? 8 : 16);
+      raw.forEach(b => pushBits(b, 8));
+      pushBits(0, Math.min(4, totalDc * 8 - bits.length));
+      while (bits.length % 8 !== 0) bits.push(0);
+      const dataCw = [];
+      for (let i = 0; i < bits.length; i += 8) {
+        let b = 0; for (let k = 0; k < 8; k++) b = (b << 1) | bits[i + k];
+        dataCw.push(b);
+      }
+      for (let p = 0; dataCw.length < totalDc; p++) dataCw.push(p % 2 === 0 ? 0xEC : 0x11);
+
+      const blocks = [], eccBlocks = [];
+      let pos = 0;
+      for (let i = 0; i < g1Blk; i++) { const blk = dataCw.slice(pos, pos + g1Dc); pos += g1Dc; blocks.push(blk); eccBlocks.push(rsEncode(blk, eccLen)); }
+      for (let i = 0; i < g2Blk; i++) { const blk = dataCw.slice(pos, pos + g2Dc); pos += g2Dc; blocks.push(blk); eccBlocks.push(rsEncode(blk, eccLen)); }
+
+      const finalCw = [], maxDc = Math.max(g1Dc, g2Dc);
+      for (let i = 0; i < maxDc; i++) blocks.forEach(b => { if (i < b.length) finalCw.push(b[i]); });
+      for (let i = 0; i < eccLen; i++) eccBlocks.forEach(eb => finalCw.push(eb[i]));
+
+      const size = ver * 4 + 17;
+      const mat = Array.from({ length: size }, () => new Array(size).fill(0));
+      const isFunc = Array.from({ length: size }, () => new Array(size).fill(false));
+      const setFunc = (r, c, v) => { if (r >= 0 && r < size && c >= 0 && c < size) { mat[r][c] = v ? 1 : 0; isFunc[r][c] = true; } };
+      const placeFinder = (tr, tc) => {
+        for (let dr = -1; dr <= 7; dr++) for (let dc = -1; dc <= 7; dc++) {
+          const inOut = dr >= 0 && dr <= 6 && dc >= 0 && dc <= 6;
+          const onBrd = dr === 0 || dr === 6 || dc === 0 || dc === 6;
+          const inCore = dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4;
+          setFunc(tr + dr, tc + dc, inOut && (onBrd || inCore));
+        }
+      };
+      placeFinder(0, 0); placeFinder(0, size - 7); placeFinder(size - 7, 0);
+      aligns.forEach(ar => aligns.forEach(ac => {
+        if ((ar === 6 && ac === 6) || (ar === 6 && ac === size - 7) || (ar === size - 7 && ac === 6)) return;
+        for (let dr = -2; dr <= 2; dr++) for (let dc = -2; dc <= 2; dc++)
+          setFunc(ar + dr, ac + dc, Math.max(Math.abs(dr), Math.abs(dc)) !== 1);
+      }));
+      for (let i = 8; i < size - 8; i++) {
+        if (!isFunc[6][i]) setFunc(6, i, i % 2 === 0);
+        if (!isFunc[i][6]) setFunc(i, 6, i % 2 === 0);
+      }
+      setFunc(size - 8, 8, true);
+      for (let i = 0; i < 9; i++) if (i !== 6) { if (!isFunc[8][i]) setFunc(8, i, false); if (!isFunc[i][8]) setFunc(i, 8, false); }
+      for (let i = 0; i < 8; i++) { if (!isFunc[8][size - 1 - i]) setFunc(8, size - 1 - i, false); if (!isFunc[size - 1 - i][8]) setFunc(size - 1 - i, 8, false); }
+      if (ver >= 7) {
+        let rem = ver;
+        for (let i = 0; i < 12; i++) rem = (rem << 1) ^ ((rem >> 11) * 0x1F25);
+        const vbits = (ver << 12) | rem;
+        for (let i = 0; i < 18; i++) {
+          const bit = ((vbits >> i) & 1) === 1, a = size - 11 + (i % 3), b = Math.floor(i / 3);
+          setFunc(a, b, bit); setFunc(b, a, bit);
+        }
+      }
+      const allBits = [];
+      finalCw.forEach(cw => { for (let i = 7; i >= 0; i--) allBits.push((cw >> i) & 1); });
+      let bIdx = 0, up = true;
+      for (let col = size - 1; col > 0; col -= 2) {
+        if (col === 6) col--;
+        for (let step = 0; step < size; step++) {
+          const r = up ? (size - 1 - step) : step;
+          for (let dc = 0; dc >= -1; dc--) {
+            const c = col + dc;
+            if (!isFunc[r][c]) {
+              let bv = bIdx < allBits.length ? allBits[bIdx++] : 0;
+              if ((r + c) % 2 === 0) bv ^= 1;
+              mat[r][c] = bv;
+            }
+          }
+        }
+        up = !up;
+      }
+      const fmtBits = 0x77C4;
+      for (let i = 0; i < 6; i++) setFunc(8, i, (fmtBits >> (14 - i)) & 1);
+      setFunc(8, 7, (fmtBits >> 8) & 1); setFunc(8, 8, (fmtBits >> 7) & 1); setFunc(7, 8, (fmtBits >> 6) & 1);
+      for (let i = 9; i < 15; i++) setFunc(14 - i, 8, (fmtBits >> (14 - i)) & 1);
+      for (let i = 0; i < 8; i++) setFunc(size - 1 - i, 8, (fmtBits >> (14 - i)) & 1);
+      for (let i = 8; i < 15; i++) setFunc(8, size - 15 + i, (fmtBits >> (14 - i)) & 1);
+
+      const q = 3, dim = size + q * 2;
+      let path = "";
+      for (let r = 0; r < size; r++) for (let c = 0; c < size; c++)
+        if (mat[r][c]) path += "M" + (c + q) + "," + (r + q) + "h1v1h-1z";
+      return "<svg viewBox='0 0 " + dim + " " + dim + "' xmlns='http://www.w3.org/2000/svg' shape-rendering='crispEdges'>" +
+             "<rect width='" + dim + "' height='" + dim + "' fill='#fff'/><path d='" + path + "' fill='#000'/></svg>";
+    } catch (e) { return ""; }
+  };
+})();
+
+const CACHE_KEY = "ATM_STANDALONE_CUSTOMER_V16";
+const OUTBOX_KEY = "ATM_STANDALONE_OUTBOX_V16";
+const THEME_KEY = "ATM_CUSTOMER_DARK_V16";
+const CURS = { YER: "ريال يمني", SAR: "ريال سعودي", USD: "دولار" };
+let tab = "shop", searchQ = "", selectedCat = "", cart = [], deferredPrompt = null, liveTrackRes = null;
+
+let storeData = {
+  biz: "ابوتميم للهواتف الذكية",
+  welcome: "تسوّق وتابع أجهزتك واحجز موعد صيانتك السريعة بلمسة واحدة",
+  wa: "", api: "", slug: "", tok: "", cur: "YER",
+  cu: null, cat: [], bnd: [], tk: [], ins: [], mth: []
+};
+
+function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function fmt(n){ const v = Math.round((Number(n) || 0) * 100) / 100; return v.toLocaleString("en-US", { maximumFractionDigits: 2 }); }
+function money(n, c){ return fmt(n) + " " + (CURS[c] || c || ""); }
+function today(){ const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+function toast(m){ const t = document.getElementById("toast"); t.textContent = m; t.style.display = "block"; clearTimeout(window._tt); window._tt = setTimeout(() => t.style.display = "none", 3200); }
+function toggleTheme(){
+  const on = document.documentElement.classList.toggle("dark");
+  try { localStorage.setItem(THEME_KEY, on ? "1" : "0"); } catch (_) {}
+}
+
+function loadInitialPayload(){
+  try { if (localStorage.getItem(THEME_KEY) === "1") document.documentElement.classList.add("dark"); } catch (_) {}
+  try {
+    const saved = JSON.parse(localStorage.getItem(CACHE_KEY) || "null");
+    if (saved && typeof saved === "object") storeData = Object.assign(storeData, saved);
+  } catch (_) {}
+
+  const h = String(location.hash || "");
+  if (h.indexOf("#app=") === 0 || h.indexOf("#customer=") === 0) {
+    try {
+      const raw = h.indexOf("#app=") === 0 ? h.slice(5) : h.slice(10);
+      let b64 = raw.replace(/-/g, "+").replace(/_/g, "/");
+      while (b64.length % 4) b64 += "=";
+      const parsed = JSON.parse(decodeURIComponent(escape(atob(b64))));
+      if (parsed && typeof parsed === "object") {
+        storeData = Object.assign(storeData, parsed);
+        localStorage.setItem(CACHE_KEY, JSON.stringify(storeData));
+      }
+    } catch (_) {}
+  }
+  const params = new URLSearchParams(location.search);
+  if (params.get("api")) storeData.api = params.get("api");
+  if (params.get("slug")) storeData.slug = params.get("slug");
+  if (params.get("token")) storeData.tok = params.get("token");
+  if (!storeData.api && /^https?:$/.test(location.protocol) && location.hostname.indexOf("appassets") < 0) {
+    storeData.api = location.origin;
+  }
+  refreshLiveFromServer(true);
+}
+
+async function refreshLiveFromServer(silent){
+  const base = String(storeData.api || "").replace(/\/+$/, "");
+  if (!base) { if (!silent) toast("التطبيق يعمل من بيانات الرابط المحفوظة محلياً"); return; }
+  let updated = false;
+  if (storeData.slug) {
+    try {
+      const r = await fetch(base + "/api/public/storefront/" + encodeURIComponent(storeData.slug));
+      if (r.ok) {
+        const sf = await r.json();
+        storeData.biz = sf.business_name || storeData.biz;
+        storeData.wa = sf.whatsapp || storeData.wa;
+        storeData.welcome = sf.welcome_note || storeData.welcome;
+        if (Array.isArray(sf.catalog_json)) {
+          storeData.cat = sf.catalog_json.map(x => ({ id: x.id, n: x.name || x.n, c: x.category || x.c || "عام", p: x.price || x.p, cur: x.currency || x.cur || storeData.cur, ic: x.icon || x.ic || "📱", q: x.qty || x.q || 1 }));
+        }
+        updated = true;
+      }
+    } catch (_) {}
+  }
+  if (storeData.tok) {
+    try {
+      const r2 = await fetch(base + "/api/public/customer-portal/" + encodeURIComponent(storeData.tok));
+      if (r2.ok) {
+        const pt = await r2.json();
+        storeData.biz = pt.biz || storeData.biz;
+        storeData.wa = pt.ph || storeData.wa;
+        storeData.cu = Object.assign(storeData.cu || {}, { n: pt.cu, pts: pt.pts || 0, tier: pt.tier || "retail" });
+        if (Array.isArray(pt.tk)) storeData.tk = pt.tk;
+        if (Array.isArray(pt.ins)) storeData.ins = pt.ins;
+        updated = true;
+      }
+    } catch (_) {}
+  }
+  if (updated) {
+    localStorage.setItem(CACHE_KEY, JSON.stringify(storeData));
+    render();
+    if (!silent) toast("🟢 تم تحديث بيانات المتجر وحسابك مباشرةً");
+  } else if (!silent) {
+    toast("📴 تُعرض آخر نسخة محفوظة على جهازك");
+  }
+}
+
+function setTab(t){
+  tab = t;
+  ["shop","cart","track","book","card"].forEach(k => {
+    const el = document.getElementById("nv_" + k);
+    if (el) el.classList.toggle("on", k === t);
+  });
+  render();
+  window.scrollTo(0, 0);
+}
+
+function selectCategoryChip(el){
+  selectedCat = el ? (el.getAttribute("data-cat") || "") : "";
+  render();
+}
+
+function addToCart(id){
+  const p = (storeData.cat || []).find(x => x.id === id); if (!p) return;
+  const ex = cart.find(x => x.id === id);
+  if (ex) {
+    if (p.q && ex.qty >= p.q) return toast("وصلت للكمية المتوفرة حالياً");
+    ex.qty++;
+  } else {
+    cart.push({ id: p.id, n: p.n, p: Number(p.p) || 0, cur: p.cur || storeData.cur, qty: 1 });
+  }
+  render(); toast("🛒 أُضيف «" + p.n + "» إلى السلة");
+}
+
+function changeCartQty(idx, delta){
+  if (!cart[idx]) return;
+  cart[idx].qty += delta;
+  if (cart[idx].qty <= 0) cart.splice(idx, 1);
+  render();
+}
+
+async function submitOrder(){
+  if (!cart.length) return toast("السلة فارغة");
+  const name = document.getElementById("co_name").value.trim();
+  const ph = document.getElementById("co_ph").value.trim();
+  const addr = document.getElementById("co_addr").value.trim();
+  if (!name || !ph) return toast("يرجى إدخال الاسم ورقم الجوال");
+  const tot = cart.reduce((s, i) => s + i.p * i.qty, 0);
+  const cur = cart[0].cur || storeData.cur;
+  const ordCode = "ATM-ORD-" + btoa(unescape(encodeURIComponent(JSON.stringify({
+    cu: name, ph, ad: addr, items: cart.map(i => ({ k: "p", id: i.id, q: i.qty }))
+  })))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+
+  const base = String(storeData.api || "").replace(/\/+$/, "");
+  if (base && storeData.slug && navigator.onLine !== false) {
+    try {
+      const r = await fetch(base + "/api/public/storefront/" + encodeURIComponent(storeData.slug) + "/order", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ customer_name: name, customer_phone: ph, address: addr, currency: cur, total: tot, order_code: ordCode, items: cart })
+      });
+      if (r.ok) { cart = []; render(); toast("✅ وصل طلبك للمتجر بنجاح وسيتواصلون معك فوراً!"); return; }
+    } catch (_) {}
+  }
+  const wa = String(storeData.wa || "").replace(/\D/g, "");
+  const msg = "🛍️ طلب من تطبيق العملاء — " + storeData.biz + "\nالاسم: " + name + " | " + ph + (addr ? "\nالعنوان: " + addr : "") + "\n" +
+    cart.map(i => "• " + i.n + " ×" + i.qty + " = " + fmt(i.p * i.qty)).join("\n") + "\nالإجمالي: " + money(tot, cur) + "\n" + ordCode;
+  if (navigator.onLine === false) {
+    const q = JSON.parse(localStorage.getItem(OUTBOX_KEY) || "[]");
+    q.push({ customer_name: name, customer_phone: ph, address: addr, currency: cur, total: tot, order_code: ordCode, items: cart });
+    localStorage.setItem(OUTBOX_KEY, JSON.stringify(q));
+    cart = []; render(); toast("📴 حُفظ طلبك بدون إنترنت وسيُرسل تلقائياً فور عودة الشبكة!");
+    return;
+  }
+  cart = []; render();
+  if (wa) window.open("https://wa.me/" + wa + "?text=" + encodeURIComponent(msg), "_blank");
+  else toast("✅ جُهّز كود الطلب: " + ordCode);
+}
+
+async function checkTicketByToken(){
+  const tok = document.getElementById("trk_in").value.trim();
+  if (!tok) return toast("أدخل رمز تتبع الصيانة الموجود في إيصالك");
+  const base = String(storeData.api || "").replace(/\/+$/, "");
+  if (!base) return toast("يتطلب الفحص المباشر بالرمز اتصالاً بخادم المتجر");
+  try {
+    const r = await fetch(base + "/api/public/track/" + encodeURIComponent(tok));
+    if (!r.ok) throw new Error("لم يُعثر على التذكرة — تحقق من الرمز");
+    liveTrackRes = await r.json();
+    render();
+    toast("🟢 تم جلب حالة الجهاز بنجاح");
+  } catch (e) { toast("⚠️ " + (e.message || "تعذر جلب حالة التذكرة")); }
+}
+
+async function submitExpressBooking(){
+  const cu = document.getElementById("bk_name").value.trim();
+  const ph = document.getElementById("bk_ph").value.trim();
+  const dev = document.getElementById("bk_dev").value.trim();
+  const iss = document.getElementById("bk_iss").value.trim();
+  const dt = document.getElementById("bk_dt").value || today();
+  const tm = document.getElementById("bk_tm").value || "10:30";
+  if (!cu || !ph || !dev) return toast("أدخل الاسم ورقم الجوال وموديل الجهاز");
+
+  const base = String(storeData.api || "").replace(/\/+$/, "");
+  if (base && storeData.tok) {
+    try {
+      const r = await fetch(base + "/api/public/bookings/" + encodeURIComponent(storeData.tok), {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ customer_name: cu, customer_phone: ph, device_model: dev, issue_desc: iss, slot_date: dt, slot_time: tm, is_express: true })
+      });
+      if (r.ok) { toast("⚡ تم تأكيد موعد الصيانة السريعة وحجز القطعة وإشعار المهندس!"); return; }
+    } catch (_) {}
+  }
+  const wa = String(storeData.wa || "").replace(/\D/g, "");
+  const txt = "⚡ حجز صيانة سريعة (٣٠ دقيقة)\nالعميل: " + cu + " | " + ph + "\nالجهاز: " + dev + "\nالعطل: " + iss + "\nالموعد: " + dt + " الساعة " + tm;
+  if (wa) window.open("https://wa.me/" + wa + "?text=" + encodeURIComponent(txt), "_blank");
+  else toast("✅ تم تجهيز طلب الحجز");
+}
+
+async function sendStarRating(ticketNo, stars){
+  const base = String(storeData.api || "").replace(/\/+$/, "");
+  if (!base || !storeData.tok) return toast("⭐ شكراً لتقييمك (" + stars + " نجوم)!");
+  try {
+    const r = await fetch(base + "/api/public/ratings/" + encodeURIComponent(storeData.tok), {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ticket_no: ticketNo, customer_name: (storeData.cu && storeData.cu.n) || "عميل", stars, comment: "تقييم من تطبيق العملاء v16" })
+    });
+    if (r.ok) toast("⭐ شكراً لك! وصل تقييمك لإدارة المركز");
+  } catch (_) {}
+}
+
+function render(){
+  document.getElementById("bizTitle").textContent = storeData.biz || "تطبيق العملاء";
+  document.getElementById("bizSub").textContent = storeData.welcome || "";
+  const cnt = cart.reduce((s, i) => s + i.qty, 0);
+  const dot = document.getElementById("cartDot");
+  if (dot) { dot.style.display = cnt ? "inline-block" : "none"; dot.textContent = cnt; }
+
+  const v = document.getElementById("appView");
+  if (tab === "shop") {
+    const cats = Array.from(new Set((storeData.cat || []).map(p => p.c || "عام")));
+    const list = (storeData.cat || []).filter(p =>
+      (!selectedCat || (p.c || "عام") === selectedCat) &&
+      (!searchQ || String(p.n || "").toLowerCase().includes(searchQ) || String(p.c || "").toLowerCase().includes(searchQ))
+    );
+    let h = "<div class='hero-banner'><div style='display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap'>" +
+      "<div><b style='font-size:18px'>👋 مرحباً بك" + (storeData.cu && storeData.cu.n ? " يا " + esc(storeData.cu.n) : "") + "</b>" +
+      "<div style='font-size:12.5px;opacity:.9;margin-top:3px'>" + esc(storeData.welcome) + "</div></div>" +
+      "<button class='btn' style='width:auto;min-height:38px;padding:6px 14px;background:rgba(255,255,255,.2)' onclick=\"setTab('book')\">⚡ صيانة ٣٠د</button></div></div>";
+
+    h += "<div style='display:flex;gap:8px;margin-bottom:10px'><input style='margin:0' placeholder='🔍 ابحث عن هاتف أو إكسسوار...' value='" + esc(searchQ) + "' oninput='searchQ=this.value.toLowerCase();render()'>" +
+      "<button class='btn sec' style='width:auto;white-space:nowrap' onclick='refreshLiveFromServer(false)'>🔄 تحديث</button></div>";
+
+    if (cats.length > 1) {
+      h += "<div class='cat-chips'><button class='" + (!selectedCat ? "on" : "") + "' data-cat='' onclick='selectCategoryChip(this)'>الكل (" + (storeData.cat || []).length + ")</button>" +
+        cats.map(c => "<button class='" + (selectedCat === c ? "on" : "") + "' data-cat='" + esc(c) + "' onclick='selectCategoryChip(this)'>" + esc(c) + "</button>").join("") + "</div>";
+    }
+
+    if (!list.length) {
+      h += "<div class='card' style='text-align:center;padding:28px 14px'><div style='font-size:44px'>🛍️</div><b>ربط كتالوج المتجر</b>" +
+        "<p style='color:var(--mut);font-size:13.5px;line-height:1.8'>امسح رمز <code>QR</code> الخاص بالمحل أو افتح الرابط المرسل إليك عبر واتساب لتحميل المنتجات والعروض تلقائياً، أو أدخل معرّف المتجر السحابي:</p>" +
+        "<input id='manual_api' placeholder='رابط الخادم الاختياري (https://...)' value='" + esc(storeData.api || "") + "'>" +
+        "<input id='manual_slug' placeholder='معرّف المتجر (مثال: abutamim-shop)' value='" + esc(storeData.slug || "") + "'>" +
+        "<button class='btn' onclick=\"storeData.api=document.getElementById('manual_api').value.trim();storeData.slug=document.getElementById('manual_slug').value.trim();refreshLiveFromServer(false)\">🔗 تحميل كتالوج المتجر</button></div>";
+    } else {
+      h += "<div class='grid'>" + list.map(p =>
+        "<div class='p-card'><div><div class='p-ic'>" + esc(p.ic || "📱") + "</div>" +
+        "<span class='badge ok'>متوفر</span><div style='font-weight:800;margin-top:6px;line-height:1.35'>" + esc(p.n) + "</div>" +
+        "<div style='font-size:12px;color:var(--mut)'>" + esc(p.c || "") + "</div></div>" +
+        "<div><div class='price'>" + money(p.p, p.cur) + "</div>" +
+        "<button class='btn' style='min-height:40px;padding:8px' onclick=\"addToCart('" + esc(p.id) + "')\">➕ أضف للسلة</button></div></div>"
+      ).join("") + "</div>";
+    }
+    v.innerHTML = h;
+  } else if (tab === "cart") {
+    if (!cart.length) {
+      v.innerHTML = "<div class='card' style='text-align:center;padding:36px 16px'><div style='font-size:48px'>🛒</div><h3>سلة مشترياتك فارغة</h3><p style='color:var(--mut);font-size:13.5px'>تصفّح العروض والأجهزة المتوفرة وأضفها للسلة بلمسة واحدة.</p><button class='btn sec' onclick=\"setTab('shop')\">تصفح المنتجات الآن</button></div>";
+      return;
+    }
+    const tot = cart.reduce((s, i) => s + i.p * i.qty, 0);
+    const cur = cart[0].cur || storeData.cur;
+    v.innerHTML = "<div class='card'><h3>🛒 مراجعة سلة المشتريات (" + cnt + ")</h3>" +
+      cart.map((i, idx) => "<div style='display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);gap:8px'>" +
+        "<div style='flex:1'><b>" + esc(i.n) + "</b><div style='font-size:12.5px;color:var(--mut)'>" + money(i.p, i.cur) + "</div></div>" +
+        "<div style='display:flex;align-items:center;gap:6px'>" +
+        "<button class='btn sec' style='width:32px;min-height:32px;padding:0' onclick='changeCartQty(" + idx + ",-1)'>−</button>" +
+        "<b>" + i.qty + "</b>" +
+        "<button class='btn sec' style='width:32px;min-height:32px;padding:0' onclick='changeCartQty(" + idx + ",1)'>+</button></div>" +
+        "<b style='min-width:65px;text-align:left'>" + fmt(i.p * i.qty) + "</b></div>").join("") +
+      "<div style='font-size:19px;font-weight:900;color:var(--blue);margin:14px 0'>الإجمالي المطلوب: " + money(tot, cur) + "</div>" +
+      "<label>الاسم الكامل *</label><input id='co_name' value='" + esc((storeData.cu && storeData.cu.n) || "") + "'>" +
+      "<label>رقم الجوال / واتساب *</label><input id='co_ph' inputmode='tel' value='" + esc((storeData.cu && storeData.cu.ph) || "") + "'>" +
+      "<label>عنوان التوصيل أو ملاحظة</label><input id='co_addr' placeholder='استلام من المحل أو اكتب العنوان بالتفصيل'>" +
+      "<button class='btn ok' onclick='submitOrder()'>🚀 إرسال وتأكيد الطلب الآن</button></div>";
+  } else if (tab === "track") {
+    let h = "<div class='card'><h3>🔧 فحص وتتبع جهازك في الصيانة</h3>" +
+      "<label>أدخل رمز التتبع المطبوع في إيصال الاستلام</label>" +
+      "<div style='display:flex;gap:8px'><input id='trk_in' style='margin:0' placeholder='مثال: trk_...'><button class='btn' style='width:auto;padding:0 20px' onclick='checkTicketByToken()'>فحص</button></div></div>";
+    const list = (liveTrackRes ? [{ no: liveTrackRes.ticket_no, dev: liveTrackRes.device_model, st: liveTrackRes.status, cost: liveTrackRes.estimated_cost, rem: 0, cur: liveTrackRes.currency, war: liveTrackRes.warranty_until }] : []).concat(storeData.tk || []);
+    if (list.length) {
+      h += list.map(t => {
+        const stNum = t.st === "تم التسليم" ? 4 : t.st === "جاهز للاستلام" ? 3 : t.st === "مستلم" ? 1 : 2;
+        return "<div class='card'><div style='display:flex;justify-content:space-between;align-items:center'><b>📱 " + esc(t.no) + " — " + esc(t.dev) + "</b><span class='badge " + (stNum >= 3 ? "ok" : "warn") + "'>" + esc(t.st) + "</span></div>" +
+          "<div class='step-bar'>" + [1,2,3,4].map(n => "<div class='step-dot " + (stNum >= n ? "on" : "") + "'></div>").join("") + "</div>" +
+          "<div style='display:flex;justify-content:space-between;font-size:11px;color:var(--mut);margin-bottom:8px'><span>١. مستلم</span><span>٢. قيد الإصلاح</span><span>٣. جاهز</span><span>٤. سُلّم</span></div>" +
+          "<div style='font-size:13.5px;color:var(--mut)'>التكلفة: <b>" + money(t.cost, t.cur) + "</b>" + (t.rem ? " • المتبقي: <b>" + money(t.rem, t.cur) + "</b>" : "") + (t.war ? "<br>🛡️ الضمان سارٍ حتى: <b>" + esc(t.war) + "</b>" : "") + "</div>" +
+          (stNum >= 3 ? "<div style='margin-top:10px;font-size:13px'>قيّم جودة الخدمة: " + [5,4,3,2,1].map(s => "<button onclick=\"sendStarRating('" + esc(t.no) + "'," + s + ")\" style='border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:4px 8px;margin-left:4px;cursor:pointer'>" + s + "⭐</button>").join("") + "</div>" : "") +
+          "</div>";
+      }).join("");
+    }
+    v.innerHTML = h;
+  } else if (tab === "book") {
+    v.innerHTML = "<div class='card'><h3>⚡ حجز صيانة فورية (٣٠ دقيقة بدون انتظار)</h3>" +
+      "<p style='font-size:13px;color:var(--mut);margin-top:0'>احجز موعدك مسبقاً ليقوم المهندس بتجهيز وحجز قطعة الغيار المتوافقة قبل وصولك للمحل.</p>" +
+      "<label>اسمك الكريم *</label><input id='bk_name' value='" + esc((storeData.cu && storeData.cu.n) || "") + "'>" +
+      "<label>رقم الجوال / واتساب *</label><input id='bk_ph' inputmode='tel' value='" + esc((storeData.cu && storeData.cu.ph) || "") + "'>" +
+      "<label>موديل الهاتف *</label><input id='bk_dev' placeholder='مثال: iPhone 14 Pro Max / Samsung S23'>" +
+      "<label>العطل المطلوب إصلاحه</label><input id='bk_iss' placeholder='تغيير شاشة / تغيير بطارية / مدخل شحن'>" +
+      "<div style='display:grid;grid-template-columns:1fr 1fr;gap:10px'><div><label>التاريخ</label><input id='bk_dt' type='date' value='" + today() + "'></div>" +
+      "<div><label>الوقت المفضل</label><select id='bk_tm'><option>09:30</option><option>10:30</option><option>11:30</option><option>16:30</option><option>17:30</option><option>18:30</option><option>19:30</option><option>20:30</option></select></div></div>" +
+      "<button class='btn ok' onclick='submitExpressBooking()'>✅ تأكيد الحجز وإشعار المهندس</button></div>";
+  } else if (tab === "card") {
+    const cu = storeData.cu;
+    const qrSvg = cu && cu.qr && typeof window.generateQrSvg === "function" ? window.generateQrSvg(cu.qr) : "";
+    let h = "<div class='pass'><div style='display:flex;justify-content:space-between;align-items:center'><span>🪪 بطاقة الولاء الرقمية</span><span class='badge' style='background:rgba(255,255,255,.2);color:#fff'>" + esc(storeData.biz) + "</span></div>" +
+      "<h2 style='margin:10px 0 4px'>" + esc(cu && cu.n ? cu.n : "عميلنا الكريم") + "</h2>" +
+      "<div style='font-size:14px;opacity:.92'>🎁 نقاط المكافآت والولاء: <b>" + (cu ? (cu.pts || 0) : 0) + " نقطة</b></div>" +
+      (qrSvg ? "<div style='background:#fff;border-radius:16px;padding:10px;max-width:200px;margin:14px auto 4px;text-align:center;color:#0a1f44'>" + qrSvg + "<div style='font-size:11px;font-weight:800;margin-top:4px'>اعرض الرمز للكاشير لكسب واستبدال النقاط</div></div>" : "") +
+      "</div>";
+    h += "<div class='card' style='margin-top:12px'><h3>📅 أقساطي وحسابات السداد</h3>" +
+      ((storeData.ins && storeData.ins.length) ? storeData.ins.map(pl => "<div style='margin-bottom:10px;padding-bottom:8px;border-bottom:1px dashed var(--line)'><b>عقد " + esc(pl.no) + " (فاتورة " + esc(pl.sale) + ")</b>" +
+        (pl.items || []).map(it => "<div style='font-size:13px;color:var(--mut);margin-top:3px'>• قسط #" + it.seq + " — استحقاق " + esc(it.due) + ": <b style='color:var(--ink)'>" + money(it.rem, pl.cur) + "</b></div>").join("") + "</div>").join("")
+        : "<p style='font-size:13.5px;color:var(--mut)'>لا توجد أقساط مستحقة مسجلة على بطاقتك حالياً.</p>") +
+      ((storeData.mth && storeData.mth.length) ? "<h4>💳 المحافظ والحسابات المعتمدة للسداد:</h4>" +
+        storeData.mth.map(m => "<div style='font-size:13.5px;margin-bottom:6px'>• <b>" + esc(m.p) + "</b> (" + esc(m.cur) + "): <code>" + esc(m.n) + "</code> " + esc(m.h || "") + "</div>").join("") : "") +
+      (storeData.wa ? "<a class='btn ok' style='margin-top:12px' target='_blank' href='https://wa.me/" + esc(String(storeData.wa).replace(/\D/g, "")) + "'>💬 تواصل مباشر مع واتساب المحل</a>" : "") +
+      "</div>";
+    v.innerHTML = h;
+  }
+}
+
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault(); deferredPrompt = e;
+  document.getElementById("installBtn").style.display = "inline-flex";
+});
+async function installPwa(){
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  await deferredPrompt.userChoice;
+  deferredPrompt = null;
+  document.getElementById("installBtn").style.display = "none";
+}
+try {
+  if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && location.hostname.indexOf("appassets") < 0) {
+    window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+  }
+} catch (_) {}
+
+window.addEventListener("online", async () => {
+  const base = String(storeData.api || "").replace(/\/+$/, "");
+  if (!base || !storeData.slug) return;
+  const q = JSON.parse(localStorage.getItem(OUTBOX_KEY) || "[]");
+  if (!q.length) return;
+  const rem = [];
+  for (const ord of q) {
+    try {
+      const r = await fetch(base + "/api/public/storefront/" + encodeURIComponent(storeData.slug) + "/order", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(ord)
+      });
+      if (!r.ok) rem.push(ord);
+    } catch (_) { rem.push(ord); }
+  }
+  localStorage.setItem(OUTBOX_KEY, JSON.stringify(rem));
+  if (rem.length < q.length) toast("☁️ تمت مزامنة طلباتك المحفوظة مع المتجر!");
+});
+
+loadInitialPayload();
+render();
+</script>
+</body>
+</html>

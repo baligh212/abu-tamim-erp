@@ -1,5 +1,5 @@
 /**
- * منصة إدارة متاجر وصيانة هواتف — ERP v15.0.0 (عامة لأي نشاط)
+ * منصة إدارة متاجر وصيانة هواتف — ERP v16.0.0 (عامة لأي نشاط)
  * خادم API اختياري متعدد الحسابات (Node.js / Express + PostgreSQL).
  *
  * - حسابات متعددة معزولة: كل استعلام تشغيلي مقيد بـ account_id
@@ -81,7 +81,7 @@ app.use('/api', (req, res, next) => {
   autoMigratePromise.then(() => next(), () => next());
 });
 
-const VERSION = '15.0.0';
+const VERSION = '16.0.0';
 const CURRENCIES = ['YER', 'SAR', 'USD'];
 const SESSION_TTL_DAYS = Math.max(1, Number(process.env.SESSION_TTL_DAYS) || 30);
 
@@ -410,7 +410,9 @@ function sendPlatformFile(res, relative, contentType) {
   res.sendFile(path.join(PLATFORM_ROOT, relative));
 }
 app.get(['/', '/index.html'], (req, res) => sendPlatformFile(res, 'index.html', 'text/html'));
+app.get(['/customer', '/customer.html'], (req, res) => sendPlatformFile(res, 'customer.html', 'text/html'));
 app.get('/manifest.json', (req, res) => sendPlatformFile(res, 'manifest.json', 'application/manifest+json'));
+app.get('/customer-manifest.json', (req, res) => sendPlatformFile(res, 'customer-manifest.json', 'application/manifest+json'));
 app.get('/sw.js', (req, res) => {
   res.set('Service-Worker-Allowed', '/');
   sendPlatformFile(res, 'sw.js', 'application/javascript');
@@ -3336,7 +3338,11 @@ async function autoMigrateSchemaOnBoot() {
     const patch15Path = path.join(__dirname, '..', 'database', 'schema_v15_patch.sql');
     if (fs.existsSync(patch15Path)) {
       await pool.query(fs.readFileSync(patch15Path, 'utf8'));
-      console.log('[AUTO_MIGRATE] تم تطبيق ترقيات الإصدار v15.0.0 بنجاح');
+    }
+    const patch16Path = path.join(__dirname, '..', 'database', 'schema_v16_patch.sql');
+    if (fs.existsSync(patch16Path)) {
+      await pool.query(fs.readFileSync(patch16Path, 'utf8'));
+      console.log('[AUTO_MIGRATE] تم تطبيق ترقيات الإصدار v16.0.0 بنجاح');
     }
   } catch (err) {
     console.error('[AUTO_MIGRATE] تحذير أثناء الترقية التلقائية:', err.message);
@@ -4062,6 +4068,8 @@ app.post('/api/sync/delta', requireAuth, async (req, res, next) => {
           RETURNING updated_at`,
         [accountId, ver, JSON.stringify(snap), nextRev, deviceId, deviceName, userId]
       );
+      // تحديث فهارس تطبيق العملاء وروابط تتبع الصيانة فوراً عند المزامنة التفاضلية
+      await indexPublicTokensFromSnapshot(client, accountId, snap);
       // الاحتفاظ بآخر 200 دفعة تفاضلية لكل حساب لمنع تضخم الجدول
       await client.query(
         `DELETE FROM sync_deltas WHERE account_id = $1 AND revision < $2`,
