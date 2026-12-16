@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>منصة أبوتميم ERP وإدارة المتجر v16.1.0</title>
+<title>منصة أبوتميم ERP وإدارة المتجر v17.0.0</title>
 <meta name="theme-color" content="#0a1f44">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" href="assets/icons/icon-192.png">
@@ -108,7 +108,7 @@ html.dark h2,html.dark h3{color:var(--navy)}
 <button class="hdrIcon" id="hdrAlerts" onclick="go('alerts')" aria-label="التنبيهات">🔔</button>
 <button class="hdrIcon" onclick="go('search')" aria-label="بحث شامل">🔍</button>
 <button class="hdrIcon" onclick="toggleDark()" aria-label="الوضع الليلي">🌙</button>
-<span class="ver">v16.0.0</span>
+<span class="ver">v17.0.0</span>
 </header>
 <main id="view"></main>
 <nav class="bottom" id="bottomNav"></nav>
@@ -118,7 +118,7 @@ html.dark h2,html.dark h3{color:var(--navy)}
 <input type="file" id="importFile" accept=".json,application/json" style="display:none">
 <script>
 "use strict";
-const APP_VERSION="16.0.0";
+const APP_VERSION="17.0.0";
 const LEGACY_KEY="ATM_ERP_V30";
 const AUTH_KEY="ATM_ERP_V40_AUTH";
 const GUEST_KEY="ATM_ERP_V40_GUEST";
@@ -21777,7 +21777,7 @@ if(document.readyState!=="loading")initApp();
 <script id="atm-v161-customer-link">
 "use strict";
 (function(){
-  const V161="16.1.0";
+  const V161="17.0.0";
   document.title="منصة أبوتميم ERP وإدارة المتجر v"+V161;
   const vb=document.querySelector("header .ver"); if(vb) vb.textContent="v"+V161;
   if(window.ATM_APP) window.ATM_APP.version=V161;
@@ -21875,6 +21875,164 @@ if(document.readyState!=="loading")initApp();
   },900);
 
   window.ATM_V161_FEATURES={version:V161,buildCustomerInquiryPayloadV161,buildCustomerLinkCodeV161,buildCustomerInquiryLinkV161,openCustomerLinkModalV161};
+})();
+</script>
+<!-- ==================== ترقية الإصدار v17.0.0: الربط بلوحة إدارة التطبيقات عبر السيرفر والتحديثات الهوائية (OTA & Remote Policy) ==================== -->
+<style id="atm-v17-styles">
+  .v17-remote-bar {
+    padding: 9px 14px; font-size: 13px; font-weight: 800;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    border-bottom: 1px solid rgba(255,255,255,.18);
+  }
+  .v17-remote-bar.info   { background: linear-gradient(90deg, #0f3a8a, #1565d8); color: #fff; }
+  .v17-remote-bar.ok     { background: linear-gradient(90deg, #065f46, #0e9f6e); color: #fff; }
+  .v17-remote-bar.warn   { background: linear-gradient(90deg, #92400e, #d97706); color: #fff; }
+  .v17-remote-bar.urgent { background: linear-gradient(90deg, #9f1239, #e11d48); color: #fff; }
+  .v17-ota-card {
+    background: linear-gradient(135deg, #071938, #12387a); color: #fff;
+    border-radius: 18px; padding: 14px 16px; margin-bottom: 12px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    box-shadow: 0 8px 22px rgba(10, 31, 68, .22);
+  }
+</style>
+<div id="v17RemoteBannerSlot"></div>
+
+<script id="atm-v17-upgrade">
+"use strict";
+(function(){
+  const V17_VERSION = "17.0.0";
+  const V17_VCODE = 17;
+  document.title = "منصة أبوتميم ERP وإدارة المتجر v" + V17_VERSION;
+  const verBadge = document.querySelector("header .ver");
+  if (verBadge) verBadge.textContent = "v" + V17_VERSION;
+
+  window._v17ServerPolicy = null;
+  window._v17LatestRelease = null;
+  window._v17Broadcasts = [];
+
+  function resolveActiveServerBaseV17(){
+    const cfgUrl = (S && S.settings && S.settings.syncUrl) || localStorage.getItem("ATM_ERP_CLOUD_URL") || "";
+    if (cfgUrl) return cfgUrl.trim().replace(/\/+$/, "");
+    if (/^https?:$/.test(location.protocol) && location.hostname.indexOf("appassets") < 0) {
+      return location.origin.replace(/\/+$/, "");
+    }
+    return "";
+  }
+
+  window.openServerAdminPortalV17 = function(){
+    const base = resolveActiveServerBaseV17();
+    const target = base ? (base + "/admin.html") : "admin.html";
+    window.open(target, "_blank");
+  };
+
+  function applyRemoteBannerUiV17(){
+    const slot = $("v17RemoteBannerSlot");
+    if (!slot) return;
+    const pol = window._v17ServerPolicy;
+    const rel = window._v17LatestRelease;
+    const bcs = window._v17Broadcasts || [];
+    let html = "";
+
+    if (pol && pol.maintenance_mode) {
+      html += "<div class='v17-remote-bar warn'><span>🚧 <b>تنبيه صيانة السيرفر:</b> " + esc(pol.maintenance_message || "يجري تحديث السيرفر حالياً — العمل المحلي أوفلاين مستمر بأمان") + "</span></div>";
+    }
+    if (pol && pol.merchant_banner_text) {
+      html += "<div class='v17-remote-bar " + esc(pol.merchant_banner_type || "info") + "'><span>📢 " + esc(pol.merchant_banner_text) + "</span></div>";
+    }
+    if (bcs.length) {
+      const b = bcs[0];
+      html += "<div class='v17-remote-bar " + esc(b.level || "info") + "'><span>🔔 <b>" + esc(b.title) + ":</b> " + esc(b.body) + "</span>" +
+        (b.action_url ? "<a class='btn sm' style='background:#fff;color:#0a1f44;min-height:30px;padding:4px 10px' target='_blank' href='" + esc(b.action_url) + "'>فتح الرابط</a>" : "") + "</div>";
+    }
+    if (rel && Number(rel.version_code) > V17_VCODE && rel.download_url) {
+      html += "<div class='v17-remote-bar ok'><span>📲 <b>يتوفر تحديث جديد للتطبيق (v" + esc(rel.version_name) + ")</b>" +
+        (rel.release_notes ? " — " + esc(rel.release_notes) : "") + "</span>" +
+        "<a class='btn sm' style='background:#fff;color:#065f46;min-height:32px;padding:4px 12px' target='_blank' href='" + esc(rel.download_url) + "'>⬇️ تنزيل التحديث" + (rel.file_size_mb ? " (" + rel.file_size_mb + " MB)" : "") + "</a></div>";
+    }
+    slot.innerHTML = html;
+
+    if (pol) {
+      const voiceBtn = $("voiceFabBtn");
+      if (voiceBtn && pol.enable_voice === false) voiceBtn.style.display = "none";
+    }
+
+    if (rel && rel.is_mandatory && Number(rel.version_code) > V17_VCODE && !window._v17MandatoryShown) {
+      window._v17MandatoryShown = true;
+      openModal("🚨 تحديث إجباري مطلوب للتطبيق (v" + esc(rel.version_name) + ")",
+        "<p class='sub'>أصدرت إدارة السيرفر تحديثاً إلزامياً جديداً لضمان توافق المزامنة والأمان:</p>" +
+        (rel.release_notes ? "<div class='card' style='background:var(--bg)'>" + esc(rel.release_notes) + "</div>" : "") +
+        "<a class='btn ok block' target='_blank' href='" + esc(rel.download_url) + "'>⬇️ تنزيل وتثبيت التحديث الآن</a>");
+    }
+  }
+
+  window.syncServerAppPolicyV17 = async function(){
+    const base = resolveActiveServerBaseV17();
+    if (!base || (typeof navigator !== "undefined" && navigator.onLine === false)) return;
+    try {
+      const isAndroidApk = !!(window.AndroidBridge || location.hostname.indexOf("appassets") >= 0);
+      const r = await fetch(base + "/api/public/app-config?app=merchant&vcode=" + V17_VCODE + "&version=" + V17_VERSION);
+      if (!r.ok) return;
+      const d = await r.json();
+      window._v17ServerPolicy = d.policy || null;
+      const rels = d.latest_releases || {};
+      window._v17LatestRelease = isAndroidApk ? (rels.merchant_apk || rels.merchant_pwa || null) : (rels.merchant_pwa || rels.merchant_apk || null);
+      window._v17Broadcasts = d.active_broadcasts || [];
+      applyRemoteBannerUiV17();
+    } catch (_) {}
+  };
+
+  /* التقاط البث الفوري للإدارة وتحديثات السياسة عبر SSE */
+  const _v16ConnectSse = window.connectSecureLiveSyncV13;
+  window.connectSecureLiveSyncV13 = async function(){
+    if (typeof _v16ConnectSse === "function") await _v16ConnectSse();
+    const es = window._v16ActiveEs;
+    if (es && !es._v17Hooked) {
+      es._v17Hooked = true;
+      es.addEventListener("sync_update", (ev) => {
+        try {
+          const d = JSON.parse(ev.data || "{}");
+          if (d.type === "server_broadcast" && (d.target_audience === "all" || d.target_audience === "merchant")) {
+            window._v17Broadcasts = [d].concat(window._v17Broadcasts || []);
+            applyRemoteBannerUiV17();
+            if (typeof window.pushRealtimeNotificationV14 === "function") {
+              window.pushRealtimeNotificationV14({ title: "📢 " + (d.title || "إشعار من إدارة السيرفر"), body: d.body || "", targetRole: "all" });
+            } else {
+              toast("📢 " + (d.title || "") + ": " + (d.body || ""));
+            }
+          } else if (d.type === "app_config_updated" || d.type === "new_app_release") {
+            window.syncServerAppPolicyV17();
+          }
+        } catch (_) {}
+      });
+    }
+  };
+  window.startLiveSyncStreamV12 = window.connectSecureLiveSyncV13;
+
+  /* إضافة بطاقة «لوحة إدارة التطبيقات والسيرفر» في دليل الأقسام وإعدادات المزامنة */
+  const _v16More = vMore;
+  vMore = function(){
+    let h = _v16More().replace(/v16\.0\.0/g, "v" + V17_VERSION);
+    const adminCard = "<div class='card' style='background:linear-gradient(135deg,#071633,#123472);color:#fff;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px'>" +
+      "<div><b style='font-size:15.5px'>🌐 لوحة إدارة التطبيقات والسيرفر على الإنترنت</b>" +
+      "<div style='font-size:12.5px;opacity:.88'>تعمل فعلياً عند نشر خادم المحل وضبط مفاتيحه؛ دون خادم تفتح معاينة محلية فقط</div></div>" +
+      "<button class='btn ok sm' onclick='openServerAdminPortalV17()'>🚀 فتح لوحة السيرفر</button></div>";
+    const firstGridIdx = h.indexOf("<div class='app-icon-grid");
+    return firstGridIdx >= 0 ? (h.slice(0, firstGridIdx) + adminCard + h.slice(firstGridIdx)) : (h + adminCard);
+  };
+
+  const _v16Render = render;
+  render = function(){
+    _v16Render();
+    const vEl = $("view");
+    if (vEl && view === "auth") {
+      vEl.innerHTML = vEl.innerHTML.replace(/v16\.0\.0/g, "v" + V17_VERSION);
+    }
+    applyRemoteBannerUiV17();
+  };
+
+  if (window.ATM_APP) window.ATM_APP.version = V17_VERSION;
+  setTimeout(window.syncServerAppPolicyV17, 600);
+  render();
 })();
 </script>
 </body>

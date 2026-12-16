@@ -1,0 +1,1084 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>لوحة إدارة التطبيقات والسيرفر السحابية — منصة أبوتميم v17.0.0</title>
+<meta name="theme-color" content="#071633">
+<link rel="manifest" href="admin-manifest.json">
+<link rel="icon" type="image/png" href="assets/icons/icon-192.png">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  :root{
+    --bg:#eef3fa;--card:#ffffff;--ink:#0c1b36;--mut:#5f708c;--line:#d9e3f2;
+    --navy:#071633;--navy2:#102b5e;--blue:#1565d8;--blue-soft:rgba(21,101,216,.11);
+    --ok:#0e9f6e;--ok-soft:rgba(14,159,110,.13);--warn:#d97706;--warn-soft:rgba(217,119,6,.14);
+    --bad:#e11d48;--bad-soft:rgba(225,29,72,.13);--purple:#6d28d9;--purple-soft:rgba(109,40,217,.12);
+    --rad:18px
+  }
+  html.dark{
+    --bg:#091122;--card:#121e36;--ink:#e7eefc;--mut:#94a6c4;--line:#223456;
+    --navy:#050c1a;--navy2:#0e2147;--blue:#3b82f6;--blue-soft:rgba(59,130,246,.2);
+    --ok-soft:rgba(16,185,129,.2);--warn-soft:rgba(245,158,11,.2);--bad-soft:rgba(244,63,94,.2);--purple-soft:rgba(139,92,246,.22)
+  }
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:Cairo,"Segoe UI",Tahoma,sans-serif;min-height:100vh}
+  .top-bar{
+    position:sticky;top:0;z-index:50;
+    background:linear-gradient(135deg,#06132c 0%,#0f2b61 58%,#1565d8 100%);
+    color:#fff;padding:11px 16px;display:flex;align-items:center;gap:12px;
+    box-shadow:0 4px 20px rgba(6,19,44,.28)
+  }
+  .top-bar img{width:44px;height:44px;border-radius:50%;background:#fff;padding:2px;object-fit:cover;border:2px solid rgba(255,255,255,.35)}
+  .top-ttl{flex:1;min-width:0}
+  .top-ttl b{display:block;font-size:16.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .top-ttl span{display:block;font-size:12px;opacity:.88;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .srv-pill{
+    display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.14);
+    border:1px solid rgba(255,255,255,.25);color:#fff;padding:6px 12px;border-radius:99px;
+    font-size:12px;font-weight:800;cursor:pointer;font-family:inherit;white-space:nowrap
+  }
+  .dot{width:9px;height:9px;border-radius:50%;background:#94a3b8;display:inline-block}
+  .dot.ok{background:#10b981;box-shadow:0 0 0 3px rgba(16,185,129,.3)}
+  .dot.warn{background:#f59e0b;box-shadow:0 0 0 3px rgba(245,158,11,.3)}
+  .dot.bad{background:#ef4444}
+  .icon-btn{background:rgba(255,255,255,.15);border:0;color:#fff;width:38px;height:38px;border-radius:11px;cursor:pointer;font-size:16px;display:inline-flex;align-items:center;justify-content:center}
+
+  .layout{display:grid;grid-template-columns:250px minmax(0,1fr);max-width:1380px;margin:0 auto;min-height:calc(100vh - 66px)}
+  aside.side{background:var(--card);border-left:1px solid var(--line);padding:14px 10px;display:flex;flex-direction:column;gap:5px}
+  aside.side button{
+    border:0;background:transparent;color:var(--mut);font-family:inherit;font-size:14px;font-weight:800;
+    padding:11px 12px;border-radius:13px;cursor:pointer;display:flex;align-items:center;gap:10px;text-align:right;transition:.14s
+  }
+  aside.side button svg{width:20px;height:20px;flex:0 0 auto}
+  aside.side button:hover{background:var(--bg);color:var(--ink)}
+  aside.side button.on{background:var(--blue-soft);color:var(--blue)}
+  main.content{padding:18px 18px 96px;min-width:0}
+
+  @media(max-width:900px){
+    .layout{grid-template-columns:1fr}
+    aside.side{
+      position:fixed;bottom:0;right:0;left:0;z-index:45;flex-direction:row;overflow-x:auto;
+      border-left:0;border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom));
+      box-shadow:0 -4px 16px rgba(0,0,0,.08)
+    }
+    aside.side button{flex:1 0 68px;flex-direction:column;gap:3px;padding:6px 4px;font-size:11px;justify-content:center;text-align:center}
+    .srv-pill span.hide-sm{display:none}
+  }
+
+  .preview-ribbon{
+    background:linear-gradient(90deg,#b45309,#d97706);color:#fff;padding:8px 14px;
+    text-align:center;font-size:13px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap
+  }
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--rad);padding:16px;margin-bottom:14px;box-shadow:0 4px 16px rgba(12,27,54,.04)}
+  .kpi-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(195px,1fr));gap:12px;margin-bottom:16px}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;display:flex;align-items:flex-start;gap:12px}
+  .kpi-ic{width:46px;height:46px;border-radius:14px;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+  .kpi-ic svg{width:23px;height:23px}
+  .kpi-ic.blue{background:var(--blue-soft);color:var(--blue)}
+  .kpi-ic.ok{background:var(--ok-soft);color:var(--ok)}
+  .kpi-ic.warn{background:var(--warn-soft);color:var(--warn)}
+  .kpi-ic.purple{background:var(--purple-soft);color:var(--purple)}
+  .kpi-ic.bad{background:var(--bad-soft);color:var(--bad)}
+  .kpi b{font-size:21px;display:block;margin-top:2px}
+  .kpi span{font-size:12.5px;color:var(--mut);font-weight:700}
+  .kpi small{display:block;font-size:11px;color:var(--mut);margin-top:2px}
+
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  @media(max-width:680px){.grid2,.grid3{grid-template-columns:1fr}}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  h2{margin:0 0 12px;font-size:20px}
+  h3{margin:0 0 10px;font-size:16px}
+  .sub{font-size:13px;color:var(--mut);line-height:1.65}
+
+  label{display:block;font-size:13.5px;font-weight:800;margin-bottom:4px}
+  input,select,textarea{
+    width:100%;padding:11px 13px;border:1.5px solid var(--line);border-radius:12px;
+    background:var(--card);color:var(--ink);font-family:inherit;font-size:14.5px;margin-bottom:10px
+  }
+  input:focus,select:focus,textarea:focus{outline:2px solid var(--blue);border-color:var(--blue)}
+
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:6px;
+    background:var(--blue);color:#fff;border:0;border-radius:12px;padding:11px 16px;
+    font-family:inherit;font-size:14px;font-weight:800;cursor:pointer;min-height:44px;text-decoration:none;transition:.13s
+  }
+  .btn:hover{filter:brightness(1.05)}
+  .btn:active{transform:scale(.98)}
+  .btn.ok{background:var(--ok)}.btn.warn{background:var(--warn)}.btn.bad{background:var(--bad)}
+  .btn.sec{background:var(--blue-soft);color:var(--blue)}
+  .btn.sm{padding:6px 11px;min-height:34px;font-size:12.5px;border-radius:9px}
+  .btn.block{width:100%}
+
+  .switch-row{
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+    padding:11px 0;border-bottom:1px solid var(--line)
+  }
+  .switch-row:last-child{border-bottom:0}
+  .switch-row input[type=checkbox]{width:22px;height:22px;margin:0;accent-color:var(--blue);cursor:pointer;flex:0 0 auto}
+
+  .badge{display:inline-block;padding:3px 9px;border-radius:99px;font-size:11.5px;font-weight:800;background:var(--blue-soft);color:var(--blue)}
+  .badge.ok{background:var(--ok-soft);color:var(--ok)}
+  .badge.warn{background:var(--warn-soft);color:var(--warn)}
+  .badge.bad{background:var(--bad-soft);color:var(--bad)}
+  .badge.purple{background:var(--purple-soft);color:var(--purple)}
+
+  .tbl-wrap{width:100%;overflow-x:auto;border-radius:12px}
+  table{width:100%;border-collapse:collapse;font-size:13.5px;min-width:560px}
+  th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:right;vertical-align:middle}
+  th{background:var(--bg);font-weight:800;color:var(--mut)}
+
+  .auth-box{max-width:520px;margin:26px auto;padding:0 14px}
+  .auth-hero{
+    background:linear-gradient(135deg,#06132c,#102f69,#1565d8);color:#fff;
+    border-radius:24px;padding:24px 18px;text-align:center;margin-bottom:14px;
+    box-shadow:0 12px 30px rgba(6,19,44,.25)
+  }
+  .auth-hero img{width:70px;height:70px;border-radius:50%;background:#fff;padding:3px;margin-bottom:8px}
+  .seg{display:grid;grid-template-columns:1fr 1fr;gap:5px;background:var(--bg);padding:4px;border-radius:13px;margin-bottom:12px;border:1px solid var(--line)}
+  .seg button{border:0;background:none;color:var(--mut);font-family:inherit;font-weight:800;padding:9px;border-radius:10px;cursor:pointer}
+  .seg button.on{background:var(--blue);color:#fff}
+
+  #modalBg{position:fixed;inset:0;z-index:80;background:rgba(5,12,28,.6);display:none;align-items:center;justify-content:center;padding:14px}
+  #modalBg.open{display:flex}
+  .modal-card{background:var(--card);border-radius:22px;max-width:640px;width:100%;max-height:90vh;overflow-y:auto;padding:20px;border:1px solid var(--line)}
+  #toast{position:fixed;bottom:84px;left:50%;transform:translateX(-50%);background:#0b1933;color:#fff;padding:11px 20px;border-radius:13px;font-weight:800;font-size:14px;display:none;z-index:100;box-shadow:0 8px 24px rgba(0,0,0,.3);max-width:92vw;text-align:center}
+  code.env-pre{display:block;background:#0b1324;color:#a5f3fc;padding:12px;border-radius:12px;font-size:12.5px;direction:ltr;text-align:left;white-space:pre-wrap;word-break:break-all;margin:8px 0}
+</style>
+</head>
+<body>
+
+<div class="top-bar">
+  <img src="data:image/webp;base64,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" alt="شعار أبوتميم">
+  <div class="top-ttl">
+    <b>مركز إدارة التطبيقات والسيرفر السحابي</b>
+    <span id="hdrSubTxt">التحكم بتطبيق التاجر APK/Web • تطبيق العملاء • الحسابات • التحديثات الهوائية v17.0.0</span>
+  </div>
+  <button class="srv-pill" onclick="openServerUrlModal()" title="إعداد رابط السيرفر">
+    <span class="dot" id="srvDot"></span>
+    <span id="srvStatusTxt">فحص السيرفر...</span>
+  </button>
+  <button class="icon-btn" onclick="openCloudDeployGuide()" title="دليل نشر السيرفر وتوليد .env">☁️</button>
+  <button class="icon-btn" onclick="toggleDark()" title="الوضع الليلي / النهاري">🌓</button>
+</div>
+
+<div id="previewRibbon" class="preview-ribbon" style="display:none">
+  <span>👁️ وضع معاينة الواجهة محلياً (بدون اتصال حي بقاعدة بيانات) — اربط رابط سيرفرك على الإنترنت للتحكم الفعلي بالتطبيقات</span>
+  <button class="btn sm" style="background:#fff;color:#92400e;min-height:30px" onclick="exitPreviewAndConnect()">🔗 ربط السيرفر الحي الآن</button>
+</div>
+
+<div id="authContainer" style="display:none"></div>
+
+<div id="consoleLayout" class="layout" style="display:none">
+  <aside class="side" id="sideNav"></aside>
+  <main class="content" id="mainContent"></main>
+</div>
+
+<div id="modalBg" onclick="if(event.target===this)closeModal()"><div class="modal-card" id="modalBody"></div></div>
+<div id="toast"></div>
+
+<script>
+"use strict";
+const ADMIN_VERSION = "17.0.0";
+const LS_SERVER_URL = "ATM_CLOUD_ADMIN_URL_V17";
+const SS_ADMIN_TOK  = "ATM_CLOUD_ADMIN_TOKEN_V17";
+const LS_DARK       = "ATM_CLOUD_ADMIN_DARK_V17";
+
+const IC = {
+  dash:    "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round'><rect x='3' y='3' width='7' height='9' rx='1.5'/><rect x='14' y='3' width='7' height='5' rx='1.5'/><rect x='14' y='12' width='7' height='9' rx='1.5'/><rect x='3' y='16' width='7' height='5' rx='1.5'/></svg>",
+  apps:    "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round'><rect x='5' y='2' width='14' height='20' rx='2.5'/><path d='M10 18h4'/><path d='M9 7h6'/><path d='M9 11h6'/></svg>",
+  ota:     "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round'><path d='M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4'/><polyline points='7 10 12 15 17 10'/><line x1='12' y1='15' x2='12' y2='3'/></svg>",
+  tenants: "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round'><path d='M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2'/><circle cx='9' cy='7' r='4'/><path d='M23 21v-2a4 4 0 0 0-3-3.87'/><path d='M16 3.13a4 4 0 0 1 0 7.75'/></svg>",
+  devices: "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round'><rect x='2' y='3' width='20' height='14' rx='2'/><line x1='8' y1='21' x2='16' y2='21'/><line x1='12' y1='17' x2='12' y2='21'/></svg>",
+  shop:    "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round'><path d='M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'/><polyline points='9 22 9 12 15 12 15 22'/></svg>",
+  cast:    "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round'><path d='M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9'/><path d='M13.73 21a2 2 0 0 1-3.46 0'/></svg>"
+};
+
+let state = {
+  serverUrl: "",
+  token: "",
+  adminLabel: "",
+  authMode: "account",
+  previewMode: false,
+  pingMs: null,
+  serverOnline: false,
+  authStatus: null,
+  tab: "overview",
+  accountSearch: "",
+  overview: null,
+  policy: null,
+  releases: [],
+  accounts: [],
+  devices: [],
+  portals: { storefronts: [], orders: [], bookings: [], ratings: [], tokens: [] },
+  broadcasts: []
+};
+
+const DEFAULT_POLICY = {
+  platform_title: "منصة أبوتميم السحابية للتطبيقات",
+  support_whatsapp: "",
+  maintenance_mode: false,
+  maintenance_message: "نجري حالياً تحديثاً مجدولاً للسيرفر لتحسين الأداء — يمكنك متابعة العمل محلياً أوفلاين كالمعتاد.",
+  allow_public_registration: true,
+  default_easy_mode: true,
+  enable_voice: true,
+  enable_ai_diag: true,
+  enable_storefront: true,
+  enable_delta_sync: true,
+  merchant_banner_text: "",
+  merchant_banner_type: "info",
+  customer_ordering_open: true,
+  customer_booking_open: true,
+  customer_loyalty_open: true,
+  customer_ratings_open: true,
+  customer_promo_banner: "",
+  min_merchant_version: "15.0.0",
+  max_snapshot_mb: 8
+};
+
+function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function fmt(n){ return (Math.round((Number(n) || 0) * 100) / 100).toLocaleString("en-US"); }
+function fmtDate(iso){ return iso ? String(iso).slice(0, 16).replace("T", " ") : "—"; }
+function toast(msg){
+  const el = document.getElementById("toast");
+  el.textContent = msg; el.style.display = "block";
+  clearTimeout(window._admToastT);
+  window._admToastT = setTimeout(() => el.style.display = "none", 3400);
+}
+function openModal(title, html){
+  document.getElementById("modalBody").innerHTML = "<div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:12px'><h3 style='margin:0'>" + esc(title) + "</h3><button class='btn sec sm' onclick='closeModal()'>✕</button></div>" + html;
+  document.getElementById("modalBg").classList.add("open");
+}
+function closeModal(){ document.getElementById("modalBg").classList.remove("open"); }
+function toggleDark(){
+  const on = document.documentElement.classList.toggle("dark");
+  try { localStorage.setItem(LS_DARK, on ? "1" : "0"); } catch (_) {}
+}
+
+function detectInitialServerUrl(){
+  try {
+    const qUrl = new URLSearchParams(location.search).get("server");
+    if (qUrl) return qUrl.trim().replace(/\/+$/, "");
+    const saved = localStorage.getItem(LS_SERVER_URL);
+    if (saved) return saved.trim().replace(/\/+$/, "");
+    if (/^https?:$/.test(location.protocol) && location.hostname.indexOf("appassets") < 0) {
+      return location.origin.replace(/\/+$/, "");
+    }
+  } catch (_) {}
+  return "";
+}
+
+function updateTopStatusBadge(){
+  const dot = document.getElementById("srvDot");
+  const txt = document.getElementById("srvStatusTxt");
+  document.getElementById("previewRibbon").style.display = state.previewMode ? "flex" : "none";
+  if (state.previewMode) {
+    dot.className = "dot warn";
+    txt.innerHTML = "معاينة محلية <span class='hide-sm'>(اربط سيرفرك)</span>";
+    return;
+  }
+  if (!state.serverUrl) {
+    dot.className = "dot bad";
+    txt.innerHTML = "اضبط رابط السيرفر";
+    return;
+  }
+  const hostShort = state.serverUrl.replace(/^https?:\/\//, "").slice(0, 24);
+  if (state.serverOnline) {
+    dot.className = "dot ok";
+    txt.innerHTML = esc(hostShort) + (state.pingMs !== null ? " <span class='hide-sm'>• " + state.pingMs + "ms</span>" : "");
+  } else {
+    dot.className = "dot bad";
+    txt.innerHTML = "تعذر الاتصال: " + esc(hostShort);
+  }
+}
+
+async function apiReq(path, opts){
+  opts = opts || {};
+  if (!state.serverUrl) throw new Error("أدخل عنوان السيرفر السحابي أولاً (مثال: https://your-erp.onrender.com)");
+  const headers = Object.assign({ "Content-Type": "application/json" }, opts.headers || {});
+  if (state.token) headers["Authorization"] = "Bearer " + state.token;
+  const t0 = performance.now();
+  const res = await fetch(state.serverUrl + path, {
+    method: opts.method || "GET",
+    headers,
+    body: opts.body ? JSON.stringify(opts.body) : undefined
+  });
+  state.pingMs = Math.round(performance.now() - t0);
+  state.serverOnline = true;
+  updateTopStatusBadge();
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    if (res.status === 401 && state.token) {
+      state.token = "";
+      try { sessionStorage.removeItem(SS_ADMIN_TOK); } catch (_) {}
+      renderApp();
+    }
+    throw new Error(data.error || ("HTTP " + res.status));
+  }
+  return data;
+}
+
+async function probeServerStatus(silent){
+  if (!state.serverUrl) { state.serverOnline = false; updateTopStatusBadge(); return; }
+  try {
+    const t0 = performance.now();
+    const r = await fetch(state.serverUrl + "/api/admin/auth-status");
+    state.pingMs = Math.round(performance.now() - t0);
+    if (r.ok) {
+      state.authStatus = await r.json();
+      state.serverOnline = true;
+      if (state.authStatus.master_key_configured && !state.authStatus.has_super_admin_user) {
+        state.authMode = "master_key";
+      }
+      if (!silent) toast("🟢 السيرفر متصل وجاهز (v" + (state.authStatus.server_version || "") + " • " + state.pingMs + "ms)");
+    } else {
+      const h = await fetch(state.serverUrl + "/api/health");
+      state.serverOnline = h.ok;
+      if (h.ok && !silent) toast("⚠️ السيرفر متصل لكنه يعمل بإصدار أقدم من v17 — انشر تحديث api_server.js v17.0.0");
+    }
+  } catch (_) {
+    state.serverOnline = false;
+    if (!silent) toast("📴 تعذر الوصول إلى السيرفر — تحقق من الرابط وتشغيل الاستضافة");
+  }
+  updateTopStatusBadge();
+  if (!state.token && !state.previewMode) renderAuthScreen();
+}
+
+function openServerUrlModal(){
+  openModal("🌐 ضبط رابط السيرفر السحابي على الإنترنت",
+    "<p class='sub'>ضع عنوان خادم المحل الذي نشرته أنت (Render / Railway / Fly.io / VPS / Docker). دون خادم منشور ومفاتيحه لا إدارة فعلية — المعاينة المحلية للاطلاع فقط ولا تغيّر شيئاً:</p>" +
+    "<label>عنوان السيرفر (HTTPS)</label>" +
+    "<input id='mdl_srv_url' dir='ltr' placeholder='https://abutamim-erp.onrender.com' value='" + esc(state.serverUrl) + "'>" +
+    "<div class='grid2'>" +
+    "<button class='btn ok' onclick='saveServerUrlFromModal()'>🔌 حفظ وفحص الاتصال</button>" +
+    "<button class='btn sec' onclick='openCloudDeployGuide()'>📘 خطوات استضافة السيرفر</button></div>");
+}
+
+async function saveServerUrlFromModal(){
+  const raw = (document.getElementById("mdl_srv_url").value || "").trim().replace(/\/+$/, "");
+  state.serverUrl = raw;
+  state.previewMode = false;
+  try { localStorage.setItem(LS_SERVER_URL, raw); } catch (_) {}
+  closeModal();
+  await probeServerStatus(false);
+  renderApp();
+}
+
+function generateStrongAdminKey(){
+  const arr = new Uint8Array(24);
+  crypto.getRandomValues(arr);
+  return "atm_adm_" + Array.from(arr, b => b.toString(16).padStart(2, "0")).join("");
+}
+
+function openCloudDeployGuide(){
+  const sampleKey = generateStrongAdminKey();
+  const sampleWhKey = "whsec_" + generateStrongAdminKey().slice(8, 32);
+  const envSnippet =
+    "AUTO_MIGRATE=true\n" +
+    "ADMIN_MASTER_KEY=" + sampleKey + "\n" +
+    "SUPER_ADMIN_EMAIL=owner@yourdomain.com\n" +
+    "SESSION_TTL_DAYS=30\n" +
+    "MERCHANT_WEBHOOK_SECRET=" + sampleWhKey;
+
+  openModal("☁️ معالج نشر السيرفر على الإنترنت وتوليد مفاتيح الإدارة",
+    "<p class='sub'>لنشر الخادم (<code>backend/api_server.js</code> v17.0.0) على الإنترنت وربطه بهذه اللوحة وبجميع تطبيقاتك:</p>" +
+    "<div class='card' style='background:var(--bg);font-size:13.5px;line-height:1.85'>" +
+    "<b>١) قاعدة البيانات السحابية (PostgreSQL):</b> أنشئ قاعدة على <b>Neon.tech</b> أو <b>Supabase</b> أو <b>Render PostgreSQL</b> وانسخ رابط <code>DATABASE_URL</code>.<br>" +
+    "<b>٢) رفع السيرفر:</b> انشر حزمة المشروع على <b>Render.com</b> (عبر <code>render.yaml</code> المرفق) أو <b>Railway</b> أو <b>Fly.io</b> أو <b>VPS Docker</b>.<br>" +
+    "<b>٣) متغيرات البيئة الجاهزة للسيرفر (مُنشأة تشفيرياً لك الآن):</b>" +
+    "<code class='env-pre' id='genEnvBox'>" + esc(envSnippet) + "</code>" +
+    "<button class='btn sec sm' onclick=\"navigator.clipboard.writeText(document.getElementById('genEnvBox').textContent).then(()=>toast('📋 نُسخت متغيرات البيئة مع مفتاح الإدارة السري!'))\">📋 نسخ متغيرات .env</button><br>" +
+    "<b>٤) الدخول المباشر:</b> بعد إقلاع السيرفر افتح <code>https://your-server.com/admin</code> أو الصق الرابط في هذه الصفحة وسجّل الدخول بمفتاح <code>ADMIN_MASTER_KEY</code> أو ببريد المدير العام!</div>");
+}
+
+function startLocalPreviewMode(){
+  state.previewMode = true;
+  state.adminLabel = "معاينة محلية";
+  state.policy = Object.assign({}, DEFAULT_POLICY);
+  state.overview = {
+    server: { version: ADMIN_VERSION, node_version: "v20.x", uptime_sec: 0, memory_rss_mb: 0, memory_heap_mb: 0, active_sse_accounts: 0, active_sse_streams: 0, db_size_mb: 0, env_master_key: false, env_whatsapp: false, env_resend: false },
+    counts: { total_accounts: 0, active_accounts: 0, suspended_accounts: 0, expired_accounts: 0, total_users: 0, active_sessions: 0, total_devices: 0, blocked_devices: 0, total_storefronts: 0, total_web_orders: 0, total_bookings: 0, total_ratings: 0, active_releases: 0, active_broadcasts: 0 },
+    policy: state.policy,
+    recent_logs: []
+  };
+  updateTopStatusBadge();
+  renderApp();
+}
+
+function exitPreviewAndConnect(){
+  state.previewMode = false;
+  state.token = "";
+  updateTopStatusBadge();
+  renderApp();
+  openServerUrlModal();
+}
+
+function renderAuthScreen(){
+  document.getElementById("consoleLayout").style.display = "none";
+  const box = document.getElementById("authContainer");
+  box.style.display = "block";
+  const st = state.authStatus;
+
+  box.innerHTML = "<div class='auth-box'>" +
+    "<div class='auth-hero'><img src='data:image/webp;base64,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' alt='شعار'>" +
+    "<h2 style='margin:4px 0'>إدارة التطبيقات عبر السيرفر السحابي</h2>" +
+    "<div style='font-size:13px;opacity:.9'>تحكم مركزي بتطبيق التاجر (APK/Web) وتطبيق العملاء والحسابات والتحديثات v" + ADMIN_VERSION + "</div></div>" +
+
+    "<div class='card'>" +
+    "<label>🌐 عنوان السيرفر على الإنترنت</label>" +
+    "<div class='row'><input id='au_srv' dir='ltr' style='margin:0;flex:1' placeholder='https://your-server.onrender.com' value='" + esc(state.serverUrl) + "' onchange=\"state.serverUrl=this.value.trim().replace(/\\/+$/,'');localStorage.setItem('" + LS_SERVER_URL + "',state.serverUrl);probeServerStatus(false)\">" +
+    "<button class='btn sec' style='flex:0 0 auto' onclick=\"state.serverUrl=document.getElementById('au_srv').value.trim().replace(/\\/+$/,'');localStorage.setItem('" + LS_SERVER_URL + "',state.serverUrl);probeServerStatus(false)\">🔌 فحص</button></div>" +
+    (st && st.bootstrap_hint ? "<div style='margin-top:8px;padding:9px 11px;border-radius:11px;background:var(--warn-soft);color:var(--warn);font-size:12.5px;font-weight:700'>💡 " + esc(st.bootstrap_hint) + "</div>" : "") +
+
+    "<div class='seg' style='margin-top:12px'>" +
+    "<button class='" + (state.authMode === "account" ? "on" : "") + "' onclick=\"state.authMode='account';renderAuthScreen()\">👤 حساب المدير العام</button>" +
+    "<button class='" + (state.authMode === "master_key" ? "on" : "") + "' onclick=\"state.authMode='master_key';renderAuthScreen()\">🔑 مفتاح السيرفر ADMIN_MASTER_KEY</button></div>" +
+
+    (state.authMode === "account"
+      ? "<label>البريد الإلكتروني للمدير العام</label><input id='adm_email' type='email' dir='ltr' placeholder='owner@example.com'>" +
+        "<label>كلمة السر</label><input id='adm_pass' type='password' placeholder='••••••••' onkeydown=\"if(event.key==='Enter')doAdminLogin()\">"
+      : "<label>مفتاح الإدارة الرئيسي (ADMIN_MASTER_KEY في بيئة السيرفر)</label><input id='adm_mkey' type='password' dir='ltr' placeholder='atm_adm_...' onkeydown=\"if(event.key==='Enter')doAdminLogin()\">") +
+
+    "<button class='btn ok block' onclick='doAdminLogin()'>🔐 دخول آمن إلى لوحة إدارة السيرفر</button>" +
+    "<div class='grid2' style='margin-top:10px'>" +
+    "<button class='btn sec sm' onclick='openCloudDeployGuide()'>☁️ إعداد استضافة السيرفر و .env</button>" +
+    "<button class='btn sec sm' onclick='startLocalPreviewMode()'>👁️ معاينة لوحة الإدارة محلياً</button></div>" +
+    "</div></div>";
+}
+
+async function doAdminLogin(){
+  const srvEl = document.getElementById("au_srv");
+  if (srvEl) {
+    state.serverUrl = srvEl.value.trim().replace(/\/+$/, "");
+    try { localStorage.setItem(LS_SERVER_URL, state.serverUrl); } catch (_) {}
+  }
+  try {
+    const payload = state.authMode === "master_key"
+      ? { mode: "master_key", master_key: (document.getElementById("adm_mkey").value || "").trim() }
+      : { mode: "account", email: (document.getElementById("adm_email").value || "").trim(), password: document.getElementById("adm_pass").value || "" };
+    const d = await apiReq("/api/admin/login", { method: "POST", body: payload });
+    state.token = d.token;
+    state.adminLabel = d.admin_label || "Super Admin";
+    state.previewMode = false;
+    try { sessionStorage.setItem(SS_ADMIN_TOK, d.token); } catch (_) {}
+    toast("✅ مرحباً بك في لوحة إدارة السيرفر السحابية");
+    await loadCurrentTabData();
+    renderApp();
+  } catch (e) {
+    toast("⚠️ " + e.message);
+  }
+}
+
+async function doAdminLogout(){
+  if (!state.previewMode && state.token) {
+    try { await apiReq("/api/admin/logout", { method: "POST" }); } catch (_) {}
+  }
+  state.token = "";
+  state.previewMode = false;
+  try { sessionStorage.removeItem(SS_ADMIN_TOK); } catch (_) {}
+  updateTopStatusBadge();
+  renderApp();
+}
+
+async function loadCurrentTabData(){
+  if (state.previewMode || !state.token) return;
+  try {
+    if (state.tab === "overview") {
+      state.overview = await apiReq("/api/admin/overview");
+      state.policy = state.overview.policy || DEFAULT_POLICY;
+    } else if (state.tab === "apps") {
+      const r = await apiReq("/api/admin/app-config");
+      state.policy = r.config || DEFAULT_POLICY;
+    } else if (state.tab === "releases") {
+      const r = await apiReq("/api/admin/releases");
+      state.releases = r.rows || [];
+    } else if (state.tab === "accounts") {
+      const r = await apiReq("/api/admin/accounts?q=" + encodeURIComponent(state.accountSearch || ""));
+      state.accounts = r.rows || [];
+    } else if (state.tab === "devices") {
+      const r = await apiReq("/api/admin/devices");
+      state.devices = r.rows || [];
+    } else if (state.tab === "portals") {
+      state.portals = await apiReq("/api/admin/portals");
+    } else if (state.tab === "broadcasts") {
+      const [bR, ovR] = await Promise.all([apiReq("/api/admin/broadcasts"), apiReq("/api/admin/overview")]);
+      state.broadcasts = bR.rows || [];
+      state.overview = ovR;
+    }
+  } catch (e) {
+    toast("⚠️ " + e.message);
+  }
+}
+
+async function switchTab(t){
+  state.tab = t;
+  renderSidebar();
+  await loadCurrentTabData();
+  renderMainView();
+  window.scrollTo(0, 0);
+}
+
+function renderSidebar(){
+  const navItems = [
+    ["overview",   IC.dash,    "لوحة السيرفر"],
+    ["apps",       IC.apps,    "التحكم بالتطبيقات"],
+    ["releases",   IC.ota,     "تحديثات APK"],
+    ["accounts",   IC.tenants, "الحسابات والمحلات"],
+    ["devices",    IC.devices, "الأجهزة المتصلة"],
+    ["portals",    IC.shop,    "متاجر العملاء"],
+    ["broadcasts", IC.cast,    "البث والصيانة"]
+  ];
+  document.getElementById("sideNav").innerHTML = navItems.map(n =>
+    "<button class='" + (state.tab === n[0] ? "on" : "") + "' onclick=\"switchTab('" + n[0] + "')\">" + n[1] + "<span>" + n[2] + "</span></button>"
+  ).join("");
+}
+
+function formatUptime(sec){
+  const s = Number(sec) || 0;
+  const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60);
+  return (d ? d + "ي " : "") + h + "س " + m + "د";
+}
+
+function renderOverviewTab(){
+  const ov = state.overview || { server: {}, counts: {}, policy: DEFAULT_POLICY, recent_logs: [] };
+  const s = ov.server || {}, c = ov.counts || {}, pol = ov.policy || DEFAULT_POLICY;
+
+  return "<div class='row' style='justify-content:space-between;margin-bottom:14px'>" +
+    "<div><h2 style='margin:0'>🌐 غرفة قيادة السيرفر والتطبيقات الحية</h2>" +
+    "<div class='sub'>المدير النشط: <b>" + esc(state.adminLabel) + "</b> • إصدار الخادم: <b>v" + esc(s.version || ADMIN_VERSION) + "</b> • مدة التشغيل: <b>" + formatUptime(s.uptime_sec) + "</b></div></div>" +
+    "<div class='row'><button class='btn sec sm' onclick='loadCurrentTabData().then(renderMainView)'>🔄 تحديث حي</button>" +
+    "<button class='btn bad sm' onclick='doAdminLogout()'>🚪 خروج</button></div></div>" +
+
+    "<div class='kpi-grid'>" +
+    "<div class='kpi'><div class='kpi-ic blue'>" + IC.tenants + "</div><div><span>حسابات المتاجر المسجلة</span><b>" + fmt(c.total_accounts) + "</b><small>نشط: " + fmt(c.active_accounts) + " • موقوف: " + fmt(c.suspended_accounts) + "</small></div></div>" +
+    "<div class='kpi'><div class='kpi-ic ok'>" + IC.devices + "</div><div><span>الأجهزة والقنوات الحية</span><b>" + fmt(c.total_devices) + " جهاز</b><small>بث SSE نشط الآن: " + fmt(s.active_sse_streams) + " قناة</small></div></div>" +
+    "<div class='kpi'><div class='kpi-ic purple'>" + IC.shop + "</div><div><span>تطبيقات ومتاجر العملاء</span><b>" + fmt(c.total_storefronts) + " متجر</b><small>طلبات: " + fmt(c.total_web_orders) + " • حجوزات ٣٠د: " + fmt(c.total_bookings) + "</small></div></div>" +
+    "<div class='kpi'><div class='kpi-ic warn'>" + IC.ota + "</div><div><span>قاعدة البيانات والذاكرة</span><b>" + fmt(s.db_size_mb) + " MB</b><small>رام Node: " + fmt(s.memory_rss_mb) + " MB • جلسات: " + fmt(c.active_sessions) + "</small></div></div>" +
+    "</div>" +
+
+    "<div class='grid3'>" +
+    "<div class='card'><h3>📱 روابط التطبيقات المستضافة على السيرفر</h3>" +
+    "<div class='sub' style='margin-bottom:10px'>افتح أو شارك روابط المنظومة المباشرة من هذا السيرفر:</div>" +
+    "<div style='display:flex;flex-direction:column;gap:8px'>" +
+    "<a class='btn sec sm' target='_blank' href='" + esc((state.serverUrl || ".") + "/index.html") + "'>🏪 فتح تطبيق التاجر والورشة (ERP Web/PWA)</a>" +
+    "<a class='btn sec sm' target='_blank' href='" + esc((state.serverUrl || ".") + "/customer.html") + "'>🛍️ فتح تطبيق العملاء المستقل (Customer PWA)</a>" +
+    "<button class='btn sm' onclick=\"switchTab('releases')\">📲 نشر تحديث APK جديد للتطبيقات (" + fmt(c.active_releases) + ")</button></div></div>" +
+
+    "<div class='card'><h3>🛡️ حالة السياسات والخدمات السحابية</h3>" +
+    "<div class='sub' style='line-height:2'>" +
+    "• وضع صيانة السيرفر: <span class='badge " + (pol.maintenance_mode ? "bad" : "ok") + "'>" + (pol.maintenance_mode ? "مفعّل (صيانة)" : "يعمل بشكل طبيعي") + "</span><br>" +
+    "• التسجيل العام للحسابات: <span class='badge " + (pol.allow_public_registration ? "ok" : "warn") + "'>" + (pol.allow_public_registration ? "مفتوح" : "مغلق (بإذن المدير فقط)") + "</span><br>" +
+    "• استقبال طلبات العملاء: <span class='badge " + (pol.customer_ordering_open ? "ok" : "bad") + "'>" + (pol.customer_ordering_open ? "مفتوح" : "متوقف مؤقتاً") + "</span><br>" +
+    "• بوابة واتساب السيرفر: <span class='badge " + (s.env_whatsapp ? "ok" : "warn") + "'>" + (s.env_whatsapp ? "مهيأة ✓" : "غير مضبوطة في .env") + "</span><br>" +
+    "• بريد استرداد كلمة السر: <span class='badge " + (s.env_resend ? "ok" : "warn") + "'>" + (s.env_resend ? "مهيأ ✓" : "غير مضبوط في .env") + "</span></div></div>" +
+
+    "<div class='card'><h3>⚡ إجراءات إدارية فورية</h3>" +
+    "<div style='display:flex;flex-direction:column;gap:8px'>" +
+    "<button class='btn ok sm' onclick=\"switchTab('accounts');setTimeout(openCreateAccountModal,80)\">➕ تأسيس حساب محل جديد على السيرفر</button>" +
+    "<button class='btn sec sm' onclick=\"switchTab('broadcasts')\">📢 إرسال إشعار فوري لكل التطبيقات المتصلة</button>" +
+    "<button class='btn sec sm' onclick=\"runMaintenanceAction('global_ledger_audit')\">🩺 فحص توازن الدفاتر المحاسبية لكل الحسابات</button>" +
+    "<button class='btn sec sm' onclick=\"switchTab('apps')\">🎛️ تعديل ميزات وإعلانات التطبيقات</button></div></div>" +
+    "</div>" +
+
+    "<div class='card'><h3>🕵️ آخر سجل العمليات الأمنية لإدارة السيرفر</h3>" +
+    (!(ov.recent_logs && ov.recent_logs.length) ? "<div class='sub'>لا توجد سجلات إدارية بعد.</div>" :
+      "<div class='tbl-wrap'><table><tr><th>الوقت</th><th>المدير</th><th>الإجراء</th><th>الهدف</th><th>التفاصيل</th></tr>" +
+      ov.recent_logs.slice(0, 15).map(l =>
+        "<tr><td>" + esc(fmtDate(l.created_at)) + "</td><td><b>" + esc(l.actor) + "</b></td><td><span class='badge'>" + esc(l.action) + "</span></td><td>" + esc(l.target || "—") + "</td><td>" + esc(l.details || "") + "</td></tr>"
+      ).join("") + "</table></div>") +
+    "</div>";
+}
+
+function renderAppsControlTab(){
+  const p = state.policy || DEFAULT_POLICY;
+  return "<h2>🎛️ التحكم المركزي بالتطبيقات والميزات عن بُعد</h2>" +
+    "<p class='sub'>أي تعديل تحفظه هنا يُبث فوراً عبر قناة <code>SSE</code> إلى جميع تطبيقات التجار (الويب والأندرويد APK) وتطبيقات العملاء المتصلة بالسيرفر دون حاجة لإعادة نشر الكود.</p>" +
+
+    "<div class='grid2'>" +
+    "<div class='card'><h3>🏪 ١. تطبيق التاجر والورشة (ERP Web / Android APK)</h3>" +
+    "<label>اسم المنصة السحابية الظاهر</label><input id='cfg_title' value='" + esc(p.platform_title || "") + "'>" +
+    "<label>رقم واتساب الدعم الفني للمنصة</label><input id='cfg_sup_wa' dir='ltr' placeholder='96777xxxxxxx' value='" + esc(p.support_whatsapp || "") + "'>" +
+    "<div class='switch-row'><div><b>🔓 السماح بالتسجيل العام لحسابات جديدة</b><div class='sub'>عند إيقافه لا ينشئ الحسابات إلا المدير العام من هذه اللوحة</div></div><input type='checkbox' id='cfg_pub_reg' " + (p.allow_public_registration ? "checked" : "") + "></div>" +
+    "<div class='switch-row'><div><b>✨ تفعيل الوضع السهل افتراضياً</b><div class='sub'>واجهة الـ ٤ أزرار السريعة للمستخدمين الجدد</div></div><input type='checkbox' id='cfg_easy' " + (p.default_easy_mode ? "checked" : "") + "></div>" +
+    "<div class='switch-row'><div><b>⚡ المزامنة التفاضلية السريعة (Delta Sync)</b><div class='sub'>مزامنة التعديلات الجزئية لتوفير البيانات</div></div><input type='checkbox' id='cfg_delta' " + (p.enable_delta_sync ? "checked" : "") + "></div>" +
+    "<div class='switch-row'><div><b>🎙️ المساعد الصوتي العربي</b><div class='sub'>إتاحة الأوامر الصوتية في الكاشير والصيانة</div></div><input type='checkbox' id='cfg_voice' " + (p.enable_voice ? "checked" : "") + "></div>" +
+    "<div class='switch-row'><div><b>🧠 التشخيص الذكي للأعطال</b><div class='sub'>اقتراح قطع الغيار وتكلفة الإصلاح بالورشة</div></div><input type='checkbox' id='cfg_ai' " + (p.enable_ai_diag ? "checked" : "") + "></div>" +
+    "<label style='margin-top:10px'>شريط إعلان علوي يظهر داخل تطبيق التاجر (اتركه فارغاً لإخفائه)</label>" +
+    "<input id='cfg_m_banner' placeholder='مثال: يتوفر تحديث جديد لتطبيق الأندرويد v17.0.0...' value='" + esc(p.merchant_banner_text || "") + "'>" +
+    "<div class='grid2'><div><label>لون شريط الإعلان</label><select id='cfg_m_btype'>" +
+    [["info","أزرق معلوماتي"],["ok","أخضر نجاح"],["warn","برتقالي تنبيه"],["urgent","أحمر عاجل"]].map(o => "<option value='" + o[0] + "'" + (p.merchant_banner_type === o[0] ? " selected" : "") + ">" + o[1] + "</option>").join("") +
+    "</select></div><div><label>أقصى حجم للقطة المزامنة (MB)</label><input id='cfg_max_mb' type='number' min='2' max='32' value='" + esc(p.max_snapshot_mb || 8) + "'></div></div></div>" +
+
+    "<div class='card'><h3>🛍️ ٢. تطبيق العملاء المستقل (Customer PWA) ووضع الصيانة</h3>" +
+    "<div class='switch-row'><div><b>🛒 فتح استقبال الطلبات الإلكترونية</b><div class='sub'>السماح للعملاء بإرسال طلبات السلة من المتاجر</div></div><input type='checkbox' id='cfg_c_ord' " + (p.customer_ordering_open ? "checked" : "") + "></div>" +
+    "<div class='switch-row'><div><b>⚡ فتح حجز الصيانة السريعة (٣٠ دقيقة)</b><div class='sub'>استقبال مواعيد الصيانة الفورية من تطبيق العملاء</div></div><input type='checkbox' id='cfg_c_bk' " + (p.customer_booking_open ? "checked" : "") + "></div>" +
+    "<div class='switch-row'><div><b>🪪 إظهار بطاقة الولاء الرقمية والأقساط</b><div class='sub'>عرض نقاط المكافآت ورمز QR وجدول الأقساط</div></div><input type='checkbox' id='cfg_c_loy' " + (p.customer_loyalty_open ? "checked" : "") + "></div>" +
+    "<div class='switch-row'><div><b>⭐ السماح بتقييم تذاكر الصيانة بالنجوم</b><div class='sub'>استقبال تقييمات جودة الخدمة بعد الاستلام</div></div><input type='checkbox' id='cfg_c_rat' " + (p.customer_ratings_open ? "checked" : "") + "></div>" +
+    "<label style='margin-top:10px'>شريط عرض ترويجي موحّد أعلى تطبيق العملاء (اختياري)</label>" +
+    "<input id='cfg_c_promo' placeholder='مثال: خصم خاص ١٠٪ عند الطلب عبر تطبيق العملاء هذا الأسبوع!' value='" + esc(p.customer_promo_banner || "") + "'>" +
+
+    "<hr style='border:0;border-top:1px solid var(--line);margin:14px 0'>" +
+    "<div class='switch-row'><div><b style='color:var(--bad)'>🚧 وضع صيانة السيرفر المؤقت (Maintenance Mode)</b><div class='sub'>يُظهر تنبيه صيانة لطيف للتطبيقات المتصلة مع استمرار عملها محلياً أوفلاين</div></div><input type='checkbox' id='cfg_maint' " + (p.maintenance_mode ? "checked" : "") + "></div>" +
+    "<label>رسالة وضع الصيانة</label><textarea id='cfg_maint_msg' rows='2'>" + esc(p.maintenance_message || "") + "</textarea>" +
+    "<label>أدنى إصدار مسموح للمزامنة</label><input id='cfg_min_ver' dir='ltr' value='" + esc(p.min_merchant_version || "15.0.0") + "'>" +
+    "</div></div>" +
+
+    "<button class='btn ok block' onclick='saveRemoteAppConfig()'>💾 حفظ وبث الإعدادات لجميع التطبيقات المتصلة الآن</button>";
+}
+
+async function saveRemoteAppConfig(){
+  if (state.previewMode) return toast("👁️ أنت في وضع المعاينة المحلية — اربط رابط سيرفرك لحفظ وبث الإعدادات فعلياً");
+  const body = {
+    platform_title: document.getElementById("cfg_title").value.trim(),
+    support_whatsapp: document.getElementById("cfg_sup_wa").value.trim(),
+    allow_public_registration: document.getElementById("cfg_pub_reg").checked,
+    default_easy_mode: document.getElementById("cfg_easy").checked,
+    enable_delta_sync: document.getElementById("cfg_delta").checked,
+    enable_voice: document.getElementById("cfg_voice").checked,
+    enable_ai_diag: document.getElementById("cfg_ai").checked,
+    merchant_banner_text: document.getElementById("cfg_m_banner").value.trim(),
+    merchant_banner_type: document.getElementById("cfg_m_btype").value,
+    max_snapshot_mb: Number(document.getElementById("cfg_max_mb").value) || 8,
+    customer_ordering_open: document.getElementById("cfg_c_ord").checked,
+    customer_booking_open: document.getElementById("cfg_c_bk").checked,
+    customer_loyalty_open: document.getElementById("cfg_c_loy").checked,
+    customer_ratings_open: document.getElementById("cfg_c_rat").checked,
+    customer_promo_banner: document.getElementById("cfg_c_promo").value.trim(),
+    maintenance_mode: document.getElementById("cfg_maint").checked,
+    maintenance_message: document.getElementById("cfg_maint_msg").value.trim(),
+    min_merchant_version: document.getElementById("cfg_min_ver").value.trim()
+  };
+  try {
+    const res = await apiReq("/api/admin/app-config", { method: "PUT", body });
+    state.policy = res.config;
+    toast("✅ حُفظت إعدادات التطبيقات وبُثت حياً إلى " + (res.notified_streams || 0) + " قناة متصلة!");
+  } catch (e) { toast("⚠️ " + e.message); }
+}
+
+async function computeLocalApkSha256(fileInput){
+  const f = fileInput.files && fileInput.files[0];
+  if (!f) return;
+  try {
+    toast("⏳ جاري حساب بصمة SHA-256 وحجم ملف APK محلياً...");
+    const buf = await f.arrayBuffer();
+    const hashBuf = await crypto.subtle.digest("SHA-256", buf);
+    const hex = Array.from(new Uint8Array(hashBuf), b => b.toString(16).padStart(2, "0")).join("");
+    const mb = Math.round((f.size / (1024 * 1024)) * 100) / 100;
+    if (document.getElementById("rel_sha")) document.getElementById("rel_sha").value = hex;
+    if (document.getElementById("rel_size")) document.getElementById("rel_size").value = mb;
+    toast("✅ تم حساب بصمة SHA-256 (" + mb + " MB)");
+  } catch (_) { toast("⚠️ تعذر حساب بصمة الملف"); }
+}
+
+function renderReleasesTab(){
+  const targetLabels = {
+    merchant_apk: "🤖 تطبيق التاجر أندرويد (Android APK)",
+    customer_pwa: "🛍️ تطبيق العملاء (Customer App)",
+    merchant_pwa: "💻 منصة التاجر للويب (Web PWA)",
+    flutter_app:  "📱 تطبيق الفروع (Flutter)"
+  };
+  return "<h2>📲 إدارة إصدارات التطبيقات والتحديثات الهوائية (APK & OTA)</h2>" +
+    "<p class='sub'>انشر أي إصدار APK جديد ليظهر إشعار التحديث ورابط التنزيل المباشر تلقائياً داخل هواتف المستخدمين المتصلين بالسيرفر.</p>" +
+
+    "<div class='card'><h3>➕ نشر إصدار أو تحديث تطبيق جديد</h3>" +
+    "<div class='grid3'>" +
+    "<div><label>التطبيق المستهدف *</label><select id='rel_target'>" +
+    Object.entries(targetLabels).map(([k, v]) => "<option value='" + k + "'>" + v + "</option>").join("") + "</select></div>" +
+    "<div><label>رقم الإصدار الظاهر (Version Name) *</label><input id='rel_vname' dir='ltr' value='17.0.0' placeholder='17.0.0'></div>" +
+    "<div><label>كود البناء الرقمي (Version Code) *</label><input id='rel_vcode' type='number' min='1' value='16'></div></div>" +
+
+    "<label>رابط تنزيل ملف APK أو التطبيق المباشر (HTTPS URL) *</label>" +
+    "<input id='rel_url' dir='ltr' placeholder='https://github.com/.../releases/download/v17.0.0/abutamim-v17.apk'>" +
+
+    "<div class='grid3'>" +
+    "<div><label>فحص ملف APK من جهازك لحساب البصمة والحجم تلقائياً</label><input type='file' accept='.apk,.zip' onchange='computeLocalApkSha256(this)' style='padding:8px'></div>" +
+    "<div><label>بصمة الأمان SHA-256 (اختياري)</label><input id='rel_sha' dir='ltr' placeholder='تُحسب تلقائياً عند اختيار الملف'></div>" +
+    "<div><label>الحجم بالميجابايت (MB)</label><input id='rel_size' type='number' step='0.01' placeholder='3.3'></div></div>" +
+
+    "<label>ما الجديد في هذا الإصدار؟ (يظهر للمستخدمين في بطاقة التحديث)</label>" +
+    "<textarea id='rel_notes' rows='2' placeholder='تحسين سرعة الكاشير، أيقونات جديدة، ودعم كامل لتطبيق العملاء...'></textarea>" +
+    "<div class='switch-row' style='border:0;padding-top:0'><div><b>🚨 تحديث إجباري (Mandatory Update)</b><div class='sub'>يلزم المستخدم بتنزيل التحديث الجديد لمتابعة المزامنة السحابية</div></div><input type='checkbox' id='rel_mand'></div>" +
+    "<button class='btn ok' onclick='publishReleaseNow()'>🚀 اعتماد ونشر التحديث للتطبيقات</button></div>" +
+
+    "<div class='card'><h3>📦 سجل الإصدارات المنشورة (" + state.releases.length + ")</h3>" +
+    (!state.releases.length ? "<div class='sub'>لا توجد إصدارات منشورة على السيرفر بعد.</div>" :
+      "<div class='tbl-wrap'><table><tr><th>التطبيق</th><th>الإصدار</th><th>الحجم</th><th>النوع</th><th>الحالة</th><th>الرابط والإجراءات</th></tr>" +
+      state.releases.map(r =>
+        "<tr><td><b>" + esc(targetLabels[r.app_target] || r.app_target) + "</b></td>" +
+        "<td><code>v" + esc(r.version_name) + "</code> (#" + r.version_code + ")</td>" +
+        "<td>" + (r.file_size_mb ? r.file_size_mb + " MB" : "—") + "</td>" +
+        "<td><span class='badge " + (r.is_mandatory ? "bad" : "blue") + "'>" + (r.is_mandatory ? "إجباري" : "اختياري") + "</span></td>" +
+        "<td><span class='badge " + (r.is_active ? "ok" : "warn") + "'>" + (r.is_active ? "فعّال" : "موقوف") + "</span></td>" +
+        "<td class='row'><a class='btn sec sm' target='_blank' href='" + esc(r.download_url) + "'>⬇️ الرابط</a>" +
+        "<button class='btn sec sm' onclick=\"toggleReleaseActive(" + r.id + "," + (!r.is_active) + ")\">" + (r.is_active ? "إيقاف" : "تفعيل") + "</button>" +
+        "<button class='btn bad sm' onclick=\"deleteRelease(" + r.id + ")\">حذف</button></td></tr>"
+      ).join("") + "</table></div>") +
+    "</div>";
+}
+
+async function publishReleaseNow(){
+  if (state.previewMode) return toast("👁️ اربط رابط السيرفر الحي لنشر التحديث");
+  const body = {
+    app_target: document.getElementById("rel_target").value,
+    version_name: document.getElementById("rel_vname").value.trim(),
+    version_code: Number(document.getElementById("rel_vcode").value) || 1,
+    download_url: document.getElementById("rel_url").value.trim(),
+    sha256_hash: document.getElementById("rel_sha").value.trim(),
+    file_size_mb: document.getElementById("rel_size").value ? Number(document.getElementById("rel_size").value) : null,
+    release_notes: document.getElementById("rel_notes").value.trim(),
+    is_mandatory: document.getElementById("rel_mand").checked
+  };
+  if (!body.version_name || !body.download_url) return toast("أدخل رقم الإصدار ورابط التنزيل");
+  try {
+    await apiReq("/api/admin/releases", { method: "POST", body });
+    toast("🚀 نُشر تحديث التطبيق وبُث الإشعار للأجهزة المتصلة!");
+    await loadCurrentTabData(); renderMainView();
+  } catch (e) { toast("⚠️ " + e.message); }
+}
+
+async function toggleReleaseActive(id, active){
+  try {
+    await apiReq("/api/admin/releases/" + id, { method: "PATCH", body: { is_active: active } });
+    await loadCurrentTabData(); renderMainView();
+  } catch (e) { toast("⚠️ " + e.message); }
+}
+
+async function deleteRelease(id){
+  if (!confirm("حذف سجل هذا الإصدار نهائياً؟")) return;
+  try {
+    await apiReq("/api/admin/releases/" + id, { method: "DELETE" });
+    await loadCurrentTabData(); renderMainView();
+  } catch (e) { toast("⚠️ " + e.message); }
+}
+
+function renderAccountsTab(){
+  const planBadges = { free: "مجاني", basic: "أساسي", pro: "احترافي Pro", enterprise: "مؤسسي Enterprise" };
+  return "<div class='row' style='justify-content:space-between;margin-bottom:12px'>" +
+    "<h2 style='margin:0'>👥 إدارة حسابات المتاجر والاشتراكات على السيرفر (" + state.accounts.length + ")</h2>" +
+    "<button class='btn ok' onclick='openCreateAccountModal()'>➕ إنشاء حساب متجر جديد</button></div>" +
+
+    "<div class='card'><div class='row'>" +
+    "<input id='acc_q_in' style='margin:0;flex:1' placeholder='🔍 ابحث باسم المحل، البريد الإلكتروني، أو الهاتف...' value='" + esc(state.accountSearch) + "' onkeydown=\"if(event.key==='Enter'){state.accountSearch=this.value;loadCurrentTabData().then(renderMainView)}\">" +
+    "<button class='btn sec' onclick=\"state.accountSearch=document.getElementById('acc_q_in').value;loadCurrentTabData().then(renderMainView)\">بحث</button></div></div>" +
+
+    "<div class='card'>" +
+    (!state.accounts.length ? "<div class='sub'>لا توجد حسابات مطابقة على السيرفر.</div>" :
+      "<div class='tbl-wrap'><table><tr><th>#</th><th>المتجر والمالك</th><th>الباقة والاشتراك</th><th>المزامنة والحجم</th><th>الأجهزة</th><th>الحالة</th><th>إدارة</th></tr>" +
+      state.accounts.map(a => {
+        const kb = Math.round((Number(a.snapshot_bytes) || 0) / 1024);
+        const expStr = a.subscription_expires_at ? String(a.subscription_expires_at).slice(0, 10) : "مفتوح";
+        return "<tr><td><b>#" + a.id + "</b></td>" +
+          "<td><b>" + esc(a.business_name) + "</b>" + (a.is_super_admin ? " <span class='badge purple'>Super Admin</span>" : "") +
+          "<div class='sub'>" + esc(a.owner_email || "—") + (a.phone ? " • " + esc(a.phone) : "") + "</div></td>" +
+          "<td><span class='badge blue'>" + esc(planBadges[a.plan_tier] || a.plan_tier || "pro") + "</span><div class='sub'>ينتهي: " + esc(expStr) + "</div></td>" +
+          "<td>مراجعة #" + fmt(a.sync_revision || 0) + "<div class='sub'>" + fmt(kb) + " KB • " + fmtDate(a.last_sync_at) + "</div></td>" +
+          "<td><b>" + fmt(a.devices_count) + "</b> / " + fmt(a.max_devices || 10) + "<div class='sub'>محلات: " + fmt(a.stores_count) + "</div></td>" +
+          "<td><span class='badge " + (a.is_active ? "ok" : "bad") + "'>" + (a.is_active ? "نشط" : "موقوف") + "</span></td>" +
+          "<td class='row'>" +
+          "<button class='btn sec sm' onclick='openEditAccountModal(" + a.id + ")'>⚙️ تحكم</button>" +
+          "<button class='btn sec sm' onclick='downloadAccountCloudBackup(" + a.id + ")'>⬇️ نسخة</button></td></tr>";
+      }).join("") + "</table></div>") +
+    "</div>";
+}
+
+function openCreateAccountModal(){
+  openModal("➕ تأسيس حساب متجر جديد على السيرفر",
+    "<div class='grid2'><div><label>اسم المتجر / المركز *</label><input id='na_biz' placeholder='مثال: مركز النور للهواتف'></div>" +
+    "<div><label>اسم المالك *</label><input id='na_owner' placeholder='اسم المدير'></div></div>" +
+    "<div class='grid2'><div><label>البريد الإلكتروني للدخول والمزامنة *</label><input id='na_email' type='email' dir='ltr' placeholder='shop@example.com'></div>" +
+    "<div><label>كلمة السر الأولية * (8+ أحرف)</label><input id='na_pass' type='text' dir='ltr' placeholder='StrongPass123'></div></div>" +
+    "<div class='grid3'><div><label>الهاتف</label><input id='na_phone' dir='ltr'></div>" +
+    "<div><label>الباقة</label><select id='na_plan'><option value='pro'>احترافي Pro</option><option value='enterprise'>مؤسسي Enterprise</option><option value='basic'>أساسي Basic</option><option value='free'>مجاني</option></select></div>" +
+    "<div><label>أقصى عدد أجهزة</label><input id='na_devs' type='number' value='10' min='1'></div></div>" +
+    "<label>تاريخ انتهاء الاشتراك (اتركه فارغاً لاشتراك مفتوح غير محدد المدة)</label><input id='na_exp' type='date'>" +
+    "<button class='btn ok block' onclick='submitCreateAccount()'>✅ إنشاء وتجهيز الحساب فوراً</button>");
+}
+
+async function submitCreateAccount(){
+  if (state.previewMode) return toast("👁️ اربط السيرفر الحي أولاً");
+  const body = {
+    business_name: document.getElementById("na_biz").value.trim(),
+    owner_name: document.getElementById("na_owner").value.trim(),
+    email: document.getElementById("na_email").value.trim(),
+    password: document.getElementById("na_pass").value,
+    phone: document.getElementById("na_phone").value.trim(),
+    plan_tier: document.getElementById("na_plan").value,
+    max_devices: Number(document.getElementById("na_devs").value) || 10,
+    subscription_expires_at: document.getElementById("na_exp").value || null
+  };
+  try {
+    await apiReq("/api/admin/accounts", { method: "POST", body });
+    closeModal(); toast("✅ أُنشئ حساب المتجر الجديد على السيرفر!");
+    await loadCurrentTabData(); renderMainView();
+  } catch (e) { toast("⚠️ " + e.message); }
+}
+
+function openEditAccountModal(accId){
+  const a = state.accounts.find(x => Number(x.id) === Number(accId));
+  if (!a) return;
+  const expVal = a.subscription_expires_at ? String(a.subscription_expires_at).slice(0, 10) : "";
+  openModal("⚙️ إدارة الحساب #" + a.id + " — " + a.business_name,
+    "<label>اسم النشاط التجاري</label><input id='ea_biz' value='" + esc(a.business_name) + "'>" +
+    "<div class='grid3'><div><label>الباقة</label><select id='ea_plan'>" +
+    ["pro","enterprise","basic","free"].map(p => "<option value='" + p + "'" + (a.plan_tier === p ? " selected" : "") + ">" + p + "</option>").join("") +
+    "</select></div><div><label>الحد الأقصى للأجهزة</label><input id='ea_devs' type='number' min='1' value='" + (a.max_devices || 10) + "'></div>" +
+    "<div><label>انتهاء الاشتراك</label><input id='ea_exp' type='date' value='" + esc(expVal) + "'></div></div>" +
+    "<label>ملاحظات إدارية خاصة</label><input id='ea_notes' value='" + esc(a.admin_notes || "") + "'>" +
+    "<div class='switch-row'><div><b>تفعيل الحساب على السيرفر</b><div class='sub'>إيقاف الحساب يمنع الدخول والمزامنة فوراً</div></div><input type='checkbox' id='ea_active' " + (a.is_active ? "checked" : "") + "></div>" +
+    "<div class='switch-row'><div><b>صلاحية مدير عام للسيرفر (Super Admin)</b></div><input type='checkbox' id='ea_super' " + (a.is_super_admin ? "checked" : "") + "></div>" +
+    "<button class='btn ok block' style='margin-top:10px' onclick='submitEditAccount(" + a.id + ")'>💾 حفظ تعديلات الحساب</button>" +
+
+    "<hr style='border:0;border-top:1px solid var(--line);margin:14px 0'>" +
+    "<label>🔑 تعيين كلمة سر جديدة لمالك الحساب (" + esc(a.owner_email || "") + ")</label>" +
+    "<div class='row'><input id='ea_newpw' dir='ltr' style='margin:0;flex:1' placeholder='كلمة سر جديدة من 8+ أحرف'>" +
+    "<button class='btn warn sm' onclick='resetOwnerPassword(" + a.id + ")'>تغيير كلمة السر</button></div>" +
+    "<button class='btn bad sm block' style='margin-top:10px' onclick='revokeAccountSessions(" + a.id + ")'>🔒 تسجيل خروج إجباري لجميع جلسات هذا الحساب (" + fmt(a.active_sessions) + ")</button>");
+}
+
+async function submitEditAccount(id){
+  try {
+    await apiReq("/api/admin/accounts/" + id, {
+      method: "PATCH",
+      body: {
+        business_name: document.getElementById("ea_biz").value.trim(),
+        plan_tier: document.getElementById("ea_plan").value,
+        max_devices: Number(document.getElementById("ea_devs").value) || 10,
+        subscription_expires_at: document.getElementById("ea_exp").value,
+        admin_notes: document.getElementById("ea_notes").value.trim(),
+        is_active: document.getElementById("ea_active").checked,
+        is_super_admin: document.getElementById("ea_super").checked
+      }
+    });
+    closeModal(); toast("✅ حُدّثت بيانات وصلاحيات الحساب");
+    await loadCurrentTabData(); renderMainView();
+  } catch (e) { toast("⚠️ " + e.message); }
+}
+
+async function resetOwnerPassword(id){
+  const pw = document.getElementById("ea_newpw").value;
+  if (!pw || pw.length < 8) return toast("أدخل كلمة سر من 8 أحرف على الأقل");
+  try {
+    await apiReq("/api/admin/accounts/" + id + "/reset-password", { method: "POST", body: { new_password: pw } });
+    toast("🔑 تم تعيين كلمة السر الجديدة وإبطال الجلسات القديمة");
+    closeModal();
+  } catch (e) { toast("⚠️ " + e.message); }
+}
+
+async function revokeAccountSessions(id){
+  try {
+    const r = await apiReq("/api/admin/accounts/" + id + "/sessions", { method: "DELETE" });
+    toast("🔒 أُبطلت " + (r.revoked || 0) + " جلسة نشطة لهذا الحساب");
+    await loadCurrentTabData(); renderMainView(); closeModal();
+  } catch (e) { toast("⚠️ " + e.message); }
+}
+
+async function downloadAccountCloudBackup(id){
+  if (state.previewMode) return toast("👁️ اربط السيرفر الحي أولاً");
+  try {
+    const d = await apiReq("/api/admin/accounts/" + id + "/backup");
+    const blob = new Blob([JSON.stringify(d, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "cloud-backup-account-" + id + "-" + new Date().toISOString().slice(0, 10) + ".json";
+    a.click();
+    toast("⬇️ تم تنزيل النسخة الاحتياطية السحابية للحساب #" + id);
+  } catch (e) { toast("⚠️ " + e.message); }
+}
+
+function renderDevicesTab(){
+  return "<h2>💻 الأجهزة المتصلة بالمزامنة السحابية (" + state.devices.length + ")</h2>" +
+    "<p class='sub'>راقب كافة الهواتف وأجهزة الكاشير المربوطة بالسيرفر، ويمكنك حظر أي جهاز مفقود أو غير مصرح به فوراً لمنعه من رفع أو تعديل البيانات.</p>" +
+    "<div class='card'>" +
+    (!state.devices.length ? "<div class='sub'>لا توجد أجهزة مسجلة في سجل المزامنة بعد.</div>" :
+      "<div class='tbl-wrap'><table><tr><th>الجهاز</th><th>المتجر التابع له</th><th>إصدار التطبيق</th><th>آخر IP ومزامنة</th><th>الحالة</th><th>إجراء</th></tr>" +
+      state.devices.map(d =>
+        "<tr><td><b>" + esc(d.device_name || d.device_id) + "</b><div class='sub'><code>" + esc(d.device_id) + "</code></div></td>" +
+        "<td><b>" + esc(d.business_name) + "</b> (#" + d.account_id + ")</td>" +
+        "<td><code>v" + esc(d.app_version || "—") + "</code></td>" +
+        "<td>" + esc(fmtDate(d.last_sync_at)) + (d.last_ip ? "<div class='sub'>IP: " + esc(d.last_ip) + "</div>" : "") + "</td>" +
+        "<td><span class='badge " + (d.is_blocked ? "bad" : "ok") + "'>" + (d.is_blocked ? "محظور" : "مسموح") + "</span></td>" +
+        "<td class='row'>" +
+        "<button class='btn " + (d.is_blocked ? "ok" : "warn") + " sm' onclick='toggleBlockDevice(" + d.id + "," + (!d.is_blocked) + ")'>" + (d.is_blocked ? "فك الحظر" : "🚫 حظر") + "</button>" +
+        "<button class='btn bad sm' onclick='removeDevice(" + d.id + ")'>حذف</button></td></tr>"
+      ).join("") + "</table></div>") +
+    "</div>";
+}
+
+async function toggleBlockDevice(id, blocked){
+  try {
+    await apiReq("/api/admin/devices/" + id, { method: "PATCH", body: { is_blocked: blocked } });
+    toast(blocked ? "🚫 تم حظر الجهاز من المزامنة" : "✅ تم فك حظر الجهاز");
+    await loadCurrentTabData(); renderMainView();
+  } catch (e) { toast("⚠️ " + e.message); }
+}
+
+async function removeDevice(id){
+  if (!confirm("إزالة هذا الجهاز من السجل؟")) return;
+  try {
+    await apiReq("/api/admin/devices/" + id, { method: "DELETE" });
+    await loadCurrentTabData(); renderMainView();
+  } catch (e) { toast("⚠️ " + e.message); }
+}
+
+function renderPortalsTab(){
+  const pt = state.portals || { storefronts: [], orders: [], bookings: [], ratings: [], tokens: [] };
+  const custBase = (state.serverUrl || ".") + "/customer.html";
+
+  return "<h2>🛍️ إدارة المتاجر الإلكترونية وتطبيقات وطلبات العملاء</h2>" +
+    "<div class='card'><h3>🌐 المتاجر الإلكترونية المنشورة على السيرفر (" + (pt.storefronts || []).length + ")</h3>" +
+    (!(pt.storefronts && pt.storefronts.length) ? "<div class='sub'>لا توجد متاجر منشورة بعد.</div>" :
+      "<div class='tbl-wrap'><table><tr><th>المعرّف (Slug)</th><th>اسم المتجر</th><th>الأصناف</th><th>واتساب</th><th>الحالة</th><th>إجراءات</th></tr>" +
+      pt.storefronts.map(sf =>
+        "<tr><td><code>" + esc(sf.slug) + "</code></td><td><b>" + esc(sf.business_name) + "</b><div class='sub'>حساب: " + esc(sf.account_name) + "</div></td>" +
+        "<td>" + fmt(sf.catalog_count) + " صنف</td><td>" + esc(sf.whatsapp || "—") + "</td>" +
+        "<td><span class='badge " + (sf.is_enabled !== false ? "ok" : "bad") + "'>" + (sf.is_enabled !== false ? "مفتوح" : "موقوف") + "</span></td>" +
+        "<td class='row'><a class='btn sec sm' target='_blank' href='" + esc(custBase + "?slug=" + encodeURIComponent(sf.slug)) + "'>👁️ فتح بتطبيق العملاء</a>" +
+        "<button class='btn " + (sf.is_enabled !== false ? "warn" : "ok") + " sm' onclick=\"toggleStorefrontStatus('" + esc(sf.slug) + "'," + (sf.is_enabled === false) + ")\">" + (sf.is_enabled !== false ? "إيقاف" : "تفعيل") + "</button></td></tr>"
+      ).join("") + "</table></div>") +
+    "</div>" +
+
+    "<div class='grid2'>" +
+    "<div class='card'><h3>🛒 أحدث طلبات تطبيق العملاء (" + (pt.orders || []).length + ")</h3>" +
+    (!(pt.orders && pt.orders.length) ? "<div class='sub'>لا توجد طلبات إلكترونية بعد.</div>" :
+      pt.orders.slice(0, 15).map(o =>
+        "<div style='padding:8px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:8px'>" +
+        "<div><b>" + esc(o.customer_name) + "</b> (" + esc(o.customer_phone) + ")<div class='sub'>متجر: <code>" + esc(o.slug) + "</code> • " + fmtDate(o.created_at) + "</div></div>" +
+        "<div style='text-align:left'><b>" + fmt(o.total) + " " + esc(o.currency) + "</b><div class='sub'>" + esc(o.status) + "</div></div></div>"
+      ).join("")) + "</div>" +
+
+    "<div class='card'><h3>⚡ أحدث حجوزات الصيانة السريعة ٣٠د (" + (pt.bookings || []).length + ")</h3>" +
+    (!(pt.bookings && pt.bookings.length) ? "<div class='sub'>لا توجد حجوزات صيانة بعد.</div>" :
+      pt.bookings.slice(0, 15).map(b =>
+        "<div style='padding:8px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:8px'>" +
+        "<div><b>" + esc(b.customer_name) + " — " + esc(b.device_model) + "</b><div class='sub'>" + esc(b.business_name) + " • الموعد: " + esc(b.slot_date) + " " + esc(b.slot_time) + "</div></div>" +
+        "<span class='badge " + (b.is_express ? "warn" : "blue") + "'>" + (b.is_express ? "⚡ ٣٠د" : "موعد") + "</span></div>"
+      ).join("")) + "</div></div>";
+}
+
+async function toggleStorefrontStatus(slug, enabled){
+  try {
+    await apiReq("/api/admin/storefronts/" + encodeURIComponent(slug), { method: "PATCH", body: { is_enabled: enabled } });
+    toast(enabled ? "✅ فُعّل المتجر الإلكتروني" : "⏸️ أُوقف المتجر الإلكتروني مؤقتاً");
+    await loadCurrentTabData(); renderMainView();
+  } catch (e) { toast("⚠️ " + e.message); }
+}
+
+function renderBroadcastsTab(){
+  return "<h2>📢 البث الفوري للإشعارات وصيانة قاعدة بيانات السيرفر</h2>" +
+    "<div class='grid2'>" +
+    "<div class='card'><h3>📨 إرسال إشعار وتعميم فوري للتطبيقات المتصلة</h3>" +
+    "<div class='grid2'><div><label>الجمهور المستهدف</label><select id='bc_aud'><option value='all'>🌐 كل التطبيقات (التجار + العملاء)</option><option value='merchant'>🏪 تطبيقات التجار والورش فقط</option><option value='customer'>🛍️ تطبيقات العملاء فقط</option></select></div>" +
+    "<div><label>الأهمية</label><select id='bc_lvl'><option value='info'>ℹ️ إشعار معلوماتي</option><option value='ok'>✅ ميزة / عرض جديد</option><option value='warn'>⚠️ تنبيه هام</option><option value='urgent'>🚨 عاجل</option></select></div></div>" +
+    "<label>عنوان الإشعار *</label><input id='bc_ttl' placeholder='مثال: تحديث جديد لمنصة أبوتميم v17.0.0'>" +
+    "<label>نص الرسالة *</label><textarea id='bc_body' rows='2' placeholder='اكتب رسالتك لتصل فوراً لجميع الشاشات المفتوحة...'></textarea>" +
+    "<div class='grid2'><div><label>رابط إجراء اختياري عند الضغط</label><input id='bc_url' dir='ltr' placeholder='https://...'></div>" +
+    "<div><label>مدة بقاء الإعلان (ساعات)</label><input id='bc_ttl_h' type='number' value='48' min='1' max='720'></div></div>" +
+    "<button class='btn ok block' onclick='sendLiveBroadcast()'>📡 بث الإشعار فوراً عبر السيرفر</button></div>" +
+
+    "<div class='card'><h3>🛠️ أدوات صيانة وتدقيق قاعدة البيانات السحابية</h3>" +
+    "<p class='sub'>عمليات صيانة آمنة بضغطة زر للحفاظ على سرعة السيرفر وتوازن كافة الدفاتر المحاسبية:</p>" +
+    "<div style='display:flex;flex-direction:column;gap:10px'>" +
+    "<button class='btn sec block' onclick=\"runMaintenanceAction('global_ledger_audit')\">🩺 فحص التوازن المحاسبي المزدوج لجميع الحسابات على السيرفر</button>" +
+    "<button class='btn sec block' onclick=\"runMaintenanceAction('purge_expired_sessions')\">🧹 تنظيف الجلسات المنتهية ورموز استرداد كلمة السر القديمة</button>" +
+    "<button class='btn sec block' onclick=\"runMaintenanceAction('compact_deltas')\">⚡ ضغط سجل الدفعات التفاضلية القديمة (Sync Deltas) لتوفير المساحة</button></div>" +
+    "<div id='maintResultBox' style='margin-top:12px'></div></div></div>" +
+
+    "<div class='card'><h3>📜 سجل التعاميم والإشعارات المرسلة (" + state.broadcasts.length + ")</h3>" +
+    (!state.broadcasts.length ? "<div class='sub'>لم يُرسل أي بث عام بعد.</div>" :
+      "<div class='tbl-wrap'><table><tr><th>العنوان والرسالة</th><th>الجمهور</th><th>التاريخ</th><th>الحالة</th><th>إجراء</th></tr>" +
+      state.broadcasts.map(b =>
+        "<tr><td><b>" + esc(b.title) + "</b><div class='sub'>" + esc(b.body) + "</div></td>" +
+        "<td><span class='badge'>" + esc(b.target_audience) + "</span></td>" +
+        "<td>" + esc(fmtDate(b.created_at)) + "</td>" +
+        "<td><span class='badge " + (b.is_active ? "ok" : "warn") + "'>" + (b.is_active ? "نشط" : "متوقف") + "</span></td>" +
+        "<td>" + (b.is_active ? "<button class='btn bad sm' onclick='stopBroadcast(" + b.id + ")'>إيقاف</button>" : "—") + "</td></tr>"
+      ).join("") + "</table></div>") +
+    "</div>";
+}
+
+async function sendLiveBroadcast(){
+  if (state.previewMode) return toast("👁️ اربط السيرفر الحي أولاً");
+  const body = {
+    target_audience: document.getElementById("bc_aud").value,
+    level: document.getElementById("bc_lvl").value,
+    title: document.getElementById("bc_ttl").value.trim(),
+    body: document.getElementById("bc_body").value.trim(),
+    action_url: document.getElementById("bc_url").value.trim(),
+    ttl_hours: Number(document.getElementById("bc_ttl_h").value) || 48
+  };
+  if (!body.title || !body.body) return toast("أدخل عنوان ونص الإشعار");
+  try {
+    const r = await apiReq("/api/admin/broadcasts", { method: "POST", body });
+    toast("📡 تم بث الإشعار فوراً إلى " + (r.live_delivered || 0) + " شاشة متصلة!");
+    await loadCurrentTabData(); renderMainView();
+  } catch (e) { toast("⚠️ " + e.message); }
+}
+
+async function stopBroadcast(id){
+  try {
+    await apiReq("/api/admin/broadcasts/" + id, { method: "DELETE" });
+    await loadCurrentTabData(); renderMainView();
+  } catch (e) { toast("⚠️ " + e.message); }
+}
+
+async function runMaintenanceAction(action){
+  if (state.previewMode) return toast("👁️ اربط السيرفر الحي لتشغيل أداة الصيانة على قاعدة البيانات");
+  try {
+    const r = await apiReq("/api/admin/maintenance", { method: "POST", body: { action } });
+    if (action === "global_ledger_audit") {
+      openModal("🩺 شهادة التدقيق المحاسبي الشامل للسيرفر",
+        "<div class='card' style='background:var(--bg)'><b>إجمالي الحسابات المفحوصة: " + fmt(r.audited_accounts) + "</b><br>" +
+        "✅ متوازنة ١٠٠٪: <b style='color:var(--ok)'>" + fmt(r.balanced_accounts) + "</b> • ⚠️ غير متوازنة: <b style='color:var(--bad)'>" + fmt(r.unbalanced_accounts) + "</b></div>" +
+        "<div class='tbl-wrap'><table><tr><th>#</th><th>المتجر</th><th>المراجعة</th><th>عدد القيود</th><th>النتيجة</th></tr>" +
+        (r.report || []).map(x =>
+          "<tr><td>#" + x.account_id + "</td><td><b>" + esc(x.business_name) + "</b></td><td>#" + x.sync_revision + "</td><td>" + x.journal_entries + "</td>" +
+          "<td><span class='badge " + (x.balanced ? "ok" : "bad") + "'>" + (x.balanced ? "متوازن ✓" : ("فرق في " + x.unbalanced_entries + " قيد")) + "</span></td></tr>"
+        ).join("") + "</table></div>");
+    } else if (action === "purge_expired_sessions") {
+      toast("🧹 تم تنظيف " + ((r.purged_user_sessions || 0) + (r.purged_admin_sessions || 0)) + " جلسة منتهية");
+    } else if (action === "compact_deltas") {
+      toast("⚡ تم ضغط وحذف " + (r.deleted_deltas || 0) + " دفعة تفاضلية قديمة");
+    }
+  } catch (e) { toast("⚠️ " + e.message); }
+}
+
+function renderMainView(){
+  const m = document.getElementById("mainContent");
+  if (state.tab === "overview") m.innerHTML = renderOverviewTab();
+  else if (state.tab === "apps") m.innerHTML = renderAppsControlTab();
+  else if (state.tab === "releases") m.innerHTML = renderReleasesTab();
+  else if (state.tab === "accounts") m.innerHTML = renderAccountsTab();
+  else if (state.tab === "devices") m.innerHTML = renderDevicesTab();
+  else if (state.tab === "portals") m.innerHTML = renderPortalsTab();
+  else if (state.tab === "broadcasts") m.innerHTML = renderBroadcastsTab();
+}
+
+function renderApp(){
+  updateTopStatusBadge();
+  if (!state.token && !state.previewMode) {
+    renderAuthScreen();
+    return;
+  }
+  document.getElementById("authContainer").style.display = "none";
+  document.getElementById("consoleLayout").style.display = "grid";
+  renderSidebar();
+  renderMainView();
+}
+
+(async function initAdminConsole(){
+  try { if (localStorage.getItem(LS_DARK) === "1") document.documentElement.classList.add("dark"); } catch (_) {}
+  state.serverUrl = detectInitialServerUrl();
+  try { state.token = sessionStorage.getItem(SS_ADMIN_TOK) || ""; } catch (_) {}
+  await probeServerStatus(true);
+  if (state.token && state.serverOnline) {
+    state.adminLabel = "مدير السيرفر";
+    await loadCurrentTabData();
+  } else {
+    state.token = "";
+  }
+  renderApp();
+})();
+</script>
+</body>
+</html>

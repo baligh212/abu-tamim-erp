@@ -1,5 +1,5 @@
 /**
- * منصة إدارة متاجر وصيانة هواتف — ERP v16.1.0 (عامة لأي نشاط)
+ * منصة إدارة متاجر وصيانة هواتف — ERP v17.0.0 (عامة لأي نشاط)
  * خادم API اختياري متعدد الحسابات (Node.js / Express + PostgreSQL).
  *
  * - حسابات متعددة معزولة: كل استعلام تشغيلي مقيد بـ account_id
@@ -81,7 +81,7 @@ app.use('/api', (req, res, next) => {
   autoMigratePromise.then(() => next(), () => next());
 });
 
-const VERSION = '16.1.0';
+const VERSION = '17.0.0';
 const CURRENCIES = ['YER', 'SAR', 'USD'];
 const SESSION_TTL_DAYS = Math.max(1, Number(process.env.SESSION_TTL_DAYS) || 30);
 
@@ -276,7 +276,8 @@ async function requireAuth(req, res, next) {
     if (!token) throw new HttpError(401, 'يلزم تسجيل الدخول: أرسل رمز الجلسة في ترويسة Authorization');
     const db = requireDb();
     const r = await db.query(
-      `SELECT s.account_id, s.user_id, u.role, u.name, u.email, a.business_name
+      `SELECT s.account_id, s.user_id, u.role, u.name, u.email, a.business_name,
+              a.subscription_expires_at
          FROM sessions s
          JOIN users u ON u.account_id = s.account_id AND u.id = s.user_id
          JOIN accounts a ON a.id = s.account_id
@@ -284,6 +285,13 @@ async function requireAuth(req, res, next) {
           AND u.is_active AND a.is_active`,
       [hashToken(token)]
     );
+    if (r.rowCount > 0 && r.rows[0].subscription_expires_at) {
+      const expDate = new Date(r.rows[0].subscription_expires_at);
+      const todayUtc = new Date(new Date().toISOString().slice(0, 10) + 'T23:59:59Z');
+      if (expDate < todayUtc) {
+        throw new HttpError(403, 'انتهت فترة اشتراك هذا الحساب على السيرفر — تواصل مع إدارة المنصة للتجديد (بياناتك المحلية محفوظة)');
+      }
+    }
     if (r.rowCount === 0) throw new HttpError(401, 'جلسة غير صالحة أو منتهية: سجّل الدخول مجدداً');
     const row = r.rows[0];
     req.auth = {
@@ -407,12 +415,18 @@ const PLATFORM_ROOT = path.join(__dirname, '..');
 function sendPlatformFile(res, relative, contentType) {
   res.set('Cache-Control', 'no-cache');
   if (contentType) res.type(contentType);
-  res.sendFile(path.join(PLATFORM_ROOT, relative));
+  let filePath = path.join(PLATFORM_ROOT, relative);
+  if (!fs.existsSync(filePath) && relative === 'admin.html') {
+    filePath = path.join(PLATFORM_ROOT, 'admin', 'index.html');
+  }
+  res.sendFile(filePath);
 }
 app.get(['/', '/index.html'], (req, res) => sendPlatformFile(res, 'index.html', 'text/html'));
 app.get(['/customer', '/customer.html'], (req, res) => sendPlatformFile(res, 'customer.html', 'text/html'));
+app.get(['/admin', '/admin.html'], (req, res) => sendPlatformFile(res, 'admin.html', 'text/html'));
 app.get('/manifest.json', (req, res) => sendPlatformFile(res, 'manifest.json', 'application/manifest+json'));
 app.get('/customer-manifest.json', (req, res) => sendPlatformFile(res, 'customer-manifest.json', 'application/manifest+json'));
+app.get('/admin-manifest.json', (req, res) => sendPlatformFile(res, 'admin-manifest.json', 'application/manifest+json'));
 app.get('/sw.js', (req, res) => {
   res.set('Service-Worker-Allowed', '/');
   sendPlatformFile(res, 'sw.js', 'application/javascript');
@@ -444,6 +458,16 @@ function validPassword(value) {
 
 app.post('/api/auth/register', rateLimitAuth, async (req, res, next) => {
   try {
+    const dbCheck = requireDb();
+    try {
+      const cfgR = await dbCheck.query('SELECT config_json FROM server_app_config WHERE id = 1');
+      const cfg = (cfgR.rows[0] && cfgR.rows[0].config_json) || {};
+      if (cfg.allow_public_registration === false) {
+        throw new HttpError(403, 'التسجيل العام مغلق حالياً بأمر إدارة السيرفر — تواصل مع مسؤول المنصة لإنشاء حسابك');
+      }
+    } catch (e) {
+      if (e instanceof HttpError) throw e;
+    }
     const body = req.body || {};
     const businessName = validString(body.business_name, 'business_name', { required: true, max: 200 });
     const name = validString(body.name, 'name', { required: true, max: 150 });
@@ -466,6 +490,19 @@ app.post('/api/auth/register', rateLimitAuth, async (req, res, next) => {
          VALUES ($1, $2, $3, $4, 'owner') RETURNING id, account_id, name, email, role, created_at`,
         [account.id, name, email, passwordHash]
       );
+      // صلاحية Super Admin فقط لبريد SUPER_ADMIN_EMAIL المضبوط في بيئة الخادم — لا ترقية تلقائية لأول مسجل
+      await client.query('SAVEPOINT sp_first_super');
+      try {
+        const cntU = await client.query('SELECT COUNT(*)::int AS c FROM users');
+        const supEmail = String(process.env.SUPER_ADMIN_EMAIL || '').trim().toLowerCase();
+        if (supEmail && email.toLowerCase() === supEmail) {
+          await client.query('UPDATE users SET is_super_admin = TRUE WHERE id = $1', [userRes.rows[0].id]);
+        }
+        await client.query('RELEASE SAVEPOINT sp_first_super');
+      } catch (_) {
+        await client.query('ROLLBACK TO SAVEPOINT sp_first_super');
+        await client.query('RELEASE SAVEPOINT sp_first_super');
+      }
       // تأسيس الحساب: شجرة حسابات (تسميات/صفر) + مستودع رئيسي + إعدادات
       for (const [code, chartName, type] of DEFAULT_CHART) {
         await client.query(
@@ -2082,16 +2119,34 @@ app.post('/api/sync/push', requireAuth, async (req, res, next) => {
             `UPDATE account_snapshots SET sync_revision = GREATEST(sync_revision, $2),
                last_device_id = $3, last_device_name = $4 WHERE account_id = $1`,
             [accountId, snapRev2, deviceId, deviceName]);
+          const blkChk = await client.query(
+            'SELECT is_blocked FROM sync_devices WHERE account_id = $1 AND device_id = $2',
+            [accountId, deviceId]
+          );
+          if (blkChk.rowCount > 0 && blkChk.rows[0].is_blocked) {
+            throw new HttpError(403, 'هذا الجهاز محظور من المزامنة السحابية بأمر إدارة السيرفر');
+          }
+          if (blkChk.rowCount === 0) {
+            const quotaChk = await client.query(
+              `SELECT a.max_devices, (SELECT COUNT(*)::int FROM sync_devices sd WHERE sd.account_id = a.id AND NOT sd.is_blocked) AS cur_devs
+                 FROM accounts a WHERE a.id = $1`,
+              [accountId]
+            );
+            if (quotaChk.rowCount > 0 && quotaChk.rows[0].max_devices > 0 && quotaChk.rows[0].cur_devs >= quotaChk.rows[0].max_devices) {
+              throw new HttpError(403, `تجاوز الحساب الحد الأقصى للأجهزة المسموحة (${quotaChk.rows[0].max_devices} أجهزة) — راجع إدارة السيرفر`);
+            }
+          }
           await client.query(
-            `INSERT INTO sync_devices (account_id, device_id, device_name, app_version, last_sync_at)
-             VALUES ($1, $2, $3, $4, NOW())
+            `INSERT INTO sync_devices (account_id, device_id, device_name, app_version, last_ip, last_sync_at)
+             VALUES ($1, $2, $3, $4, $5, NOW())
              ON CONFLICT (account_id, device_id) DO UPDATE
-               SET device_name = EXCLUDED.device_name, app_version = EXCLUDED.app_version, last_sync_at = NOW()`,
-            [accountId, deviceId, deviceName || deviceId, ver]);
+               SET device_name = EXCLUDED.device_name, app_version = EXCLUDED.app_version, last_ip = EXCLUDED.last_ip, last_sync_at = NOW()`,
+            [accountId, deviceId, deviceName || deviceId, ver, String(req.ip || '').slice(0, 64)]);
           await client.query('RELEASE SAVEPOINT dev_reg');
         } catch (e) {
           await client.query('ROLLBACK TO SAVEPOINT dev_reg');
           await client.query('RELEASE SAVEPOINT dev_reg');
+          if (e instanceof HttpError) throw e;
           console.error('[sync] تعذّر تسجيل الجهاز (طبّق schema_v11_patch.sql أو فعّل AUTO_MIGRATE):', e.message);
         }
       }
@@ -3342,7 +3397,11 @@ async function autoMigrateSchemaOnBoot() {
     const patch16Path = path.join(__dirname, '..', 'database', 'schema_v16_patch.sql');
     if (fs.existsSync(patch16Path)) {
       await pool.query(fs.readFileSync(patch16Path, 'utf8'));
-      console.log('[AUTO_MIGRATE] تم تطبيق ترقيات الإصدار v16.0.0 بنجاح');
+    }
+    const patch17Path = path.join(__dirname, '..', 'database', 'schema_v17_patch.sql');
+    if (fs.existsSync(patch17Path)) {
+      await pool.query(fs.readFileSync(patch17Path, 'utf8'));
+      console.log('[AUTO_MIGRATE] تم تطبيق ترقيات الإصدار v17.0.0 (لوحة إدارة التطبيقات والسيرفر) بنجاح');
     }
   } catch (err) {
     console.error('[AUTO_MIGRATE] تحذير أثناء الترقية التلقائية:', err.message);
@@ -3426,14 +3485,6 @@ async function indexPublicTokensFromSnapshot(client, accountId, snapshot) {
         (Array.isArray(snapshot.sales) ? snapshot.sales : []).filter((x) => x && matchMe(x.customerName, x.phone)).forEach((x) => {
           const rem = Math.max(0, round2((Number(x.total) || 0) - paidRef('sale', x.id)));
           if (rem > 0) debtList.push({ label: 'متبقي فاتورة بيع ' + (x.number || ''), rem, cur: x.currency || defCur, due: '' });
-        });
-        (Array.isArray(snapshot.tickets) ? snapshot.tickets : []).filter((x) => x && matchMe(x.customerName, x.phone)).forEach((x) => {
-          const rem = Math.max(0, round2((Number(x.cost) || 0) - paidRef('ticket', x.id)));
-          if (rem > 0) debtList.push({ label: 'متبقي صيانة ' + (x.number || ''), rem, cur: x.currency || defCur, due: '' });
-        });
-        (Array.isArray(snapshot.debts) ? snapshot.debts : []).filter((x) => x && x.direction === 'toUs' && matchMe(x.partyName, x.phone)).forEach((x) => {
-          const rem = Math.max(0, round2((Number(x.amount) || 0) - paidRef('debt', x.id)));
-          if (rem > 0) debtList.push({ label: 'دين مسجل', rem, cur: x.currency || defCur, due: x.dueDate || '' });
         });
         const pts = Number(cu.loyaltyPoints) || 0;
         const pubPortal = {
@@ -3582,6 +3633,17 @@ function notifyLiveSyncSubscribers(accountId, payload) {
   }
 }
 
+function notifyAllLiveSubscribers(payload) {
+  const msg = `event: sync_update\ndata: ${JSON.stringify(payload)}\n\n`;
+  let delivered = 0;
+  for (const subs of liveSyncClients.values()) {
+    for (const clientRes of subs) {
+      try { clientRes.write(msg); delivered++; } catch (_) {}
+    }
+  }
+  return delivered;
+}
+
 const ephemeralStreamTickets = new Map();
 
 app.post('/api/sync/stream-ticket', requireAuth, (req, res) => {
@@ -3694,10 +3756,11 @@ app.get('/api/public/storefront/:slug', rateLimitTrack, async (req, res, next) =
     const db = requireDb();
     const slug = validString(req.params.slug, 'slug', { required: true, max: 80 }).toLowerCase();
     const r = await db.query(
-      'SELECT slug, business_name, whatsapp, welcome_note, zones_json, catalog_json, updated_at FROM public_storefronts WHERE slug = $1 LIMIT 1',
+      'SELECT slug, business_name, whatsapp, welcome_note, zones_json, catalog_json, is_enabled, updated_at FROM public_storefronts WHERE slug = $1 LIMIT 1',
       [slug]
     );
     if (r.rowCount === 0) throw new HttpError(404, 'المتجر غير موجود');
+    if (r.rows[0].is_enabled === false) throw new HttpError(403, 'هذا المتجر الإلكتروني متوقف مؤقتاً من إدارة المنصة');
     res.json(r.rows[0]);
   } catch (err) { next(err); }
 });
@@ -4168,6 +4231,872 @@ app.get('/api/integrity/audit', requireAuth, async (req, res, next) => {
       unknown_currency_entries: unknownCurrency,
       currencies: byCurrency,
     });
+  } catch (err) { next(err); }
+});
+
+
+// =====================================================================
+// منظومة الإصدار v17.0.0: إدارة التطبيقات المركزية عبر السيرفر (Cloud App Admin)
+// ١) السياسات العامة والتحديثات الهوائية للتطبيقات (GET /api/public/app-config)
+// ٢) مصادقة المدير العام وإدارة الحسابات والأجهزة والإصدارات والبث (/api/admin/*)
+// =====================================================================
+
+const DEFAULT_SERVER_APP_CONFIG = {
+  platform_title: 'منصة أبوتميم السحابية للتطبيقات',
+  support_whatsapp: '',
+  maintenance_mode: false,
+  maintenance_message: 'نجري حالياً تحديثاً مجدولاً للسيرفر لتحسين الأداء — يمكنك متابعة العمل محلياً أوفلاين كالمعتاد.',
+  allow_public_registration: true,
+  default_easy_mode: true,
+  enable_voice: true,
+  enable_ai_diag: true,
+  enable_storefront: true,
+  enable_delta_sync: true,
+  merchant_banner_text: '',
+  merchant_banner_type: 'info',
+  customer_ordering_open: true,
+  customer_booking_open: true,
+  customer_loyalty_open: true,
+  customer_ratings_open: true,
+  customer_promo_banner: '',
+  min_merchant_version: '15.0.0',
+  max_snapshot_mb: 8,
+};
+
+async function readServerAppConfig(db) {
+  try {
+    const r = await db.query('SELECT config_json, updated_at, updated_by FROM server_app_config WHERE id = 1');
+    const raw = (r.rows[0] && r.rows[0].config_json) || {};
+    return {
+      config: { ...DEFAULT_SERVER_APP_CONFIG, ...raw },
+      updated_at: r.rows[0] ? r.rows[0].updated_at : null,
+      updated_by: r.rows[0] ? r.rows[0].updated_by : null,
+    };
+  } catch (_) {
+    return { config: { ...DEFAULT_SERVER_APP_CONFIG }, updated_at: null, updated_by: null };
+  }
+}
+
+const adminAuthAttempts = new Map();
+function rateLimitAdmin(req, res, next) {
+  const key = `adm:${req.ip || 'unknown'}`;
+  const now = Date.now();
+  const windowMs = 15 * 60 * 1000;
+  const list = (adminAuthAttempts.get(key) || []).filter((t) => now - t < windowMs);
+  if (list.length >= 15) {
+    return next(new HttpError(429, 'محاولات دخول إدارية كثيرة: انتظر 15 دقيقة ثم حاول مجدداً'));
+  }
+  list.push(now);
+  adminAuthAttempts.set(key, list);
+  return next();
+}
+
+function verifyMasterKeyConstantTime(candidate) {
+  const configured = String(process.env.ADMIN_MASTER_KEY || '').trim();
+  if (!configured || configured.length < 8 || !candidate) return false;
+  const h1 = crypto.createHash('sha256').update(configured).digest();
+  const h2 = crypto.createHash('sha256').update(String(candidate).trim()).digest();
+  return crypto.timingSafeEqual(h1, h2);
+}
+
+async function logServerAdminAction(db, actor, action, target, details, ip) {
+  try {
+    await db.query(
+      `INSERT INTO server_admin_logs (actor, action, target, details, ip_address)
+       VALUES ($1, $2, $3, $4, $5)`,
+      [
+        String(actor || 'admin').slice(0, 150),
+        String(action || 'action').slice(0, 100),
+        target ? String(target).slice(0, 180) : null,
+        details ? String(details).slice(0, 2000) : null,
+        ip ? String(ip).slice(0, 64) : null,
+      ]
+    );
+  } catch (_) {}
+}
+
+async function requireSuperAdmin(req, res, next) {
+  try {
+    const header = req.get('authorization') || '';
+    const token = header.startsWith('Bearer ') ? header.slice(7).trim() : (req.get('x-admin-token') || '').trim();
+    if (!token) throw new HttpError(401, 'يلزم تسجيل الدخول في لوحة إدارة السيرفر');
+
+    // السماح أيضاً بتمرير ADMIN_MASTER_KEY مباشرة في أتمتة السكربتات الإدارية إن طابق
+    if (verifyMasterKeyConstantTime(token)) {
+      req.superAdmin = { label: 'MasterKey-CLI', userId: null };
+      return next();
+    }
+
+    const db = requireDb();
+    const r = await db.query(
+      `SELECT id, admin_label, user_id, expires_at
+         FROM server_admin_sessions
+        WHERE token_hash = $1 AND expires_at > NOW()`,
+      [hashToken(token)]
+    );
+    if (r.rowCount === 0) throw new HttpError(401, 'جلسة إدارة السيرفر منتهية أو غير صالحة — سجّل الدخول مجدداً');
+    req.superAdmin = {
+      sessionId: r.rows[0].id,
+      label: r.rows[0].admin_label,
+      userId: r.rows[0].user_id,
+    };
+    next();
+  } catch (err) { next(err); }
+}
+
+// ١) نقطة الجلب العامة للتطبيقات (Merchant ERP/APK + Customer PWA + Flutter)
+app.get('/api/public/app-config', rateLimitTrack, async (req, res, next) => {
+  try {
+    if (!pool) {
+      return res.json({ server_version: VERSION, updated_at: null, policy: { ...DEFAULT_SERVER_APP_CONFIG }, latest_releases: {}, active_broadcasts: [], database: 'not_configured' });
+    }
+    const db = requireDb();
+    const appKind = String(req.query.app || 'all').toLowerCase();
+    const { config, updated_at } = await readServerAppConfig(db);
+
+    let releasesRows = [];
+    try {
+      const relR = await db.query(
+        `SELECT DISTINCT ON (app_target)
+                id, app_target, version_name, version_code, download_url,
+                sha256_hash, file_size_mb, is_mandatory, release_notes, created_at
+           FROM server_app_releases
+          WHERE is_active = TRUE
+          ORDER BY app_target, version_code DESC, id DESC`
+      );
+      releasesRows = relR.rows;
+    } catch (_) {}
+
+    const latestReleases = {};
+    for (const row of releasesRows) {
+      latestReleases[row.app_target] = row;
+    }
+
+    let broadcasts = [];
+    try {
+      const bcR = await db.query(
+        `SELECT id, target_audience, level, title, body, action_url, created_at
+           FROM server_broadcasts
+          WHERE is_active = TRUE
+            AND (expires_at IS NULL OR expires_at > NOW())
+            AND (target_audience = 'all' OR target_audience = $1)
+          ORDER BY id DESC LIMIT 8`,
+        [appKind === 'customer' ? 'customer' : 'merchant']
+      );
+      broadcasts = bcR.rows;
+    } catch (_) {}
+
+    res.json({
+      server_version: VERSION,
+      updated_at,
+      policy: config,
+      latest_releases: latestReleases,
+      active_broadcasts: broadcasts,
+    });
+  } catch (err) { next(err); }
+});
+
+// ٢) حالة التهيئة ومصادقة المدير العام للسيرفر
+app.get('/api/admin/auth-status', async (req, res) => {
+  const masterKeyConfigured = Boolean(process.env.ADMIN_MASTER_KEY && String(process.env.ADMIN_MASTER_KEY).trim().length >= 8);
+  const superEmailConfigured = Boolean(process.env.SUPER_ADMIN_EMAIL && String(process.env.SUPER_ADMIN_EMAIL).trim());
+  let dbConnected = false;
+  let hasSuperAdminUser = false;
+  let accountsCount = 0;
+  if (pool) {
+    try {
+      const r = await pool.query(
+        `SELECT
+           (SELECT COUNT(*)::int FROM accounts) AS acc_cnt,
+           (SELECT COUNT(*)::int FROM users WHERE is_super_admin = TRUE) AS sup_cnt`
+      );
+      dbConnected = true;
+      accountsCount = r.rows[0].acc_cnt;
+      hasSuperAdminUser = r.rows[0].sup_cnt > 0 || superEmailConfigured;
+    } catch (_) {
+      try {
+        await pool.query('SELECT 1');
+        dbConnected = true;
+      } catch (__) {}
+    }
+  }
+  res.json({
+    server_version: VERSION,
+    db_connected: dbConnected,
+    master_key_configured: masterKeyConfigured,
+    has_super_admin_user: hasSuperAdminUser,
+    accounts_count: accountsCount,
+    bootstrap_hint: (!masterKeyConfigured && !hasSuperAdminUser)
+      ? 'اضبط ADMIN_MASTER_KEY و/أو SUPER_ADMIN_EMAIL في متغيرات بيئة خادمك ثم أعد النشر — لا يُمنح أي حساب صلاحية مدير عام تلقائياً.'
+      : '',
+  });
+});
+
+app.post('/api/admin/login', rateLimitAdmin, async (req, res, next) => {
+  try {
+    const db = requireDb();
+    const body = req.body || {};
+    const mode = String(body.mode || 'account');
+    let adminLabel = '';
+    let adminUserId = null;
+
+    if (mode === 'master_key') {
+      if (!process.env.ADMIN_MASTER_KEY || String(process.env.ADMIN_MASTER_KEY).trim().length < 8) {
+        throw new HttpError(400, 'لم يُضبط ADMIN_MASTER_KEY في متغيرات بيئة السيرفر بعد (أو أقل من 8 أحرف) — ادخل بحساب المدير العام أو أضفه في إعدادات الاستضافة');
+      }
+      if (!verifyMasterKeyConstantTime(body.master_key || '')) {
+        throw new HttpError(401, 'مفتاح الإدارة الرئيسي (ADMIN_MASTER_KEY) غير صحيح');
+      }
+      adminLabel = 'مفتاح الإدارة الرئيسي (Master Key)';
+    } else {
+      const email = validEmail(body.email);
+      const password = typeof body.password === 'string' ? body.password : '';
+      const r = await db.query(
+        `SELECT u.id, u.account_id, u.name, u.email, u.role, u.password_hash, u.is_super_admin,
+                a.business_name
+           FROM users u JOIN accounts a ON a.id = u.account_id
+          WHERE LOWER(u.email) = $1 AND u.is_active AND a.is_active`,
+        [email]
+      );
+      const user = r.rows[0];
+      const ok = user
+        ? await verifyPassword(password, user.password_hash)
+        : await verifyPassword(password, await hashPassword('dummy-admin-pass'));
+      if (!user || !ok) throw new HttpError(401, 'البريد الإلكتروني أو كلمة السر غير صحيحة');
+
+      const envSupEmail = String(process.env.SUPER_ADMIN_EMAIL || '').trim().toLowerCase();
+      let isAllowedSuper = Boolean(user.is_super_admin) || (envSupEmail && email.toLowerCase() === envSupEmail);
+
+
+      if (!isAllowedSuper) {
+        throw new HttpError(403, 'هذا الحساب ليس مخوّلاً بصلاحية المدير العام للسيرفر (Super Admin)');
+      }
+      adminLabel = `${user.name} (${user.email})`;
+      adminUserId = user.id;
+    }
+
+    const rawToken = 'adm_' + crypto.randomBytes(32).toString('base64url');
+    const expiresAt = new Date(Date.now() + 12 * 60 * 60 * 1000); // 12 ساعة
+    await db.query(
+      `INSERT INTO server_admin_sessions (admin_label, user_id, token_hash, ip_address, expires_at)
+       VALUES ($1, $2, $3, $4, $5)`,
+      [adminLabel, adminUserId, hashToken(rawToken), String(req.ip || '').slice(0, 64), expiresAt]
+    );
+    await logServerAdminAction(db, adminLabel, 'admin_login', 'server_console', `تسجيل دخول إداري (${mode})`, req.ip);
+
+    res.json({
+      status: 'ok',
+      admin_label: adminLabel,
+      token: rawToken,
+      expires_at: expiresAt.toISOString(),
+      server_version: VERSION,
+    });
+  } catch (err) { next(err); }
+});
+
+app.post('/api/admin/logout', requireSuperAdmin, async (req, res, next) => {
+  try {
+    const db = requireDb();
+    if (req.superAdmin && req.superAdmin.sessionId) {
+      await db.query('DELETE FROM server_admin_sessions WHERE id = $1', [req.superAdmin.sessionId]);
+    }
+    await logServerAdminAction(db, req.superAdmin.label, 'admin_logout', 'server_console', 'تسجيل خروج إداري', req.ip);
+    res.json({ status: 'ok' });
+  } catch (err) { next(err); }
+});
+
+// ٣) نظرة عامة ومؤشرات السيرفر الحية (GET /api/admin/overview)
+app.get('/api/admin/overview', requireSuperAdmin, async (req, res, next) => {
+  try {
+    const db = requireDb();
+    const countsQ = await db.query(`
+      SELECT
+        (SELECT COUNT(*)::int FROM accounts) AS total_accounts,
+        (SELECT COUNT(*)::int FROM accounts WHERE is_active = TRUE) AS active_accounts,
+        (SELECT COUNT(*)::int FROM accounts WHERE is_active = FALSE) AS suspended_accounts,
+        (SELECT COUNT(*)::int FROM accounts WHERE subscription_expires_at IS NOT NULL AND subscription_expires_at < CURRENT_DATE) AS expired_accounts,
+        (SELECT COUNT(*)::int FROM users) AS total_users,
+        (SELECT COUNT(*)::int FROM sessions WHERE expires_at > NOW()) AS active_sessions,
+        (SELECT COUNT(*)::int FROM sync_devices) AS total_devices,
+        (SELECT COUNT(*)::int FROM sync_devices WHERE is_blocked = TRUE) AS blocked_devices,
+        (SELECT COUNT(*)::int FROM public_storefronts) AS total_storefronts,
+        (SELECT COUNT(*)::int FROM storefront_orders) AS total_web_orders,
+        (SELECT COUNT(*)::int FROM repair_bookings) AS total_bookings,
+        (SELECT COUNT(*)::int FROM customer_ratings) AS total_ratings,
+        (SELECT COUNT(*)::int FROM server_app_releases WHERE is_active = TRUE) AS active_releases,
+        (SELECT COUNT(*)::int FROM server_broadcasts WHERE is_active = TRUE AND (expires_at IS NULL OR expires_at > NOW())) AS active_broadcasts,
+        pg_database_size(current_database())::bigint AS db_size_bytes
+    `);
+    const logsR = await db.query(
+      'SELECT id, actor, action, target, details, ip_address, created_at FROM server_admin_logs ORDER BY id DESC LIMIT 30'
+    );
+    const { config, updated_at: configUpdatedAt } = await readServerAppConfig(db);
+
+    let activeSseStreams = 0;
+    for (const subs of liveSyncClients.values()) activeSseStreams += subs.size;
+    const mem = process.memoryUsage();
+    const c = countsQ.rows[0];
+
+    res.json({
+      server: {
+        version: VERSION,
+        node_version: process.version,
+        uptime_sec: Math.floor(process.uptime()),
+        memory_rss_mb: round2(mem.rss / (1024 * 1024)),
+        memory_heap_mb: round2(mem.heapUsed / (1024 * 1024)),
+        active_sse_accounts: liveSyncClients.size,
+        active_sse_streams: activeSseStreams,
+        db_size_mb: round2(Number(c.db_size_bytes || 0) / (1024 * 1024)),
+        env_master_key: Boolean(process.env.ADMIN_MASTER_KEY),
+        env_whatsapp: Boolean(process.env.WHATSAPP_ACCESS_TOKEN || process.env.WHATSAPP_WEBHOOK_URL),
+        env_resend: Boolean(process.env.RESEND_API_KEY || process.env.EMAIL_WEBHOOK_URL),
+      },
+      counts: c,
+      policy: config,
+      policy_updated_at: configUpdatedAt,
+      recent_logs: logsR.rows,
+    });
+  } catch (err) { next(err); }
+});
+
+// ٤) قراءة وتحديث سياسات التحكم بالتطبيقات عن بُعد (GET/PUT /api/admin/app-config)
+app.get('/api/admin/app-config', requireSuperAdmin, async (req, res, next) => {
+  try {
+    const db = requireDb();
+    res.json(await readServerAppConfig(db));
+  } catch (err) { next(err); }
+});
+
+app.put('/api/admin/app-config', requireSuperAdmin, async (req, res, next) => {
+  try {
+    const db = requireDb();
+    const body = req.body || {};
+    const { config: cur } = await readServerAppConfig(db);
+    const nextCfg = {
+      platform_title: validString(body.platform_title ?? cur.platform_title, 'platform_title', { max: 160 }) || DEFAULT_SERVER_APP_CONFIG.platform_title,
+      support_whatsapp: validString(body.support_whatsapp ?? cur.support_whatsapp, 'support_whatsapp', { max: 40 }) || '',
+      maintenance_mode: Boolean(body.maintenance_mode ?? cur.maintenance_mode),
+      maintenance_message: validString(body.maintenance_message ?? cur.maintenance_message, 'maintenance_message', { max: 500 }) || DEFAULT_SERVER_APP_CONFIG.maintenance_message,
+      allow_public_registration: Boolean(body.allow_public_registration ?? cur.allow_public_registration),
+      default_easy_mode: Boolean(body.default_easy_mode ?? cur.default_easy_mode),
+      enable_voice: Boolean(body.enable_voice ?? cur.enable_voice),
+      enable_ai_diag: Boolean(body.enable_ai_diag ?? cur.enable_ai_diag),
+      enable_storefront: Boolean(body.enable_storefront ?? cur.enable_storefront),
+      enable_delta_sync: Boolean(body.enable_delta_sync ?? cur.enable_delta_sync),
+      merchant_banner_text: validString(body.merchant_banner_text ?? cur.merchant_banner_text, 'merchant_banner_text', { max: 400 }) || '',
+      merchant_banner_type: ['info', 'ok', 'warn', 'urgent'].includes(body.merchant_banner_type) ? body.merchant_banner_type : (cur.merchant_banner_type || 'info'),
+      customer_ordering_open: Boolean(body.customer_ordering_open ?? cur.customer_ordering_open),
+      customer_booking_open: Boolean(body.customer_booking_open ?? cur.customer_booking_open),
+      customer_loyalty_open: Boolean(body.customer_loyalty_open ?? cur.customer_loyalty_open),
+      customer_ratings_open: Boolean(body.customer_ratings_open ?? cur.customer_ratings_open),
+      customer_promo_banner: validString(body.customer_promo_banner ?? cur.customer_promo_banner, 'customer_promo_banner', { max: 400 }) || '',
+      min_merchant_version: validString(body.min_merchant_version ?? cur.min_merchant_version, 'min_merchant_version', { max: 24 }) || '15.0.0',
+      max_snapshot_mb: Math.max(2, Math.min(32, Number(body.max_snapshot_mb ?? cur.max_snapshot_mb) || 8)),
+    };
+
+    await db.query(
+      `INSERT INTO server_app_config (id, config_json, updated_by, updated_at)
+       VALUES (1, $1::jsonb, $2, NOW())
+       ON CONFLICT (id) DO UPDATE SET config_json = EXCLUDED.config_json, updated_by = EXCLUDED.updated_by, updated_at = NOW()`,
+      [JSON.stringify(nextCfg), req.superAdmin.label]
+    );
+    await logServerAdminAction(db, req.superAdmin.label, 'update_app_config', 'server_app_config', `صيانة=${nextCfg.maintenance_mode}, تسجيل=${nextCfg.allow_public_registration}, طلبات_العملاء=${nextCfg.customer_ordering_open}`, req.ip);
+
+    const notified = notifyAllLiveSubscribers({ type: 'app_config_updated', policy: nextCfg });
+    res.json({ status: 'ok', config: nextCfg, notified_streams: notified });
+  } catch (err) { next(err); }
+});
+
+// ٥) إدارة إصدارات التطبيقات وتحديثات الـ APK (OTA Releases)
+app.get('/api/admin/releases', requireSuperAdmin, async (req, res, next) => {
+  try {
+    const db = requireDb();
+    const r = await db.query('SELECT * FROM server_app_releases ORDER BY version_code DESC, id DESC LIMIT 100');
+    res.json({ count: r.rowCount, rows: r.rows });
+  } catch (err) { next(err); }
+});
+
+app.post('/api/admin/releases', requireSuperAdmin, async (req, res, next) => {
+  try {
+    const db = requireDb();
+    const b = req.body || {};
+    const allowedTargets = ['merchant_apk', 'merchant_pwa', 'customer_pwa', 'flutter_app'];
+    const target = validString(b.app_target, 'app_target', { required: true, max: 40 });
+    if (!allowedTargets.includes(target)) throw new HttpError(400, 'نوع التطبيق غير صالح');
+    const verName = validString(b.version_name, 'version_name', { required: true, max: 30 });
+    const verCode = Math.max(1, Math.floor(Number(b.version_code) || 1));
+    const dlUrl = validString(b.download_url, 'download_url', { required: true, max: 1000 });
+    const sha = validString(b.sha256_hash, 'sha256_hash', { max: 80 });
+    const sizeMb = b.file_size_mb ? round2(Math.max(0, Number(b.file_size_mb) || 0)) : null;
+    const mandatory = Boolean(b.is_mandatory);
+    const notes = validString(b.release_notes, 'release_notes', { max: 2000 }) || '';
+
+    const r = await db.query(
+      `INSERT INTO server_app_releases
+         (app_target, version_name, version_code, download_url, sha256_hash, file_size_mb, is_mandatory, is_active, release_notes, published_by)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, TRUE, $8, $9)
+       RETURNING *`,
+      [target, verName, verCode, dlUrl, sha, sizeMb, mandatory, notes, req.superAdmin.label]
+    );
+    await logServerAdminAction(db, req.superAdmin.label, 'publish_release', `${target} v${verName}`, dlUrl, req.ip);
+    notifyAllLiveSubscribers({
+      type: 'new_app_release',
+      app_target: target,
+      version_name: verName,
+      version_code: verCode,
+      download_url: dlUrl,
+      is_mandatory: mandatory,
+    });
+    res.status(201).json(r.rows[0]);
+  } catch (err) { next(err); }
+});
+
+app.patch('/api/admin/releases/:id', requireSuperAdmin, async (req, res, next) => {
+  try {
+    const db = requireDb();
+    const id = Number(req.params.id);
+    const b = req.body || {};
+    const r = await db.query(
+      `UPDATE server_app_releases
+          SET is_active = COALESCE($2, is_active),
+              is_mandatory = COALESCE($3, is_mandatory),
+              download_url = COALESCE($4, download_url),
+              release_notes = COALESCE($5, release_notes)
+        WHERE id = $1 RETURNING *`,
+      [
+        id,
+        typeof b.is_active === 'boolean' ? b.is_active : null,
+        typeof b.is_mandatory === 'boolean' ? b.is_mandatory : null,
+        b.download_url ? validString(b.download_url, 'download_url', { max: 1000 }) : null,
+        typeof b.release_notes === 'string' ? b.release_notes.slice(0, 2000) : null,
+      ]
+    );
+    if (r.rowCount === 0) throw new HttpError(404, 'الإصدار غير موجود');
+    await logServerAdminAction(db, req.superAdmin.label, 'update_release', `#${id}`, `active=${r.rows[0].is_active}`, req.ip);
+    res.json(r.rows[0]);
+  } catch (err) { next(err); }
+});
+
+app.delete('/api/admin/releases/:id', requireSuperAdmin, async (req, res, next) => {
+  try {
+    const db = requireDb();
+    const id = Number(req.params.id);
+    await db.query('DELETE FROM server_app_releases WHERE id = $1', [id]);
+    await logServerAdminAction(db, req.superAdmin.label, 'delete_release', `#${id}`, 'حذف سجل إصدار', req.ip);
+    res.json({ status: 'deleted' });
+  } catch (err) { next(err); }
+});
+
+// ٦) إدارة الحسابات والمحلات والاشتراكات (Multi-Tenant Accounts Management)
+app.get('/api/admin/accounts', requireSuperAdmin, async (req, res, next) => {
+  try {
+    const db = requireDb();
+    const q = String(req.query.q || '').trim().toLowerCase();
+    const r = await db.query(
+      `SELECT a.id, a.business_name, a.business_type, a.phone, a.address, a.is_active,
+              a.plan_tier, a.max_devices, a.subscription_expires_at, a.admin_notes, a.created_at,
+              u.id AS owner_user_id, u.name AS owner_name, u.email AS owner_email, u.is_super_admin, u.last_login_at,
+              sn.app_version AS snap_version, sn.sync_revision, sn.updated_at AS last_sync_at,
+              COALESCE(OCTET_LENGTH(sn.snapshot_json::text), 0)::bigint AS snapshot_bytes,
+              (SELECT COUNT(*)::int FROM sync_devices sd WHERE sd.account_id = a.id) AS devices_count,
+              (SELECT COUNT(*)::int FROM owner_stores os WHERE os.account_id = a.id) AS stores_count,
+              (SELECT COUNT(*)::int FROM sessions ss WHERE ss.account_id = a.id AND ss.expires_at > NOW()) AS active_sessions
+         FROM accounts a
+         LEFT JOIN LATERAL (
+           SELECT id, name, email, is_super_admin, last_login_at
+             FROM users WHERE account_id = a.id ORDER BY (role = 'owner') DESC, id ASC LIMIT 1
+         ) u ON TRUE
+         LEFT JOIN account_snapshots sn ON sn.account_id = a.id
+        WHERE ($1 = '' OR LOWER(a.business_name) LIKE '%' || $1 || '%' OR LOWER(COALESCE(u.email, '')) LIKE '%' || $1 || '%' OR COALESCE(a.phone, '') LIKE '%' || $1 || '%')
+        ORDER BY a.id DESC LIMIT 200`,
+      [q]
+    );
+    res.json({ count: r.rowCount, rows: r.rows });
+  } catch (err) { next(err); }
+});
+
+app.post('/api/admin/accounts', requireSuperAdmin, async (req, res, next) => {
+  try {
+    const body = req.body || {};
+    const businessName = validString(body.business_name, 'business_name', { required: true, max: 200 });
+    const ownerName = validString(body.owner_name || businessName, 'owner_name', { required: true, max: 150 });
+    const email = validEmail(body.email);
+    const password = validPassword(body.password);
+    const planTier = ['free', 'basic', 'pro', 'enterprise'].includes(body.plan_tier) ? body.plan_tier : 'pro';
+    const maxDevices = Math.max(1, Math.min(200, Math.floor(Number(body.max_devices) || 10)));
+    const expDate = body.subscription_expires_at ? validString(body.subscription_expires_at, 'subscription_expires_at', { max: 20 }) : null;
+    const passwordHash = await hashPassword(password);
+
+    const created = await withTransaction(async (client) => {
+      const accRes = await client.query(
+        `INSERT INTO accounts (business_name, business_type, phone, address, plan_tier, max_devices, subscription_expires_at, admin_notes)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING *`,
+        [
+          businessName,
+          validString(body.business_type, 'business_type', { max: 60 }) || 'متجر وصيانة هواتف',
+          validString(body.phone, 'phone', { max: 30 }),
+          validString(body.address, 'address', { max: 300 }),
+          planTier,
+          maxDevices,
+          expDate || null,
+          validString(body.admin_notes, 'admin_notes', { max: 500 }),
+        ]
+      );
+      const account = accRes.rows[0];
+      const userRes = await client.query(
+        `INSERT INTO users (account_id, name, email, password_hash, role, is_super_admin)
+         VALUES ($1, $2, $3, $4, 'owner', $5) RETURNING id, name, email, role, is_super_admin`,
+        [account.id, ownerName, email, passwordHash, Boolean(body.is_super_admin)]
+      );
+      for (const [code, chartName, type] of DEFAULT_CHART) {
+        await client.query(
+          `INSERT INTO chart_accounts (account_id, code, name, account_type, opening_balance)
+           VALUES ($1, $2, $3, $4, 0)`,
+          [account.id, code, chartName, type]
+        );
+      }
+      await client.query(
+        `INSERT INTO warehouses (account_id, code, name, is_main) VALUES ($1, 'MAIN', 'المستودع الرئيسي', TRUE)`,
+        [account.id]
+      );
+      await client.query(
+        `INSERT INTO settings (account_id, default_currency) VALUES ($1, 'YER')`,
+        [account.id]
+      );
+      return { account, owner: userRes.rows[0] };
+    });
+
+    const db = requireDb();
+    await logServerAdminAction(db, req.superAdmin.label, 'create_account', `${businessName} (#${created.account.id})`, `المالك: ${email} | الباقة: ${planTier}`, req.ip);
+    res.status(201).json(created);
+  } catch (err) { next(err); }
+});
+
+app.patch('/api/admin/accounts/:id', requireSuperAdmin, async (req, res, next) => {
+  try {
+    const db = requireDb();
+    const id = Number(req.params.id);
+    const b = req.body || {};
+
+    const accUp = await db.query(
+      `UPDATE accounts
+          SET is_active = COALESCE($2, is_active),
+              plan_tier = COALESCE($3, plan_tier),
+              max_devices = COALESCE($4, max_devices),
+              subscription_expires_at = CASE WHEN $5::text = '__CLEAR__' THEN NULL WHEN $5::text IS NOT NULL THEN $5::date ELSE subscription_expires_at END,
+              admin_notes = COALESCE($6, admin_notes),
+              business_name = COALESCE($7, business_name),
+              updated_at = NOW()
+        WHERE id = $1 RETURNING *`,
+      [
+        id,
+        typeof b.is_active === 'boolean' ? b.is_active : null,
+        ['free', 'basic', 'pro', 'enterprise'].includes(b.plan_tier) ? b.plan_tier : null,
+        b.max_devices !== undefined ? Math.max(1, Math.min(500, Math.floor(Number(b.max_devices) || 10))) : null,
+        b.subscription_expires_at === '' ? '__CLEAR__' : (b.subscription_expires_at ? String(b.subscription_expires_at).slice(0, 10) : null),
+        typeof b.admin_notes === 'string' ? b.admin_notes.slice(0, 1000) : null,
+        b.business_name ? validString(b.business_name, 'business_name', { max: 200 }) : null,
+      ]
+    );
+    if (accUp.rowCount === 0) throw new HttpError(404, 'الحساب غير موجود');
+
+    if (accUp.rows[0].is_active === false) {
+      await db.query('DELETE FROM sessions WHERE account_id = $1', [id]);
+    }
+    if (typeof b.is_super_admin === 'boolean') {
+      await db.query(
+        `UPDATE users SET is_super_admin = $2 WHERE account_id = $1 AND role = 'owner'`,
+        [id, b.is_super_admin]
+      );
+    }
+
+    await logServerAdminAction(db, req.superAdmin.label, 'update_account', `#${id} ${accUp.rows[0].business_name}`, `active=${accUp.rows[0].is_active}, plan=${accUp.rows[0].plan_tier}, max_dev=${accUp.rows[0].max_devices}`, req.ip);
+    res.json(accUp.rows[0]);
+  } catch (err) { next(err); }
+});
+
+app.post('/api/admin/accounts/:id/reset-password', requireSuperAdmin, async (req, res, next) => {
+  try {
+    const db = requireDb();
+    const id = Number(req.params.id);
+    const newPass = validPassword(req.body && req.body.new_password);
+    const newHash = await hashPassword(newPass);
+    const u = await db.query(
+      `UPDATE users SET password_hash = $2
+        WHERE id = (SELECT id FROM users WHERE account_id = $1 ORDER BY (role = 'owner') DESC, id ASC LIMIT 1)
+        RETURNING id, email, name`,
+      [id, newHash]
+    );
+    if (u.rowCount === 0) throw new HttpError(404, 'لا يوجد مستخدم مالك لهذا الحساب');
+    await db.query('DELETE FROM sessions WHERE account_id = $1', [id]);
+    await logServerAdminAction(db, req.superAdmin.label, 'reset_account_password', `#${id} (${u.rows[0].email})`, 'تعيين كلمة سر جديدة وإبطال الجلسات القديمة', req.ip);
+    res.json({ status: 'ok', email: u.rows[0].email });
+  } catch (err) { next(err); }
+});
+
+app.delete('/api/admin/accounts/:id/sessions', requireSuperAdmin, async (req, res, next) => {
+  try {
+    const db = requireDb();
+    const id = Number(req.params.id);
+    const del = await db.query('DELETE FROM sessions WHERE account_id = $1', [id]);
+    await logServerAdminAction(db, req.superAdmin.label, 'revoke_account_sessions', `Account #${id}`, `أُبطلت ${del.rowCount} جلسة`, req.ip);
+    res.json({ status: 'ok', revoked: del.rowCount });
+  } catch (err) { next(err); }
+});
+
+app.get('/api/admin/accounts/:id/backup', requireSuperAdmin, async (req, res, next) => {
+  try {
+    const db = requireDb();
+    const id = Number(req.params.id);
+    const acc = await db.query('SELECT id, business_name, phone, plan_tier, created_at FROM accounts WHERE id = $1', [id]);
+    if (acc.rowCount === 0) throw new HttpError(404, 'الحساب غير موجود');
+    const snap = await db.query('SELECT app_version, sync_revision, snapshot_json, updated_at FROM account_snapshots WHERE account_id = $1', [id]);
+    const stores = await db.query('SELECT store_code, name, store_type, default_currency, updated_at FROM owner_stores WHERE account_id = $1', [id]);
+    await logServerAdminAction(db, req.superAdmin.label, 'export_account_backup', `#${id} ${acc.rows[0].business_name}`, 'تصدير نسخة احتياطية سحابية للحساب', req.ip);
+    res.json({
+      exported_at: new Date().toISOString(),
+      server_version: VERSION,
+      account: acc.rows[0],
+      stores: stores.rows,
+      snapshot_meta: snap.rowCount ? { app_version: snap.rows[0].app_version, sync_revision: snap.rows[0].sync_revision, updated_at: snap.rows[0].updated_at } : null,
+      data: snap.rowCount ? snap.rows[0].snapshot_json : null,
+    });
+  } catch (err) { next(err); }
+});
+
+// ٧) إدارة ومراقبة الأجهزة المتصلة بالمزامنة (Connected Sync Devices)
+app.get('/api/admin/devices', requireSuperAdmin, async (req, res, next) => {
+  try {
+    const db = requireDb();
+    const r = await db.query(
+      `SELECT sd.id, sd.account_id, a.business_name, sd.device_id, sd.device_name,
+              sd.app_version, sd.is_blocked, sd.last_ip, sd.last_sync_at
+         FROM sync_devices sd
+         JOIN accounts a ON a.id = sd.account_id
+        ORDER BY sd.last_sync_at DESC LIMIT 250`
+    );
+    res.json({ count: r.rowCount, rows: r.rows });
+  } catch (err) { next(err); }
+});
+
+app.patch('/api/admin/devices/:id', requireSuperAdmin, async (req, res, next) => {
+  try {
+    const db = requireDb();
+    const id = Number(req.params.id);
+    const blocked = Boolean(req.body && req.body.is_blocked);
+    const r = await db.query(
+      'UPDATE sync_devices SET is_blocked = $2 WHERE id = $1 RETURNING *',
+      [id, blocked]
+    );
+    if (r.rowCount === 0) throw new HttpError(404, 'الجهاز غير موجود');
+    await logServerAdminAction(db, req.superAdmin.label, blocked ? 'block_device' : 'unblock_device', `${r.rows[0].device_name} (#${id})`, `Account #${r.rows[0].account_id}`, req.ip);
+    res.json(r.rows[0]);
+  } catch (err) { next(err); }
+});
+
+app.delete('/api/admin/devices/:id', requireSuperAdmin, async (req, res, next) => {
+  try {
+    const db = requireDb();
+    const id = Number(req.params.id);
+    await db.query('DELETE FROM sync_devices WHERE id = $1', [id]);
+    await logServerAdminAction(db, req.superAdmin.label, 'delete_device', `Device #${id}`, 'إزالة جهاز من سجل المزامنة', req.ip);
+    res.json({ status: 'deleted' });
+  } catch (err) { next(err); }
+});
+
+// ٨) مراقبة وإدارة المتاجر الإلكترونية وبوابات وطلبات وحجوزات العملاء
+app.get('/api/admin/portals', requireSuperAdmin, async (req, res, next) => {
+  try {
+    const db = requireDb();
+    const [sfR, ordR, bkR, rtR, tokR] = await Promise.all([
+      db.query(
+        `SELECT sf.slug, sf.account_id, a.business_name AS account_name, sf.business_name,
+                sf.whatsapp, sf.is_enabled, sf.updated_at,
+                COALESCE(jsonb_array_length(sf.catalog_json), 0) AS catalog_count
+           FROM public_storefronts sf
+           JOIN accounts a ON a.id = sf.account_id
+          ORDER BY sf.updated_at DESC LIMIT 100`
+      ),
+      db.query(
+        `SELECT id, account_id, slug, customer_name, customer_phone, currency, total, status, created_at
+           FROM storefront_orders ORDER BY id DESC LIMIT 60`
+      ),
+      db.query(
+        `SELECT b.id, b.account_id, a.business_name, b.customer_name, b.customer_phone,
+                b.device_model, b.slot_date, b.slot_time, b.is_express, b.status, b.created_at
+           FROM repair_bookings b JOIN accounts a ON a.id = b.account_id
+          ORDER BY b.id DESC LIMIT 60`
+      ),
+      db.query(
+        `SELECT r.id, r.account_id, a.business_name, r.ticket_no, r.customer_name, r.stars, r.comment, r.created_at
+           FROM customer_ratings r JOIN accounts a ON a.id = r.account_id
+          ORDER BY r.id DESC LIMIT 60`
+      ),
+      db.query(
+        `SELECT pt.token, pt.account_id, a.business_name, pt.token_kind, pt.updated_at
+           FROM public_portal_tokens pt JOIN accounts a ON a.id = pt.account_id
+          ORDER BY pt.updated_at DESC LIMIT 80`
+      ),
+    ]);
+    res.json({
+      storefronts: sfR.rows,
+      orders: ordR.rows,
+      bookings: bkR.rows,
+      ratings: rtR.rows,
+      tokens: tokR.rows,
+    });
+  } catch (err) { next(err); }
+});
+
+app.patch('/api/admin/storefronts/:slug', requireSuperAdmin, async (req, res, next) => {
+  try {
+    const db = requireDb();
+    const slug = validString(req.params.slug, 'slug', { required: true, max: 80 }).toLowerCase();
+    const enabled = Boolean(req.body && req.body.is_enabled);
+    const r = await db.query(
+      'UPDATE public_storefronts SET is_enabled = $2, updated_at = NOW() WHERE slug = $1 RETURNING slug, business_name, is_enabled',
+      [slug, enabled]
+    );
+    if (r.rowCount === 0) throw new HttpError(404, 'المتجر غير موجود');
+    await logServerAdminAction(db, req.superAdmin.label, enabled ? 'enable_storefront' : 'disable_storefront', slug, r.rows[0].business_name, req.ip);
+    res.json(r.rows[0]);
+  } catch (err) { next(err); }
+});
+
+app.delete('/api/admin/tokens/:token', requireSuperAdmin, async (req, res, next) => {
+  try {
+    const db = requireDb();
+    const tok = validString(req.params.token, 'token', { required: true, max: 96 });
+    await db.query('DELETE FROM public_portal_tokens WHERE token = $1', [tok]);
+    await logServerAdminAction(db, req.superAdmin.label, 'revoke_public_token', tok.slice(0, 18) + '...', 'إلغاء رمز بوابة عميل عام', req.ip);
+    res.json({ status: 'deleted' });
+  } catch (err) { next(err); }
+});
+
+// ٩) البث الفوري للإشعارات والتعاميم للتطبيقات المتصلة + صيانة السيرفر الشاملة
+app.get('/api/admin/broadcasts', requireSuperAdmin, async (req, res, next) => {
+  try {
+    const db = requireDb();
+    const r = await db.query('SELECT * FROM server_broadcasts ORDER BY id DESC LIMIT 60');
+    res.json({ count: r.rowCount, rows: r.rows });
+  } catch (err) { next(err); }
+});
+
+app.post('/api/admin/broadcasts', requireSuperAdmin, async (req, res, next) => {
+  try {
+    const db = requireDb();
+    const b = req.body || {};
+    const audience = ['all', 'merchant', 'customer'].includes(b.target_audience) ? b.target_audience : 'all';
+    const level = ['info', 'ok', 'warn', 'urgent'].includes(b.level) ? b.level : 'info';
+    const title = validString(b.title, 'title', { required: true, max: 180 });
+    const bodyTxt = validString(b.body, 'body', { required: true, max: 1500 });
+    const actionUrl = validString(b.action_url, 'action_url', { max: 500 });
+    const hours = Math.max(1, Math.min(720, Number(b.ttl_hours) || 48));
+    const expiresAt = new Date(Date.now() + hours * 3600 * 1000);
+
+    const r = await db.query(
+      `INSERT INTO server_broadcasts (target_audience, level, title, body, action_url, is_active, expires_at, created_by)
+       VALUES ($1, $2, $3, $4, $5, TRUE, $6, $7) RETURNING *`,
+      [audience, level, title, bodyTxt, actionUrl, expiresAt, req.superAdmin.label]
+    );
+    const delivered = notifyAllLiveSubscribers({
+      type: 'server_broadcast',
+      id: r.rows[0].id,
+      target_audience: audience,
+      level,
+      title,
+      body: bodyTxt,
+      action_url: actionUrl || '',
+    });
+    await logServerAdminAction(db, req.superAdmin.label, 'send_broadcast', title, `الجمهور: ${audience} | بث حي إلى ${delivered} قناة متصلة`, req.ip);
+    res.status(201).json({ broadcast: r.rows[0], live_delivered: delivered });
+  } catch (err) { next(err); }
+});
+
+app.delete('/api/admin/broadcasts/:id', requireSuperAdmin, async (req, res, next) => {
+  try {
+    const db = requireDb();
+    const id = Number(req.params.id);
+    await db.query('UPDATE server_broadcasts SET is_active = FALSE WHERE id = $1', [id]);
+    await logServerAdminAction(db, req.superAdmin.label, 'deactivate_broadcast', `Broadcast #${id}`, 'إيقاف إشعار عام', req.ip);
+    res.json({ status: 'deactivated' });
+  } catch (err) { next(err); }
+});
+
+app.post('/api/admin/maintenance', requireSuperAdmin, async (req, res, next) => {
+  try {
+    const db = requireDb();
+    const action = String((req.body && req.body.action) || '');
+
+    if (action === 'purge_expired_sessions') {
+      const s1 = await db.query('DELETE FROM sessions WHERE expires_at <= NOW()');
+      const s2 = await db.query('DELETE FROM server_admin_sessions WHERE expires_at <= NOW()');
+      const s3 = await db.query('DELETE FROM password_reset_tokens WHERE expires_at <= NOW() OR used_at IS NOT NULL');
+      await logServerAdminAction(db, req.superAdmin.label, 'maintenance_purge_sessions', 'database', `sessions=${s1.rowCount}, admin_sessions=${s2.rowCount}, resets=${s3.rowCount}`, req.ip);
+      return res.json({
+        status: 'ok',
+        purged_user_sessions: s1.rowCount,
+        purged_admin_sessions: s2.rowCount,
+        purged_reset_tokens: s3.rowCount,
+      });
+    }
+
+    if (action === 'compact_deltas') {
+      const dRes = await db.query(
+        `DELETE FROM sync_deltas sd
+          USING account_snapshots sn
+          WHERE sd.account_id = sn.account_id
+            AND sd.revision < GREATEST(0, COALESCE(sn.sync_revision, 0) - 50)`
+      );
+      await logServerAdminAction(db, req.superAdmin.label, 'maintenance_compact_deltas', 'sync_deltas', `حُذفت ${dRes.rowCount} دفعة تفاضلية قديمة`, req.ip);
+      return res.json({ status: 'ok', deleted_deltas: dRes.rowCount });
+    }
+
+    if (action === 'global_ledger_audit') {
+      const snaps = await db.query(
+        `SELECT a.id, a.business_name, sn.sync_revision, sn.snapshot_json
+           FROM accounts a LEFT JOIN account_snapshots sn ON sn.account_id = a.id
+          ORDER BY a.id ASC`
+      );
+      const report = [];
+      let totalBalanced = 0;
+      let totalUnbalanced = 0;
+      for (const row of snaps.rows) {
+        const snap = row.snapshot_json;
+        let unbal = 0;
+        let entriesCount = 0;
+        if (snap && Array.isArray(snap.journal)) {
+          entriesCount = snap.journal.length;
+          for (const je of snap.journal) {
+            let dr = 0, cr = 0;
+            for (const l of (Array.isArray(je && je.lines) ? je.lines : [])) {
+              dr = round2(dr + (Number(l && l.debit) || 0));
+              cr = round2(cr + (Number(l && l.credit) || 0));
+            }
+            if (Math.abs(dr - cr) >= 0.01) unbal++;
+          }
+        }
+        if (unbal === 0) totalBalanced++; else totalUnbalanced++;
+        report.push({
+          account_id: row.id,
+          business_name: row.business_name,
+          sync_revision: Number(row.sync_revision) || 0,
+          journal_entries: entriesCount,
+          unbalanced_entries: unbal,
+          balanced: unbal === 0,
+        });
+      }
+      await logServerAdminAction(db, req.superAdmin.label, 'global_ledger_audit', 'all_accounts', `متوازن=${totalBalanced}, غير_متوازن=${totalUnbalanced}`, req.ip);
+      return res.json({
+        status: 'ok',
+        audited_accounts: report.length,
+        balanced_accounts: totalBalanced,
+        unbalanced_accounts: totalUnbalanced,
+        report,
+      });
+    }
+
+    throw new HttpError(400, 'إجراء صيانة غير معروف');
   } catch (err) { next(err); }
 });
 

@@ -4,7 +4,7 @@
     "express": "^4.21.0",
     "pg": "^8.13.0"
   },
-  "description": "منصة أبوتميم لإدارة المتاجر وصيانة الهواتف ERP v16.1.0 + تطبيق العملاء المستقل PWA",
+  "description": "منصة أبوتميم لإدارة المتاجر وصيانة الهواتف ERP v17.0.0 + تطبيق العملاء PWA + لوحة إدارة التطبيقات والسيرفر",
   "engines": {
     "node": ">=18"
   },
@@ -13,7 +13,7 @@
   "private": true,
   "scripts": {
     "start": "node backend/api_server.js",
-    "check": "node --check backend/api_server.js && node --check sw.js"
+    "check": "node --check backend/api_server.js && node --check app/sw.js"
   },
-  "version": "16.1.0"
+  "version": "17.0.0"
 }

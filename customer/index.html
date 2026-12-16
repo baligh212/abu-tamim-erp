@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>تطبيق عملاء أبوتميم — المتجر وتتبع الصيانة والولاء v16.1.0</title>
+<title>تطبيق عملاء أبوتميم — المتجر وتتبع الصيانة والولاء v17.0.0</title>
 <meta name="theme-color" content="#0e2a61">
 <link rel="manifest" href="customer-manifest.json">
 <link rel="icon" type="image/png" href="assets/icons/icon-192.png">
@@ -721,6 +721,44 @@ window.addEventListener("online", async () => {
 
 loadInitialPayload();
 render();
+</script>
+<script id="atm-customer-v17-remote">
+"use strict";
+(function(){
+  async function syncCustomerAppPolicyV17(){
+    const base = String((typeof storeData !== "undefined" && storeData.api) || "").replace(/\/+$/, "");
+    if (!base || (typeof navigator !== "undefined" && navigator.onLine === false)) return;
+    try {
+      const r = await fetch(base + "/api/public/app-config?app=customer&version=17.0.0");
+      if (!r.ok) return;
+      const d = await r.json();
+      const pol = d.policy || {};
+      const bcs = d.active_broadcasts || [];
+      let banner = document.getElementById("custRemotePolicyBar");
+      if (!banner) {
+        banner = document.createElement("div");
+        banner.id = "custRemotePolicyBar";
+        const hdr = document.querySelector("header");
+        if (hdr && hdr.nextSibling) hdr.parentNode.insertBefore(banner, hdr.nextSibling);
+      }
+      let html = "";
+      if (pol.maintenance_mode) {
+        html += "<div style='background:#d97706;color:#fff;padding:8px 14px;font-size:13px;font-weight:800;text-align:center'>🚧 " + esc(pol.maintenance_message || "يجري تحديث السيرفر حالياً") + "</div>";
+      }
+      if (pol.customer_promo_banner) {
+        html += "<div style='background:linear-gradient(90deg,#0e9f6e,#1565d8);color:#fff;padding:8px 14px;font-size:13px;font-weight:800;text-align:center'>🎁 " + esc(pol.customer_promo_banner) + "</div>";
+      }
+      if (bcs.length) {
+        html += "<div style='background:#102b5e;color:#fff;padding:8px 14px;font-size:12.5px;font-weight:800;text-align:center'>📢 " + esc(bcs[0].title) + ": " + esc(bcs[0].body) + "</div>";
+      }
+      if (pol.customer_ordering_open === false) {
+        html += "<div style='background:#e11d48;color:#fff;padding:8px 14px;font-size:13px;font-weight:800;text-align:center'>⏸️ استقبال الطلبات الإلكترونية متوقف مؤقتاً — يمكنك تصفح الكتالوج ومتابعة صيانتك</div>";
+      }
+      banner.innerHTML = html;
+    } catch (_) {}
+  }
+  setTimeout(syncCustomerAppPolicyV17, 500);
+})();
 </script>
 </body>
 </html>

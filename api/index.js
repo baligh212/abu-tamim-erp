@@ -2,7 +2,7 @@
 
 // نقطة دخول Vercel Serverless: تصدّر تطبيق Express نفسه من backend
 // دون listen — Vercel يستدعيه كدالة لكل طلب /api/* (انظر vercel.json).
-// خادم v15.0.0 (يشمل المزامنة التفاضلية /api/sync/delta ومدقق /api/integrity/audit وباتش v15).
+// خادم v17.0.0 (لوحة إدارة /api/admin/* وسياسات /api/public/app-config وباتش v17، مع ربط استعلام العملاء).
 // متغيرات البيئة المطلوبة في Vercel: DATABASE_URL (رابط Neon المجمّع
-// pooler) وAUTO_MIGRATE=true وNODE_ENV=production. لا أسرار في الكود.
+// pooler) وAUTO_MIGRATE=true وNODE_ENV=production، وللوحة الإدارة ADMIN_MASTER_KEY و/أو SUPER_ADMIN_EMAIL. لا أسرار في الكود.
 module.exports = require('../backend/api_server');
