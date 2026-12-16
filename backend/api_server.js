@@ -1,5 +1,5 @@
 /**
- * منصة إدارة متاجر وصيانة هواتف — ERP v13.0.0 (عامة لأي نشاط)
+ * منصة إدارة متاجر وصيانة هواتف — ERP v14.0.0 (عامة لأي نشاط)
  * خادم API اختياري متعدد الحسابات (Node.js / Express + PostgreSQL).
  *
  * - حسابات متعددة معزولة: كل استعلام تشغيلي مقيد بـ account_id
@@ -47,9 +47,9 @@ app.disable('x-powered-by');
 app.use(cors(process.env.CORS_ORIGIN ? { origin: process.env.CORS_ORIGIN } : {}));
 // حد 8mb لأن لقطة مزامنة v6 تحمل حالة الحساب كاملة (مع شعار اختياري)؛
 // بقية النقاط صغيرة بطبيعتها ويحميها التحقق من الحقول.
-// ملاحظة Serverless: Vercel يرفض جسم الطلب فوق ~4.5MB قبل وصوله هنا،
-// فالحد الفعلي هناك 4.5MB مهما ضُبط؛ BODY_LIMIT للتجاوز عند الحاجة.
 app.use(express.json({
+  // ملاحظة Serverless: Vercel يرفض جسم الطلب فوق ~4.5MB قبل وصوله هنا،
+  // فالحد الفعلي هناك 4.5MB مهما ضُبط؛ BODY_LIMIT للتجاوز عند الحاجة.
   limit: process.env.BODY_LIMIT || '8mb',
   verify: (req, _res, buf) => {
     if (req.originalUrl && req.originalUrl.startsWith('/api/payments/merchant/webhook')) {
@@ -81,7 +81,7 @@ app.use('/api', (req, res, next) => {
   autoMigratePromise.then(() => next(), () => next());
 });
 
-const VERSION = '13.0.0';
+const VERSION = '14.0.0';
 const CURRENCIES = ['YER', 'SAR', 'USD'];
 const SESSION_TTL_DAYS = Math.max(1, Number(process.env.SESSION_TTL_DAYS) || 30);
 
@@ -593,7 +593,7 @@ const TABLES = {
   warehouses:        { columns: ['code', 'name', 'location', 'is_main', 'is_active'] },
   customers:         { columns: ['name', 'phone', 'address', 'notes', 'is_active', 'loyalty_points', 'customer_tier'] },
   suppliers:         { columns: ['name', 'phone', 'address', 'notes', 'is_active'] },
-  products:          { columns: ['sku', 'name', 'category', 'tracking_type', 'currency', 'sale_price', 'price_wholesale', 'price_technician', 'cost_price', 'qty_on_hand', 'warehouse_id', 'notes', 'is_active'] },
+  products:          { columns: ['sku', 'name', 'category', 'tracking_type', 'currency', 'sale_price', 'price_wholesale', 'price_technician', 'cost_price', 'qty_on_hand', 'warehouse_id', 'notes', 'is_active', 'min_sale_price', 'supplier_warranty_days'] },
   product_imeis:     { columns: ['product_id', 'imei', 'status', 'warehouse_id', 'currency', 'cost', 'notes'] },
   invoices:          { columns: ['kind', 'customer_id', 'customer_name', 'currency', 'subtotal', 'discount', 'total', 'paid_amount', 'status', 'source_ref', 'notes', 'issued_at'] },
   invoice_items:     { columns: ['invoice_id', 'product_id', 'description', 'imei', 'qty', 'unit_price', 'unit_cost'] },
@@ -604,7 +604,7 @@ const TABLES = {
                        maxLengths: { public_track_token: 80, signature_data: 262144, intake_photos_json: 2097152 } },
   repair_payments:   { columns: ['ticket_id', 'amount', 'currency', 'method', 'notes', 'paid_at'] },
   repair_parts:      { columns: ['ticket_id', 'product_id', 'name', 'qty', 'unit_cost', 'unit_price', 'currency'] },
-  purchases:         { columns: ['supplier_id', 'supplier_name', 'currency', 'total', 'paid_amount', 'status', 'notes', 'purchased_at'] },
+  purchases:         { columns: ['supplier_id', 'supplier_name', 'currency', 'total', 'paid_amount', 'status', 'notes', 'purchased_at', 'supplier_warranty_days', 'warranty_until'] },
   purchase_items:    { columns: ['purchase_id', 'product_id', 'description', 'imei', 'qty', 'unit_cost'] },
   transactions:      { columns: ['type', 'amount', 'currency', 'account_code', 'category', 'party_name', 'method', 'ref_type', 'ref_id', 'notes', 'occurred_at'] },
   debts:             { columns: ['party_type', 'customer_id', 'supplier_id', 'party_name', 'currency', 'amount', 'paid_amount', 'status', 'ref_type', 'ref_id', 'due_date', 'notes'] },
@@ -617,6 +617,10 @@ const TABLES = {
   payroll_runs:      { columns: ['payroll_no', 'month_period', 'staff_name', 'currency', 'base_salary', 'auto_commission', 'bonus', 'deductions', 'net_paid', 'journal_entry_id', 'paid_at'] },
   purchase_orders:   { columns: ['po_no', 'supplier_id', 'supplier_name', 'currency', 'status', 'total', 'items_json', 'notes'],
                        json: ['items_json'], maxLengths: { items_json: 262144 } },
+  repair_bookings:   { columns: ['customer_name', 'customer_phone', 'device_model', 'issue_desc', 'slot_date', 'slot_time', 'is_express', 'status'] },
+  inter_branch_transfers: { columns: ['req_no', 'from_warehouse', 'to_warehouse', 'product_name', 'requested_qty', 'received_qty', 'shipped_imeis', 'missing_imeis', 'status'],
+                       json: ['shipped_imeis', 'missing_imeis'] },
+  bank_reconciliations: { columns: ['fin_account', 'currency', 'matched_count', 'unmatched_count'] },
   // buyback_contracts / supplier_rma / currency_exchanges ليست CRUD عاماً:
   // لها مسارات ذرية مخصصة أسفل حتى لا تُعدَّل مستندات مقيدة محاسبياً.
 };
@@ -2012,7 +2016,7 @@ app.post('/api/sync/push', requireAuth, async (req, res, next) => {
     for (const k of ['products','customers','suppliers','sales','purchases','tickets',
       'transactions','debts','journal','returns','contracts','contractInvoices',
       'installments','stockMovements','cashClosings','staff','auditLog','warrantyClaims',
-      'branches','payrolls','payrollRuns','attendance','loyaltyLog','parkedCarts','quotes','purchaseOrders','buybacks','buybackContracts','supplierRma','currencyExchanges','drivers','deliveryOrders','fiscalClosings','whatsappLogs','deliveryZones','bundles','recurringExpenses','vouchers','serviceSubscriptions','paymentMethods','paymentLinks','webOrders','customerRatings','storeDocuments','aiDiagLogs','paymentSessions']) {
+      'branches','payrolls','payrollRuns','attendance','loyaltyLog','parkedCarts','quotes','purchaseOrders','buybacks','buybackContracts','supplierRma','currencyExchanges','drivers','deliveryOrders','fiscalClosings','whatsappLogs','deliveryZones','bundles','recurringExpenses','vouchers','serviceSubscriptions','paymentMethods','paymentLinks','webOrders','customerRatings','storeDocuments','aiDiagLogs','paymentSessions','repairBookings','branchTransfers','bankReconciliations','liveNotifications','tradeInDeals']) {
       if (snapshot[k] !== undefined && !Array.isArray(snapshot[k])) {
         throw new HttpError(400, `بيانات اللقطة غير صالحة: الحقل ${k} يجب أن يكون قائمة`);
       }
@@ -3318,7 +3322,11 @@ async function autoMigrateSchemaOnBoot() {
     const patch13Path = path.join(__dirname, '..', 'database', 'schema_v13_patch.sql');
     if (fs.existsSync(patch13Path)) {
       await pool.query(fs.readFileSync(patch13Path, 'utf8'));
-      console.log('[AUTO_MIGRATE] تم تطبيق ترقيات الإصدار v13.0.0 بنجاح');
+    }
+    const patch14Path = path.join(__dirname, '..', 'database', 'schema_v14_patch.sql');
+    if (fs.existsSync(patch14Path)) {
+      await pool.query(fs.readFileSync(patch14Path, 'utf8'));
+      console.log('[AUTO_MIGRATE] تم تطبيق ترقيات الإصدار v14.0.0 بنجاح');
     }
   } catch (err) {
     console.error('[AUTO_MIGRATE] تحذير أثناء الترقية التلقائية:', err.message);
@@ -3839,6 +3847,100 @@ app.get('/api/ratings/pull', requireAuth, async (req, res, next) => {
       [req.auth.accountId]
     );
     res.json({ count: r.rowCount, rows: r.rows });
+  } catch (err) { next(err); }
+});
+
+
+// ---------------------------------------------------------------------
+// مسارات الإصدار v14.0.0:
+// - تحديث حالة طلب المتجر بعد تحميله في الكاشير (PATCH /api/storefront/orders/:id)
+// - استقبال حجوزات مواعيد الصيانة السريعة (٣٠د) وبث إشعار فوري للفنيين
+// - مؤشرات لحظية لنسخة ويب المالك (GET /api/owner/live-kpis)
+// ---------------------------------------------------------------------
+app.patch('/api/storefront/orders/:id', requireAuth, async (req, res, next) => {
+  try {
+    const db = requireDb();
+    const ordId = validString(req.params.id, 'id', { required: true, max: 60 });
+    const st = validString(req.body && req.body.status, 'status', { required: true, max: 40 });
+    if (!['new', 'loaded_in_pos', 'confirmed', 'delivered', 'cancelled'].includes(st)) {
+      throw new HttpError(400, 'حالة طلب غير مسموحة');
+    }
+    const r = await db.query(
+      `UPDATE storefront_orders SET status = $3 WHERE account_id = $1 AND id = $2 RETURNING id, status`,
+      [req.auth.accountId, ordId, st]
+    );
+    if (r.rowCount === 0) throw new HttpError(404, 'الطلب غير موجود');
+    res.json({ status: 'updated', order: r.rows[0] });
+  } catch (err) { next(err); }
+});
+
+app.post('/api/public/bookings/:token', rateLimitTrack, async (req, res, next) => {
+  try {
+    const db = requireDb();
+    const tok = validString(req.params.token, 'token', { required: true, max: 96 });
+    const pTok = await db.query('SELECT account_id FROM public_portal_tokens WHERE token = $1 LIMIT 1', [tok]);
+    if (pTok.rowCount === 0) throw new HttpError(404, 'رمز الحجز غير معروف على الخادم');
+    const accountId = pTok.rows[0].account_id;
+    const b = req.body || {};
+    const cname = validString(b.customer_name, 'customer_name', { required: true, max: 150 });
+    const cphone = validString(b.customer_phone, 'customer_phone', { required: true, max: 40 });
+    const dev = validString(b.device_model, 'device_model', { required: true, max: 160 });
+    const iss = validString(b.issue_desc, 'issue_desc', { max: 400 }) || '';
+    const sDate = validString(b.slot_date, 'slot_date', { required: true, max: 16 }).slice(0, 10);
+    const sTime = validString(b.slot_time, 'slot_time', { required: true, max: 16 });
+    const isExp = Boolean(b.is_express);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(sDate) || isNaN(Date.parse(sDate))) {
+      throw new HttpError(400, 'slot_date يجب أن يكون بصيغة YYYY-MM-DD');
+    }
+    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(sTime)) {
+      throw new HttpError(400, 'slot_time يجب أن يكون بصيغة HH:MM');
+    }
+
+    const ins = await db.query(
+      `INSERT INTO repair_bookings (account_id, customer_name, customer_phone, device_model, issue_desc, slot_date, slot_time, is_express)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id, created_at`,
+      [accountId, cname, cphone, dev, iss, sDate, sTime, isExp]
+    );
+    notifyLiveSyncSubscribers(accountId, {
+      type: 'new_repair_booking', customer_name: cname, device_model: dev, slot_date: sDate, slot_time: sTime, is_express: isExp,
+    });
+    res.status(201).json({ status: 'booked', booking_id: ins.rows[0].id });
+  } catch (err) { next(err); }
+});
+
+app.get('/api/bookings/pull', requireAuth, async (req, res, next) => {
+  try {
+    const db = requireDb();
+    const r = await db.query(
+      `SELECT id, customer_name, customer_phone, device_model, issue_desc, slot_date, slot_time, is_express, status, created_at
+         FROM repair_bookings WHERE account_id = $1 ORDER BY created_at DESC LIMIT 100`,
+      [req.auth.accountId]
+    );
+    res.json({ count: r.rowCount, rows: r.rows });
+  } catch (err) { next(err); }
+});
+
+app.get('/api/owner/live-kpis', requireAuth, async (req, res, next) => {
+  try {
+    const db = requireDb();
+    const snap = await db.query(
+      `SELECT app_version, updated_at, sync_revision, last_device_name FROM account_snapshots WHERE account_id = $1`,
+      [req.auth.accountId]
+    );
+    const pendingOrd = await db.query(
+      `SELECT COUNT(*)::int AS cnt FROM storefront_orders WHERE account_id = $1 AND COALESCE(status, 'new') <> 'loaded_in_pos'`,
+      [req.auth.accountId]
+    );
+    const todayBk = await db.query(
+      `SELECT COUNT(*)::int AS cnt FROM repair_bookings WHERE account_id = $1 AND slot_date = CURRENT_DATE`,
+      [req.auth.accountId]
+    );
+    res.json({
+      version: VERSION,
+      snapshot_meta: snap.rows[0] || null,
+      pending_web_orders: pendingOrd.rows[0].cnt,
+      today_bookings: todayBk.rows[0].cnt,
+    });
   } catch (err) { next(err); }
 });
 
