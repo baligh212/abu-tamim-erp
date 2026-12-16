@@ -1,5 +1,5 @@
 /**
- * منصة إدارة متاجر وصيانة هواتف — ERP v16.0.0 (عامة لأي نشاط)
+ * منصة إدارة متاجر وصيانة هواتف — ERP v16.1.0 (عامة لأي نشاط)
  * خادم API اختياري متعدد الحسابات (Node.js / Express + PostgreSQL).
  *
  * - حسابات متعددة معزولة: كل استعلام تشغيلي مقيد بـ account_id
@@ -81,7 +81,7 @@ app.use('/api', (req, res, next) => {
   autoMigratePromise.then(() => next(), () => next());
 });
 
-const VERSION = '16.0.0';
+const VERSION = '16.1.0';
 const CURRENCIES = ['YER', 'SAR', 'USD'];
 const SESSION_TTL_DAYS = Math.max(1, Number(process.env.SESSION_TTL_DAYS) || 30);
 
@@ -3418,15 +3418,28 @@ async function indexPublicTokensFromSnapshot(client, accountId, snapshot) {
           }));
         const slList = (Array.isArray(snapshot.sales) ? snapshot.sales : [])
           .filter((s) => s && matchMe(s.customerName, s.phone)).slice(0, 6)
-          .map((s) => ({ no: s.number, dt: s.date, tot: Number(s.total) || 0, cur: s.currency || defCur, seal: s.qrSeal || '' }));
+          .map((s) => ({ no: s.number, dt: s.date, tot: Number(s.total) || 0, paid: paidRef('sale', s.id), rem: Math.max(0, round2((Number(s.total) || 0) - paidRef('sale', s.id))), cur: s.currency || defCur, seal: s.qrSeal || '' }));
         const ordList = (Array.isArray(snapshot.deliveryOrders) ? snapshot.deliveryOrders : [])
           .filter((o) => o && matchMe(o.customerName, o.phone)).slice(0, 6)
           .map((o) => ({ no: o.number, st: o.status, dt: o.date, amt: Number(o.codAmount) || 0, cur: o.currency || defCur, drv: o.driverName || '' }));
+        const debtList = [];
+        (Array.isArray(snapshot.sales) ? snapshot.sales : []).filter((x) => x && matchMe(x.customerName, x.phone)).forEach((x) => {
+          const rem = Math.max(0, round2((Number(x.total) || 0) - paidRef('sale', x.id)));
+          if (rem > 0) debtList.push({ label: 'متبقي فاتورة بيع ' + (x.number || ''), rem, cur: x.currency || defCur, due: '' });
+        });
+        (Array.isArray(snapshot.tickets) ? snapshot.tickets : []).filter((x) => x && matchMe(x.customerName, x.phone)).forEach((x) => {
+          const rem = Math.max(0, round2((Number(x.cost) || 0) - paidRef('ticket', x.id)));
+          if (rem > 0) debtList.push({ label: 'متبقي صيانة ' + (x.number || ''), rem, cur: x.currency || defCur, due: '' });
+        });
+        (Array.isArray(snapshot.debts) ? snapshot.debts : []).filter((x) => x && x.direction === 'toUs' && matchMe(x.partyName, x.phone)).forEach((x) => {
+          const rem = Math.max(0, round2((Number(x.amount) || 0) - paidRef('debt', x.id)));
+          if (rem > 0) debtList.push({ label: 'دين مسجل', rem, cur: x.currency || defCur, due: x.dueDate || '' });
+        });
         const pts = Number(cu.loyaltyPoints) || 0;
         const pubPortal = {
           biz: bizName, ph: bizPhone, cu: cu.name, tier: cu.tier || 'retail',
           pts, ptVal: round2(pts * redeemVal), cur: defCur,
-          tk: tkList, ins: insList, sl: slList, ord: ordList,
+          tk: tkList, ins: insList, sl: slList, ord: ordList, debts: debtList.slice(0, 10),
         };
         await client.query(
           `INSERT INTO public_portal_tokens (token, account_id, token_kind, public_json, updated_at)

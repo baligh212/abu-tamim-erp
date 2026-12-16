@@ -3,10 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>منصة أبوتميم ERP وإدارة المتجر v16.0.0</title>
+<title>منصة أبوتميم ERP وإدارة المتجر v16.1.0</title>
 <meta name="theme-color" content="#0a1f44">
 <link rel="manifest" href="manifest.json">
-<link rel="icon" type="image/png" href="assets/icon.svg">
+<link rel="icon" type="image/png" href="assets/icons/icon-192.png">
 <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -17171,7 +17171,7 @@ if(document.readyState!=="loading")initApp();
     toast("🔔 " + item.title + (item.body ? " — " + item.body : ""));
 
     if (S.settings.liveNotifications && S.settings.liveNotifications.browserPush && "Notification" in window && Notification.permission === "granted") {
-      try { new Notification(item.title, { body: item.body, icon: "assets/icon.svg" }); } catch (_) {}
+      try { new Notification(item.title, { body: item.body, icon: "assets/icons/icon-192.png" }); } catch (_) {}
     }
   };
 
@@ -21771,6 +21771,110 @@ if(document.readyState!=="loading")initApp();
   };
   if (window.ATM_APP) window.ATM_APP.version = V16_VERSION;
   render();
+})();
+</script>
+
+<script id="atm-v161-customer-link">
+"use strict";
+(function(){
+  const V161="16.1.0";
+  document.title="منصة أبوتميم ERP وإدارة المتجر v"+V161;
+  const vb=document.querySelector("header .ver"); if(vb) vb.textContent="v"+V161;
+  if(window.ATM_APP) window.ATM_APP.version=V161;
+
+  function b64u(obj){return btoa(unescape(encodeURIComponent(JSON.stringify(obj)))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");}
+  function matchCu(cu,n,p){return (cu.name&&String(n||"").toLowerCase()===cu.name.toLowerCase())||(cu.phone&&String(p||"").replace(/\D/g,"")===String(cu.phone).replace(/\D/g,""));}
+
+  window.buildCustomerInquiryPayloadV161=function(customerId){
+    const cu=(S.customers||[]).find(c=>c.id===customerId); if(!cu) return null;
+    if(!cu.portalToken||cu.portalToken.length<12){cu.portalToken="cprt_"+makeSalt().slice(0,24); if(typeof save==="function") save();}
+    const tk=(S.tickets||[]).filter(t=>matchCu(cu,t.customerName,t.phone)).slice(0,8).map(t=>({
+      no:t.number,dev:t.device,st:t.status,dt:t.date,due:t.dueDate||"",war:t.warrantyUntil||"",
+      cost:parseNum(t.cost),rem:remaining(t.cost,paidForRef(S.transactions,"ticket",t.id)),cur:t.currency||S.settings.defaultCurrency||"YER"}));
+    const ins=(S.installments||[]).filter(pl=>pl.status==="نشط"&&matchCu(cu,pl.customerName,pl.phone)).slice(0,5).map(pl=>({
+      no:pl.number,sale:pl.saleNumber,cur:pl.currency||S.settings.defaultCurrency||"YER",
+      items:(pl.items||[]).filter(i=>remaining(i.amount,i.paid||0)>0).slice(0,8).map(i=>({seq:i.seq,due:i.dueDate,rem:remaining(i.amount,i.paid||0)}))}));
+    const sl=(S.sales||[]).filter(s=>matchCu(cu,s.customerName,s.phone)).slice(0,6).map(s=>({
+      no:s.number,dt:s.date,tot:saleNetTotal(S,s),paid:salePaidNet(S,s),
+      rem:remaining(saleNetTotal(S,s),salePaidNet(S,s)),cur:s.currency||S.settings.defaultCurrency||"YER"}));
+    const ord=(S.deliveryOrders||[]).filter(o=>matchCu(cu,o.customerName,o.phone)).slice(0,6).map(o=>({
+      no:o.number,st:o.status,dt:o.date,amt:parseNum(o.codAmount),cur:o.currency||S.settings.defaultCurrency||"YER"}));
+    const debts=(typeof computeDebts==="function"?computeDebts(S):[])
+      .filter(d=>d.direction==="toUs"&&matchCu(cu,d.party,d.phone)).slice(0,10)
+      .map(d=>({label:d.label||"متبقي",rem:parseNum(d.rem),cur:d.currency||S.settings.defaultCurrency||"YER",due:d.dueDate||""}));
+    return {v:161,kind:"customer_inquiry",biz:S.settings.name||"المتجر",
+      ph:S.settings.whatsapp||S.settings.phone||"",wa:S.settings.whatsapp||S.settings.phone||"",
+      cu:cu.name,tier:cu.tier||"retail",pts:cu.loyaltyPoints||0,
+      ptVal:round2((cu.loyaltyPoints||0)*parseNum((S.settings.loyalty||{}).redeemValue||20)),
+      cur:S.settings.defaultCurrency||"YER",tok:cu.portalToken,api:S.settings.syncUrl||"",
+      ts:new Date().toISOString(),tk:tk,ins:ins,sl:sl,ord:ord,debts:debts};
+  };
+  window.buildCustomerLinkCodeV161=function(customerId){
+    const p=buildCustomerInquiryPayloadV161(customerId); return p?("ATM-LINK1."+b64u(p)):"";
+  };
+  function customerAppBase(){
+    const href=location.href.split("#")[0].split("?")[0];
+    if(/\/app\/(index\.html)?$/i.test(href)) return href.replace(/\/app\/(index\.html)?$/i,"/customer/");
+    if(/\/[^\/]*\.html$/i.test(href)) return href.replace(/\/[^\/]*\.html$/i,"/customer.html");
+    return href.replace(/\/?$/,"/")+"customer.html";
+  }
+  window.buildCustomerInquiryLinkV161=function(customerId){
+    const code=buildCustomerLinkCodeV161(customerId); return code?(customerAppBase()+"#link="+code):"";
+  };
+  function copyText(t,msg){
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(()=>toast(msg));}
+    else toast("انسخ النص يدوياً من الحقل");
+  }
+  window.openCustomerLinkModalV161=function(customerId){
+    const cu=(S.customers||[]).find(c=>c.id===customerId); if(!cu) return;
+    const payload=buildCustomerInquiryPayloadV161(customerId);
+    const code="ATM-LINK1."+b64u(payload);
+    const link=customerAppBase()+"#link="+code;
+    let qr=(typeof generateQrSvg==="function")?generateQrSvg(link):"";
+    let qrNote="يمسح العميل الرمز بكاميرا هاتفه فيفتح تطبيق العملاء مرتبطاً بحسابه مباشرة.";
+    if(!qr){
+      const short=customerAppBase()+"#link=ATM-LINK1."+b64u({v:161,kind:"customer_inquiry",biz:payload.biz,wa:payload.wa,cu:payload.cu,tok:payload.tok,api:payload.api,ts:payload.ts});
+      qr=(typeof generateQrSvg==="function")?generateQrSvg(short):"";
+      qrNote="الرمز للربط السريع بالحساب؛ والكود الكامل أسفله يحمل لقطة البيانات الحالية أيضاً — أرسله للعميل ليلصقه في «الاستعلام عن حسابي».";
+    }
+    const live=payload.api?"🟢 خادم المحل مضبوط: سيجلب تطبيق العميل أحدث بياناته عند الضغط على «تحديث»."
+      :"ℹ️ لا خادم محل مضبوطاً بعد: يعرض التطبيق لقطة البيانات بتاريخ إصدار هذا الكود، ويستعلم العميل واتساب. عند نشر السيرفر وضبط عنوانه في الإعدادات تصبح الاستعلامات حية.";
+    const waText="مرحباً "+cu.name+"، هذا رابط ربط تطبيق العملاء بحسابك لدينا للاستعلام عن صيانتك وأقساطك وفواتيرك ونقاطك:\n"+link+"\n\nأو الصق هذا الكود في التطبيق (الاستعلام عن حسابي):\n"+code;
+    openModal("🔗 ربط تطبيق العميل / كود الاستعلام — "+cu.name,
+      "<p class='sub'>يفتح العميل الرابط أو يلصق الكود في <b>تطبيق العملاء ← الاستعلام عن حسابي</b> فيرى صيانته وأقساطه وفواتيره وطلباته ونقاط ولائه وديونه فقط — دون أي بيانات داخلية أو عملاء آخرين.</p>"+
+      "<p class='sub'>"+live+"</p>"+
+      (qr?"<div class='qr-box-v10' style='max-width:230px;margin:8px auto'>"+qr+"</div><p class='sub' style='text-align:center'>"+qrNote+"</p>":"")+
+      "<label>رابط الربط</label><input readonly value='"+esc(link)+"' onclick='this.select()'>"+
+      "<label>كود الاستعلام (للصق داخل التطبيق)</label><textarea readonly rows='3' onclick='this.select()'>"+esc(code)+"</textarea>"+
+      "<div class='grid2'>"+
+      "<button class='btn ok' onclick=\"whatsappShare(decodeURIComponent('"+encodeURIComponent(waText)+"'),'"+esc(cu.phone||"")+"')\">💬 إرسال للعميل واتساب</button>"+
+      "<button class='btn sec' id='v161CopyCode'>📋 نسخ الكود</button>"+
+      "<button class='btn sec' id='v161CopyLink'>🔗 نسخ الرابط</button>"+
+      "<button class='btn sec' id='v161Rotate'>🔄 تدوير الرمز (إبطال القديم)</button></div>");
+    const cc=document.getElementById("v161CopyCode"); if(cc) cc.onclick=()=>copyText(code,"نُسخ كود الاستعلام");
+    const cl=document.getElementById("v161CopyLink"); if(cl) cl.onclick=()=>copyText(link,"نُسخ رابط الربط");
+    const rt=document.getElementById("v161Rotate"); if(rt) rt.onclick=()=>{ if(confirm("تدوير الرمز يبطل الرابط والكود الحاليين فوراً عند المزامنة، ويصدر كوداً جديداً. متابعة؟")) rotateCustomerPortalToken(customerId); };
+  };
+  window.openCustomerPortalShareModal=function(customerId){ openCustomerLinkModalV161(customerId); };
+
+  /* زر الربط داخل مركز تطبيق العملاء عند اختيار عميل محدد */
+  setInterval(function(){
+    try{
+      const sel=document.querySelector("select[onchange*='hubCustId']");
+      if(!sel||document.getElementById("v161HubLinkBtn")) return;
+      const btn=document.createElement("button");
+      btn.id="v161HubLinkBtn"; btn.className="btn block"; btn.style.marginTop="8px";
+      btn.textContent="🔗 ربط تطبيق العميل / كود الاستعلام للعميل المختار";
+      btn.onclick=function(){
+        const id=(typeof F!=="undefined"&&F.hubCustId)||sel.value;
+        if(!id) return toast("اختر عميلاً محدداً من القائمة أولاً لإصدار كود استعلامه");
+        openCustomerLinkModalV161(id);
+      };
+      sel.parentNode.insertBefore(btn,sel.nextSibling);
+    }catch(_){}
+  },900);
+
+  window.ATM_V161_FEATURES={version:V161,buildCustomerInquiryPayloadV161,buildCustomerLinkCodeV161,buildCustomerInquiryLinkV161,openCustomerLinkModalV161};
 })();
 </script>
 </body>

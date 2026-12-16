@@ -3,11 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>تطبيق عملاء أبوتميم — المتجر وتتبع الصيانة والولاء v16.0.0</title>
+<title>تطبيق عملاء أبوتميم — المتجر وتتبع الصيانة والولاء v16.1.0</title>
 <meta name="theme-color" content="#0e2a61">
-<link rel="manifest" href="manifest.json">
-<link rel="icon" type="image/png" href="../app/assets/icon.svg">
-<link rel="apple-touch-icon" href="../app/assets/icon.svg">
+<link rel="manifest" href="customer-manifest.json">
+<link rel="icon" type="image/png" href="assets/icons/icon-192.png">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   :root{--bg:#f2f6fc;--card:#ffffff;--ink:#0f1f3d;--mut:#64748b;--line:#dde6f3;--blue:#1565d8;--ok:#0e9f6e;--warn:#d97706;--bad:#e11d48}
@@ -75,6 +75,10 @@
   <button id="nv_book" onclick="setTab('book')">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
     <span>حجز ٣٠د</span>
+  </button>
+  <button id="nv_inquiry" onclick="setTab('inquiry')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></svg>
+    <span>الاستعلام</span>
   </button>
   <button id="nv_card" onclick="setTab('card')">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
@@ -232,7 +236,7 @@ let storeData = {
   biz: "ابوتميم للهواتف الذكية",
   welcome: "تسوّق وتابع أجهزتك واحجز موعد صيانتك السريعة بلمسة واحدة",
   wa: "", api: "", slug: "", tok: "", cur: "YER",
-  cu: null, cat: [], bnd: [], tk: [], ins: [], mth: []
+  cu: null, cat: [], bnd: [], tk: [], ins: [], mth: [], sl: [], ord: [], debts: [], linkTs: "", linked: false
 };
 
 function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
@@ -253,6 +257,14 @@ function loadInitialPayload(){
   } catch (_) {}
 
   const h = String(location.hash || "");
+  if (h.indexOf("#link=") === 0 || h.indexOf("#portal=") === 0) {
+    try {
+      const rawLink = h.indexOf("#link=") === 0 ? h.slice(6) : h.slice(8);
+      const mLink = rawLink.match(/ATM-LINK1\.([A-Za-z0-9\-_]+)/);
+      const pLink = decodeLinkPayload(mLink ? mLink[1] : rawLink);
+      if (applyCustomerLink(pLink, true)) tab = "inquiry";
+    } catch (_) {}
+  }
   if (h.indexOf("#app=") === 0 || h.indexOf("#customer=") === 0) {
     try {
       const raw = h.indexOf("#app=") === 0 ? h.slice(5) : h.slice(10);
@@ -304,6 +316,11 @@ async function refreshLiveFromServer(silent){
         storeData.cu = Object.assign(storeData.cu || {}, { n: pt.cu, pts: pt.pts || 0, tier: pt.tier || "retail" });
         if (Array.isArray(pt.tk)) storeData.tk = pt.tk;
         if (Array.isArray(pt.ins)) storeData.ins = pt.ins;
+        if (Array.isArray(pt.sl)) storeData.sl = pt.sl;
+        if (Array.isArray(pt.ord)) storeData.ord = pt.ord;
+        if (Array.isArray(pt.debts)) storeData.debts = pt.debts;
+        storeData.linkTs = pt.updated_at || storeData.linkTs || "";
+        storeData.linked = true;
         updated = true;
       }
     } catch (_) {}
@@ -317,9 +334,80 @@ async function refreshLiveFromServer(silent){
   }
 }
 
+
+function decodeLinkPayload(raw){
+  let b64 = String(raw || "").trim().replace(/-/g, "+").replace(/_/g, "/");
+  while (b64.length % 4) b64 += "=";
+  return JSON.parse(decodeURIComponent(escape(atob(b64))));
+}
+function applyCustomerLink(p, silent){
+  if (!p || typeof p !== "object" || !p.tok) { if (!silent) toast("⚠️ الكود غير صالح — انسخ الكود كاملاً من رسالة المحل"); return false; }
+  storeData.biz = p.biz || storeData.biz;
+  storeData.wa = p.wa || p.ph || storeData.wa;
+  storeData.api = p.api || storeData.api || "";
+  storeData.tok = p.tok;
+  storeData.cur = p.cur || storeData.cur;
+  storeData.cu = Object.assign(storeData.cu || {}, { n: p.cu || (storeData.cu && storeData.cu.n) || "", pts: p.pts || 0, ptVal: p.ptVal || 0, tier: p.tier || "retail" });
+  if (Array.isArray(p.tk)) storeData.tk = p.tk;
+  if (Array.isArray(p.ins)) storeData.ins = p.ins;
+  if (Array.isArray(p.sl)) storeData.sl = p.sl;
+  if (Array.isArray(p.ord)) storeData.ord = p.ord;
+  if (Array.isArray(p.debts)) storeData.debts = p.debts;
+  storeData.linkTs = p.ts || p.updated_at || storeData.linkTs || "";
+  storeData.linked = true;
+  try { localStorage.setItem(CACHE_KEY, JSON.stringify(storeData)); } catch (_) {}
+  if (!silent) toast("✅ تم ربط حسابك — هذه بياناتك من المحل");
+  return true;
+}
+function parseAndApplyLinkInput(){
+  const el = document.getElementById("link_in");
+  const raw = el ? el.value.trim() : "";
+  if (!raw) return toast("الصق كود الاستعلام أو رابط الربط من المحل");
+  try {
+    let code = raw;
+    const m = raw.match(/ATM-LINK1\.([A-Za-z0-9\-_]+)/);
+    if (m) code = m[1];
+    else {
+      const h = raw.match(/#(?:portal|app|customer)=([A-Za-z0-9\-_]+)/);
+      if (h) code = h[1];
+      else if (/^cprt_/.test(raw)) { return applyCustomerLink({ tok: raw, ts: "" }) && (setTab("inquiry"), refreshInquiry(false)); }
+    }
+    const p = decodeLinkPayload(code);
+    if (applyCustomerLink(p)) { setTab("inquiry"); if (storeData.api) refreshInquiry(true); }
+  } catch (_) { toast("⚠️ تعذر قراءة الكود — تأكد من نسخه كاملاً دون نقص"); }
+}
+async function refreshInquiry(silent){
+  const base = String(storeData.api || "").replace(/\/+$/, "");
+  if (!storeData.tok) { if (!silent) toast("اربط حسابك بالكود أولاً"); return; }
+  if (!base) { if (!silent) toast("لا خادم محل في الربط بعد — تُعرض لقطة آخر تحديث من المحل"); return; }
+  try {
+    const r = await fetch(base + "/api/public/customer-portal/" + encodeURIComponent(storeData.tok));
+    if (r.status === 404) { toast("⚠️ هذا الرابط أُلغي من المحل — اطلب كود ربط جديداً"); return; }
+    if (!r.ok) throw new Error("bad");
+    const pt = await r.json();
+    applyCustomerLink(Object.assign({}, pt, { wa: pt.ph || storeData.wa, api: base, tok: storeData.tok, ts: pt.updated_at || new Date().toISOString() }), true);
+    render();
+    if (!silent) toast("🟢 تم تحديث بياناتك من المحل مباشرة");
+  } catch (_) { if (!silent) toast("📴 تعذر الاتصال بخادم المحل — تُعرض آخر لقطة محفوظة"); }
+}
+function unlinkCustomer(){
+  storeData.tok = ""; storeData.linked = false; storeData.linkTs = "";
+  storeData.tk = []; storeData.ins = []; storeData.sl = []; storeData.ord = []; storeData.debts = [];
+  if (storeData.cu) storeData.cu.pts = 0;
+  try { localStorage.setItem(CACHE_KEY, JSON.stringify(storeData)); } catch (_) {}
+  render(); toast("تم إلغاء ربط الحساب من هذا الجهاز");
+}
+function inquiryWhatsapp(){
+  const wa = String(storeData.wa || "").replace(/\D/g, "");
+  const name = (storeData.cu && storeData.cu.n) || "";
+  const msg = "مرحباً " + (storeData.biz || "") + "، أنا " + name + " وأستعلم عن حسابي (صيانة/أقساط/فواتير).";
+  if (wa) window.open("https://wa.me/" + wa + "?text=" + encodeURIComponent(msg), "_blank");
+  else toast("لا رقم واتساب للمحل في الربط الحالي");
+}
+
 function setTab(t){
   tab = t;
-  ["shop","cart","track","book","card"].forEach(k => {
+  ["shop","cart","track","book","inquiry","card"].forEach(k => {
     const el = document.getElementById("nv_" + k);
     if (el) el.classList.toggle("on", k === t);
   });
@@ -529,6 +617,53 @@ function render(){
       "<div style='display:grid;grid-template-columns:1fr 1fr;gap:10px'><div><label>التاريخ</label><input id='bk_dt' type='date' value='" + today() + "'></div>" +
       "<div><label>الوقت المفضل</label><select id='bk_tm'><option>09:30</option><option>10:30</option><option>11:30</option><option>16:30</option><option>17:30</option><option>18:30</option><option>19:30</option><option>20:30</option></select></div></div>" +
       "<button class='btn ok' onclick='submitExpressBooking()'>✅ تأكيد الحجز وإشعار المهندس</button></div>";
+  } else if (tab === "inquiry") {
+    const cu = storeData.cu;
+    const tsTxt = storeData.linkTs ? new Date(storeData.linkTs).toLocaleString("ar", { dateStyle: "medium", timeStyle: "short" }) : "";
+    let h = "<div class='card'><h3>🔎 الاستعلام عن حسابي</h3>";
+    if (!storeData.linked || !storeData.tok) {
+      h += "<p style='font-size:13.5px;color:var(--mut);line-height:1.8'>اطلب من المحل <b>كود الربط</b> (من تطبيق المدير والموظفين: ملف العميل ← ربط تطبيق العميل) والصقه هنا، أو افتح رابط الربط المرسل إليك واتساب فيرتبط حسابك تلقائياً.</p>" +
+        "<label>كود الاستعلام أو رابط الربط</label><textarea id='link_in' rows='3' placeholder='ATM-LINK1.... أو رابط الربط الكامل'></textarea>" +
+        "<button class='btn ok' onclick='parseAndApplyLinkInput()'>🔗 ربط حسابي وعرض بياناتي</button></div>";
+      v.innerHTML = h; return;
+    }
+    h += "<p style='font-size:13.5px;color:var(--mut)'>مرحباً <b>" + esc(cu && cu.n ? cu.n : "") + "</b> — بياناتك لدى " + esc(storeData.biz) +
+      (tsTxt ? "<br>آخر تحديث من المحل: <b>" + esc(tsTxt) + "</b>" : "") +
+      (storeData.api ? "<br>🟢 الربط بخادم المحل: اضغط تحديث لجلب الأحدث." : "<br>ℹ️ تُعرض لقطة الربط بتاريخها أعلاه؛ للتحديث الفوري اسأل المحل واتساب أو اطلب كوداً جديداً.") + "</p>" +
+      "<div style='display:grid;grid-template-columns:1fr 1fr;gap:8px'>" +
+      "<button class='btn' onclick='refreshInquiry(false)'>🔄 تحديث بياناتي</button>" +
+      "<button class='btn ok' onclick='inquiryWhatsapp()'>💬 استعلام واتساب</button></div></div>";
+    h += "<div class='card'><h3>🎁 نقاط الولاء</h3><b style='font-size:20px'>" + (cu ? (cu.pts || 0) : 0) + " نقطة</b>" +
+      (cu && cu.ptVal ? " <span style='color:var(--mut)'>(" + money(cu.ptVal, storeData.cur) + ")</span>" : "") + "</div>";
+    h += "<div class='card'><h3>🔧 صيانتي (" + (storeData.tk || []).length + ")</h3>" +
+      ((storeData.tk && storeData.tk.length) ? storeData.tk.map(t =>
+        "<div style='padding:8px 0;border-bottom:1px dashed var(--line)'><b>" + esc(t.no) + " — " + esc(t.dev) + "</b> <span class='badge warn'>" + esc(t.st) + "</span>" +
+        "<div style='font-size:13px;color:var(--mut)'>الاستلام: " + esc(t.dt || "") + (t.due ? " | الموعد: " + esc(t.due) : "") + (t.war ? " | الضمان حتى: " + esc(t.war) : "") +
+        "<br>التكلفة: <b>" + money(t.cost, t.cur) + "</b> • المتبقي: <b>" + money(t.rem, t.cur) + "</b></div></div>").join("")
+        : "<p style='color:var(--mut);font-size:13.5px'>لا أجهزة صيانة مسجلة حالياً.</p>") + "</div>";
+    h += "<div class='card'><h3>📅 أقساطي (" + (storeData.ins || []).length + ")</h3>" +
+      ((storeData.ins && storeData.ins.length) ? storeData.ins.map(pl =>
+        "<div style='margin-bottom:8px'><b>عقد " + esc(pl.no) + " (فاتورة " + esc(pl.sale) + ")</b>" +
+        (pl.items || []).map(it => "<div style='font-size:13px;color:var(--mut)'>• قسط #" + it.seq + " — استحقاق " + esc(it.due) + ": <b style='color:var(--ink)'>" + money(it.rem, pl.cur) + "</b></div>").join("") + "</div>").join("")
+        : "<p style='color:var(--mut);font-size:13.5px'>لا أقساط قائمة حالياً.</p>") + "</div>";
+    h += "<div class='card'><h3>🧾 فواتيري وطلباتي</h3>" +
+      ((storeData.sl && storeData.sl.length) ? storeData.sl.map(s =>
+        "<div style='font-size:13.5px;padding:6px 0;border-bottom:1px dashed var(--line)'><b>فاتورة " + esc(s.no) + "</b> — " + esc(s.dt || "") +
+        " • الإجمالي: <b>" + money(s.tot, s.cur) + "</b>" + (s.rem ? " • المتبقي: <b>" + money(s.rem, s.cur) + "</b>" : " • مسددة") + "</div>").join("") : "") +
+      ((storeData.ord && storeData.ord.length) ? storeData.ord.map(o =>
+        "<div style='font-size:13.5px;padding:6px 0;border-bottom:1px dashed var(--line)'><b>طلب " + esc(o.no) + "</b> — " + esc(o.st || "") + " • " + money(o.amt, o.cur) + "</div>").join("") : "") +
+      ((!storeData.sl || !storeData.sl.length) && (!storeData.ord || !storeData.ord.length) ? "<p style='color:var(--mut);font-size:13.5px'>لا فواتير أو طلبات مسجلة حالياً.</p>" : "") + "</div>";
+    const debtByCur = {};
+    (storeData.debts || []).forEach(d => { debtByCur[d.cur] = (debtByCur[d.cur] || 0) + (Number(d.rem) || 0); });
+    h += "<div class='card'><h3>💳 ديوني والمتبقي عليّ</h3>" +
+      ((storeData.debts && storeData.debts.length)
+        ? Object.keys(debtByCur).map(cur => "<div style='font-size:16px;font-weight:900'>الإجمالي: " + money(debtByCur[cur], cur) + "</div>").join("") +
+          storeData.debts.map(d => "<div style='font-size:13px;color:var(--mut);margin-top:4px'>• " + esc(d.label || "متبقي") + (d.due ? " (استحقاق " + esc(d.due) + ")" : "") + ": <b style='color:var(--ink)'>" + money(d.rem, d.cur) + "</b></div>").join("")
+        : "<p style='color:var(--mut);font-size:13.5px'>✅ لا ديون أو مبالغ متبقية عليك حالياً.</p>") +
+      "<label style='margin-top:14px'>لديك كود جديد من المحل؟ الصقه لتحديث الربط</label><textarea id='link_in' rows='2' placeholder='ATM-LINK1....'></textarea>" +
+      "<div style='display:grid;grid-template-columns:1fr 1fr;gap:8px'><button class='btn sec' onclick='parseAndApplyLinkInput()'>🔗 تحديث الربط بالكود</button>" +
+      "<button class='btn bad' onclick='unlinkCustomer()'>إلغاء الربط من جهازي</button></div></div>";
+    v.innerHTML = h;
   } else if (tab === "card") {
     const cu = storeData.cu;
     const qrSvg = cu && cu.qr && typeof window.generateQrSvg === "function" ? window.generateQrSvg(cu.qr) : "";
