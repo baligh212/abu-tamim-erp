@@ -1,5 +1,5 @@
 /**
- * منصة إدارة متاجر وصيانة هواتف — ERP v14.0.0 (عامة لأي نشاط)
+ * منصة إدارة متاجر وصيانة هواتف — ERP v15.0.0 (عامة لأي نشاط)
  * خادم API اختياري متعدد الحسابات (Node.js / Express + PostgreSQL).
  *
  * - حسابات متعددة معزولة: كل استعلام تشغيلي مقيد بـ account_id
@@ -81,7 +81,7 @@ app.use('/api', (req, res, next) => {
   autoMigratePromise.then(() => next(), () => next());
 });
 
-const VERSION = '14.0.0';
+const VERSION = '15.0.0';
 const CURRENCIES = ['YER', 'SAR', 'USD'];
 const SESSION_TTL_DAYS = Math.max(1, Number(process.env.SESSION_TTL_DAYS) || 30);
 
@@ -621,6 +621,12 @@ const TABLES = {
   inter_branch_transfers: { columns: ['req_no', 'from_warehouse', 'to_warehouse', 'product_name', 'requested_qty', 'received_qty', 'shipped_imeis', 'missing_imeis', 'status'],
                        json: ['shipped_imeis', 'missing_imeis'] },
   bank_reconciliations: { columns: ['fin_account', 'currency', 'matched_count', 'unmatched_count'] },
+  telecom_operators: { columns: ['name', 'currency', 'balance', 'default_margin_pct', 'low_alert'] },
+  telecom_transactions: { columns: ['tx_no', 'operator_name', 'service_kind', 'target_phone', 'stock_deducted', 'sale_amount', 'net_profit', 'currency'] },
+  device_harvests: { columns: ['harvest_no', 'source_device_name', 'source_imei', 'source_cost', 'currency', 'compatible_model', 'parts_json', 'notes'], json: ['parts_json'] },
+  outsourced_repairs: { columns: ['out_no', 'ticket_no', 'device_model', 'lab_name', 'customer_price', 'lab_cost', 'currency', 'qc_passed', 'status', 'sent_date', 'returned_date'] },
+  workshop_assets: { columns: ['asset_no', 'asset_kind', 'name', 'serial_or_user', 'custodian', 'cost', 'accumulated_dep', 'currency', 'expiry_date', 'useful_life_months', 'status'] },
+  van_sales_trips: { columns: ['trip_no', 'rep_name', 'route_name', 'loaded_json', 'collections_json', 'status', 'closed_at'], json: ['loaded_json', 'collections_json'] },
   // buyback_contracts / supplier_rma / currency_exchanges ليست CRUD عاماً:
   // لها مسارات ذرية مخصصة أسفل حتى لا تُعدَّل مستندات مقيدة محاسبياً.
 };
@@ -2016,7 +2022,7 @@ app.post('/api/sync/push', requireAuth, async (req, res, next) => {
     for (const k of ['products','customers','suppliers','sales','purchases','tickets',
       'transactions','debts','journal','returns','contracts','contractInvoices',
       'installments','stockMovements','cashClosings','staff','auditLog','warrantyClaims',
-      'branches','payrolls','payrollRuns','attendance','loyaltyLog','parkedCarts','quotes','purchaseOrders','buybacks','buybackContracts','supplierRma','currencyExchanges','drivers','deliveryOrders','fiscalClosings','whatsappLogs','deliveryZones','bundles','recurringExpenses','vouchers','serviceSubscriptions','paymentMethods','paymentLinks','webOrders','customerRatings','storeDocuments','aiDiagLogs','paymentSessions','repairBookings','branchTransfers','bankReconciliations','liveNotifications','tradeInDeals']) {
+      'branches','payrolls','payrollRuns','attendance','loyaltyLog','parkedCarts','quotes','purchaseOrders','buybacks','buybackContracts','supplierRma','currencyExchanges','drivers','deliveryOrders','fiscalClosings','whatsappLogs','deliveryZones','bundles','recurringExpenses','vouchers','serviceSubscriptions','paymentMethods','paymentLinks','webOrders','customerRatings','storeDocuments','aiDiagLogs','paymentSessions','repairBookings','branchTransfers','bankReconciliations','liveNotifications','tradeInDeals','telecomOperators','telecomTxs','deviceHarvests','partnerLabs','outsourcedRepairs','workshopAssets','vanTrips']) {
       if (snapshot[k] !== undefined && !Array.isArray(snapshot[k])) {
         throw new HttpError(400, `بيانات اللقطة غير صالحة: الحقل ${k} يجب أن يكون قائمة`);
       }
@@ -3326,7 +3332,11 @@ async function autoMigrateSchemaOnBoot() {
     const patch14Path = path.join(__dirname, '..', 'database', 'schema_v14_patch.sql');
     if (fs.existsSync(patch14Path)) {
       await pool.query(fs.readFileSync(patch14Path, 'utf8'));
-      console.log('[AUTO_MIGRATE] تم تطبيق ترقيات الإصدار v14.0.0 بنجاح');
+    }
+    const patch15Path = path.join(__dirname, '..', 'database', 'schema_v15_patch.sql');
+    if (fs.existsSync(patch15Path)) {
+      await pool.query(fs.readFileSync(patch15Path, 'utf8'));
+      console.log('[AUTO_MIGRATE] تم تطبيق ترقيات الإصدار v15.0.0 بنجاح');
     }
   } catch (err) {
     console.error('[AUTO_MIGRATE] تحذير أثناء الترقية التلقائية:', err.message);
@@ -3940,6 +3950,202 @@ app.get('/api/owner/live-kpis', requireAuth, async (req, res, next) => {
       snapshot_meta: snap.rows[0] || null,
       pending_web_orders: pendingOrd.rows[0].cnt,
       today_bookings: todayBk.rows[0].cnt,
+    });
+  } catch (err) { next(err); }
+});
+
+// ---------------------------------------------------------------------
+// مسارات الإصدار v15.0.0:
+// ١) المزامنة التفاضلية الذرية للسجلات المتغيرة (POST & GET /api/sync/delta)
+// ٢) فحص سلامة وتوازن اللقطة المحاسبية على الخادم (GET /api/integrity/audit)
+// ---------------------------------------------------------------------
+const ALLOWED_DELTA_COLS = new Set([
+  'warehouses','accounts','products','customers','suppliers','sales','purchases','tickets',
+  'transactions','debts','journal','returns','quotes','contracts','contractInvoices',
+  'installments','stockMovements','cashClosings','staff','auditLog','warrantyClaims',
+  'parkedCarts','branches','attendance','payrolls','purchaseOrders','loyaltyLog',
+  'buybacks','supplierRma','currencyExchanges','drivers','deliveryOrders','fiscalClosings',
+  'whatsappLogs','deliveryZones','bundles','recurringExpenses','vouchers','serviceSubscriptions',
+  'paymentMethods','paymentLinks','webOrders','customerRatings','storeDocuments','aiDiagLogs',
+  'paymentSessions','repairBookings','branchTransfers','bankReconciliations','liveNotifications',
+  'tradeInDeals','telecomOperators','telecomTxs','deviceHarvests','partnerLabs',
+  'outsourcedRepairs','workshopAssets','vanTrips'
+]);
+
+app.post('/api/sync/delta', requireAuth, async (req, res, next) => {
+  try {
+    const { accountId, userId } = req.auth;
+    const body = req.body || {};
+    const ops = Array.isArray(body.ops) ? body.ops.slice(0, 300) : [];
+    const baseRev = Number(body.base_revision) || 0;
+    const deviceId = validString(body.device_id, 'device_id', { max: 80 }) || null;
+    const deviceName = validString(body.device_name, 'device_name', { max: 140 }) || null;
+    const ver = validString(body.version || VERSION, 'version', { max: 20 });
+
+    const result = await withTransaction(async (client) => {
+      const cur = await client.query(
+        'SELECT snapshot_json, sync_revision, updated_at FROM account_snapshots WHERE account_id = $1 FOR UPDATE',
+        [accountId]
+      );
+      if (cur.rowCount === 0 || !cur.rows[0].snapshot_json) {
+        throw new HttpError(409, 'لا توجد لقطة تأسيسية بعد على الخادم — ارفع لقطة كاملة أولاً');
+      }
+      const snap = cur.rows[0].snapshot_json;
+      const curRev = Number(cur.rows[0].sync_revision) || 0;
+
+      // جلب أي دفعات تفاضلية فاتت هذا الجهاز منذ baseRev لدمجها دون تعارض
+      const missedRes = baseRev > 0 && curRev > baseRev
+        ? await client.query(
+            'SELECT ops_json FROM sync_deltas WHERE account_id = $1 AND revision > $2 ORDER BY revision ASC LIMIT 50',
+            [accountId, baseRev]
+          )
+        : { rows: [] };
+
+      const incomingSettings = (body.settings && typeof body.settings === 'object' && !Array.isArray(body.settings))
+        ? { ...body.settings } : null;
+      if (incomingSettings) {
+        delete incomingSettings._savedAtMs;
+        delete incomingSettings._slimLocalMirror;
+        snap.settings = Object.assign(snap.settings || {}, incomingSettings);
+        stripWhatsappSecrets(snap);
+      }
+      if (body.seq && typeof body.seq === 'object' && !Array.isArray(body.seq)) {
+        snap.seq = snap.seq || {};
+        for (const [k, v] of Object.entries(body.seq)) {
+          snap.seq[k] = Math.max(Number(snap.seq[k]) || 0, Number(v) || 0);
+        }
+      }
+
+      const cleanOps = [];
+      for (const item of ops) {
+        if (!item || typeof item !== 'object' || !ALLOWED_DELTA_COLS.has(item.col)) continue;
+        const col = item.col;
+        const recId = String(item.id || '').slice(0, 96);
+        if (!recId) continue;
+        if (!Array.isArray(snap[col])) snap[col] = [];
+
+        if (item.op === 'delete') {
+          snap[col] = snap[col].filter((x) => x && x.id !== recId);
+          cleanOps.push({ op: 'delete', col, id: recId });
+        } else if (item.op === 'upsert' && item.record && typeof item.record === 'object' && JSON.stringify(item.record).length <= 1000000) {
+          const recCopy = { ...item.record, id: recId };
+          if (col === 'staff') delete recCopy.pin;
+          const idx = snap[col].findIndex((x) => x && x.id === recId);
+          if (idx >= 0) snap[col][idx] = recCopy;
+          else snap[col].unshift(recCopy);
+          cleanOps.push({ op: 'upsert', col, id: recId, record: recCopy });
+        }
+      }
+
+      if (!cleanOps.length && !incomingSettings) {
+        return {
+          revision: curRev,
+          updated_at: cur.rows[0].updated_at,
+          missed_deltas: missedRes.rows.map((r) => r.ops_json),
+        };
+      }
+      const nextRev = curRev + 1;
+      snap.settings = snap.settings || {};
+      snap.settings.syncRevision = nextRev;
+      const deltaPayload = { ops: cleanOps, settings: incomingSettings, seq: snap.seq || {} };
+
+      await client.query(
+        `INSERT INTO sync_deltas (account_id, revision, device_id, device_name, ops_json)
+         VALUES ($1, $2, $3, $4, $5::jsonb)`,
+        [accountId, nextRev, deviceId, deviceName, JSON.stringify(deltaPayload)]
+      );
+      const up = await client.query(
+        `UPDATE account_snapshots
+            SET app_version = $2, snapshot_json = $3::jsonb, sync_revision = $4,
+                last_device_id = $5, last_device_name = $6, updated_by = $7, updated_at = NOW()
+          WHERE account_id = $1
+          RETURNING updated_at`,
+        [accountId, ver, JSON.stringify(snap), nextRev, deviceId, deviceName, userId]
+      );
+      // الاحتفاظ بآخر 200 دفعة تفاضلية لكل حساب لمنع تضخم الجدول
+      await client.query(
+        `DELETE FROM sync_deltas WHERE account_id = $1 AND revision < $2`,
+        [accountId, Math.max(0, nextRev - 200)]
+      );
+      return {
+        revision: nextRev,
+        updated_at: up.rows[0].updated_at,
+        missed_deltas: missedRes.rows.map((r) => r.ops_json),
+      };
+    });
+
+    notifyLiveSyncSubscribers(accountId, {
+      type: 'delta_update',
+      sync_revision: result.revision,
+      device_id: deviceId,
+      device_name: deviceName,
+      updated_at: result.updated_at,
+    });
+    res.json({ status: 'ok', ...result });
+  } catch (err) { next(err); }
+});
+
+app.get('/api/sync/delta', requireAuth, async (req, res, next) => {
+  try {
+    const db = requireDb();
+    const sinceRev = Math.max(0, parseInt(req.query.since_rev, 10) || 0);
+    const snapRes = await db.query(
+      'SELECT sync_revision FROM account_snapshots WHERE account_id = $1',
+      [req.auth.accountId]
+    );
+    if (snapRes.rowCount === 0) return res.json({ latest_revision: 0, deltas: [] });
+    const latestRev = Number(snapRes.rows[0].sync_revision) || 0;
+    if (sinceRev >= latestRev) return res.json({ latest_revision: latestRev, deltas: [] });
+
+    const dRes = await db.query(
+      `SELECT revision, device_id, device_name, ops_json, created_at
+         FROM sync_deltas WHERE account_id = $1 AND revision > $2
+        ORDER BY revision ASC LIMIT 100`,
+      [req.auth.accountId, sinceRev]
+    );
+    const needFull = dRes.rowCount === 0 || Number(dRes.rows[0].revision) > sinceRev + 1;
+    res.json({
+      latest_revision: latestRev,
+      returned_through: needFull || !dRes.rowCount ? sinceRev : Number(dRes.rows[dRes.rowCount - 1].revision),
+      need_full_pull: needFull,
+      deltas: needFull ? [] : dRes.rows,
+    });
+  } catch (err) { next(err); }
+});
+
+app.get('/api/integrity/audit', requireAuth, async (req, res, next) => {
+  try {
+    const db = requireDb();
+    const r = await db.query(
+      'SELECT snapshot_json, sync_revision, updated_at FROM account_snapshots WHERE account_id = $1',
+      [req.auth.accountId]
+    );
+    if (r.rowCount === 0 || !r.rows[0].snapshot_json) {
+      return res.json({ status: 'empty', balanced: true, unbalanced_entries: 0 });
+    }
+    const snap = r.rows[0].snapshot_json;
+    let unbalanced = 0;
+    let unknownCurrency = 0;
+    const byCurrency = { YER: { debit: 0, credit: 0 }, SAR: { debit: 0, credit: 0 }, USD: { debit: 0, credit: 0 } };
+    for (const je of (Array.isArray(snap.journal) ? snap.journal : [])) {
+      if (!je || !byCurrency[je.currency]) { unknownCurrency++; continue; }
+      let dr = 0, cr = 0;
+      for (const l of (Array.isArray(je.lines) ? je.lines : [])) {
+        dr = round2(dr + (Number(l && l.debit) || 0));
+        cr = round2(cr + (Number(l && l.credit) || 0));
+      }
+      byCurrency[je.currency].debit = round2(byCurrency[je.currency].debit + dr);
+      byCurrency[je.currency].credit = round2(byCurrency[je.currency].credit + cr);
+      if (Math.abs(dr - cr) >= 0.01) unbalanced++;
+    }
+    res.json({
+      status: 'audited',
+      sync_revision: Number(r.rows[0].sync_revision) || 0,
+      updated_at: r.rows[0].updated_at,
+      balanced: unbalanced === 0 && unknownCurrency === 0,
+      unbalanced_entries: unbalanced,
+      unknown_currency_entries: unknownCurrency,
+      currencies: byCurrency,
     });
   } catch (err) { next(err); }
 });

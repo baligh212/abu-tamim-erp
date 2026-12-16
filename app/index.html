@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>منصة أبوتميم ERP وإدارة المتجر v14.0.0</title>
+<title>منصة أبوتميم ERP وإدارة المتجر v15.0.0</title>
 <meta name="theme-color" content="#0a1f44">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
@@ -108,7 +108,7 @@ html.dark h2,html.dark h3{color:var(--navy)}
 <button class="hdrIcon" id="hdrAlerts" onclick="go('alerts')" aria-label="التنبيهات">🔔</button>
 <button class="hdrIcon" onclick="go('search')" aria-label="بحث شامل">🔍</button>
 <button class="hdrIcon" onclick="toggleDark()" aria-label="الوضع الليلي">🌙</button>
-<span class="ver">v14.0.0</span>
+<span class="ver">v15.0.0</span>
 </header>
 <main id="view"></main>
 <nav class="bottom" id="bottomNav"></nav>
@@ -118,7 +118,7 @@ html.dark h2,html.dark h3{color:var(--navy)}
 <input type="file" id="importFile" accept=".json,application/json" style="display:none">
 <script>
 "use strict";
-const APP_VERSION="14.0.0";
+const APP_VERSION="15.0.0";
 const LEGACY_KEY="ATM_ERP_V30";
 const AUTH_KEY="ATM_ERP_V40_AUTH";
 const GUEST_KEY="ATM_ERP_V40_GUEST";
@@ -1907,12 +1907,12 @@ function handleImportFile(file){
         S=normalizeState(data,currentUser?currentUser.businessName:"");
       }else{
         const inc=normalizeState(data,"");
-        ["warehouses","accounts","products","customers","suppliers","sales","purchases","tickets","transactions","debts","journal","returns","quotes","contracts","contractInvoices","installments","stockMovements","cashClosings","staff","auditLog","warrantyClaims","parkedCarts","branches","attendance","payrolls","purchaseOrders","loyaltyLog","buybacks","supplierRma","currencyExchanges","drivers","deliveryOrders","fiscalClosings","whatsappLogs","deliveryZones","bundles","recurringExpenses","vouchers","serviceSubscriptions","paymentMethods","paymentLinks","webOrders","customerRatings","storeDocuments","aiDiagLogs","paymentSessions","repairBookings","branchTransfers","bankReconciliations","liveNotifications","tradeInDeals"]
+        ["warehouses","accounts","products","customers","suppliers","sales","purchases","tickets","transactions","debts","journal","returns","quotes","contracts","contractInvoices","installments","stockMovements","cashClosings","staff","auditLog","warrantyClaims","parkedCarts","branches","attendance","payrolls","purchaseOrders","loyaltyLog","buybacks","supplierRma","currencyExchanges","drivers","deliveryOrders","fiscalClosings","whatsappLogs","deliveryZones","bundles","recurringExpenses","vouchers","serviceSubscriptions","paymentMethods","paymentLinks","webOrders","customerRatings","storeDocuments","aiDiagLogs","paymentSessions","repairBookings","branchTransfers","bankReconciliations","liveNotifications","tradeInDeals","telecomOperators","telecomTxs","deviceHarvests","partnerLabs","outsourcedRepairs","workshopAssets","vanTrips"]
         .forEach(k=>{const ids=new Set(S[k].map(x=>x.id));
           inc[k].forEach(x=>{if(x&&x.id&&!ids.has(x.id))S[k].push(x)})});
         ["productCategories","incomeCategories","expenseCategories"].forEach(k=>{
           inc[k].forEach(c=>{if(S[k].indexOf(c)<0)S[k].push(c)})});
-        ["sale","purchase","ticket","ret","quote","contract","contractInv","installment","transfer","closing","claim","po","payroll","buyback","rma","fx","delivery","fiscal","bundle","voucher","sub","webOrder","doc","paySession","booking","branchReq","tradeIn","recon"].forEach(k=>{
+        ["sale","purchase","ticket","ret","quote","contract","contractInv","installment","transfer","closing","claim","po","payroll","buyback","rma","fx","delivery","fiscal","bundle","voucher","sub","webOrder","doc","paySession","booking","branchReq","tradeIn","recon","telecom","harvest","outsourced","asset","vanTrip"].forEach(k=>{
           S.seq[k]=Math.max(parseNum(S.seq[k]),parseNum(inc.seq[k]))});
       }
       save();render();toast(importMode==="replace"?"استُبدلت بيانات هذا الحساب بالنسخة المستوردة":"دُمجت النسخة المستوردة في هذا الحساب");
@@ -8102,7 +8102,7 @@ if(document.readyState!=="loading")initApp();
     const out = _prevNormalizeState(data, businessName);
     out.settings.printer = Object.assign({ width: 80, address: "", name: "", autoDrawer: false }, out.settings.printer || {});
     if ([58,80].indexOf(parseNum(out.settings.printer.width)) < 0) out.settings.printer.width = 80;
-    ["buybacks","supplierRma","currencyExchanges","drivers","deliveryOrders","fiscalClosings","whatsappLogs","deliveryZones","bundles","recurringExpenses","vouchers","serviceSubscriptions","paymentMethods","paymentLinks","webOrders","customerRatings","storeDocuments","aiDiagLogs","paymentSessions","repairBookings","branchTransfers","bankReconciliations","liveNotifications","tradeInDeals"].forEach(k => { if (!Array.isArray(out[k])) out[k] = []; });
+    ["buybacks","supplierRma","currencyExchanges","drivers","deliveryOrders","fiscalClosings","whatsappLogs","deliveryZones","bundles","recurringExpenses","vouchers","serviceSubscriptions","paymentMethods","paymentLinks","webOrders","customerRatings","storeDocuments","aiDiagLogs","paymentSessions","repairBookings","branchTransfers","bankReconciliations","liveNotifications","tradeInDeals","telecomOperators","telecomTxs","deviceHarvests","partnerLabs","outsourcedRepairs","workshopAssets","vanTrips"].forEach(k => { if (!Array.isArray(out[k])) out[k] = []; });
     out.seq = Object.assign({ buyback: 0, rma: 0, fx: 0 }, out.seq || {});
     (out.products || []).forEach(p => {
       p.priceWholesale = Math.max(0, parseNum(p.priceWholesale));
@@ -9418,7 +9418,7 @@ if(document.readyState!=="loading")initApp();
     }
     delete out.settings.whatsappApi.accessToken;
     delete out.settings.whatsappApi.webhookUrl;
-    ["drivers","deliveryOrders","fiscalClosings","whatsappLogs","deliveryZones","bundles","recurringExpenses","vouchers","serviceSubscriptions","paymentMethods","paymentLinks","webOrders","customerRatings","storeDocuments","aiDiagLogs","paymentSessions","repairBookings","branchTransfers","bankReconciliations","liveNotifications","tradeInDeals"].forEach(k => {
+    ["drivers","deliveryOrders","fiscalClosings","whatsappLogs","deliveryZones","bundles","recurringExpenses","vouchers","serviceSubscriptions","paymentMethods","paymentLinks","webOrders","customerRatings","storeDocuments","aiDiagLogs","paymentSessions","repairBookings","branchTransfers","bankReconciliations","liveNotifications","tradeInDeals","telecomOperators","telecomTxs","deviceHarvests","partnerLabs","outsourcedRepairs","workshopAssets","vanTrips"].forEach(k => {
       if (!Array.isArray(out[k])) out[k] = [];
     });
     out.seq = Object.assign({ delivery: 0, fiscal: 0 }, out.seq || {});
@@ -12912,7 +12912,7 @@ if(document.readyState!=="loading")initApp();
     out.settings.ownerDigest = Object.assign({ autoShowDaily: true, lastShownDate: "", ownerWhatsapp: "" }, out.settings.ownerDigest || {});
     out.settings.storefront = Object.assign({ enabled: true, slug: "", welcomeNote: "أهلاً بكم في متجرنا الإلكتروني — اختر منتجاتك وأرسل طلبك مباشرة عبر واتساب", allowDelivery: true }, out.settings.storefront || {});
     out.settings.restrictManualDiscount = !!out.settings.restrictManualDiscount;
-    ["bundles","recurringExpenses","vouchers","serviceSubscriptions","paymentMethods","paymentLinks","webOrders","customerRatings","storeDocuments","aiDiagLogs","paymentSessions","repairBookings","branchTransfers","bankReconciliations","liveNotifications","tradeInDeals"].forEach(k => {
+    ["bundles","recurringExpenses","vouchers","serviceSubscriptions","paymentMethods","paymentLinks","webOrders","customerRatings","storeDocuments","aiDiagLogs","paymentSessions","repairBookings","branchTransfers","bankReconciliations","liveNotifications","tradeInDeals","telecomOperators","telecomTxs","deviceHarvests","partnerLabs","outsourcedRepairs","workshopAssets","vanTrips"].forEach(k => {
       if (!Array.isArray(out[k])) out[k] = [];
     });
     out.seq = Object.assign({ bundle: 0, voucher: 0, sub: 0, webOrder: 0 }, out.seq || {});
@@ -15244,7 +15244,7 @@ if(document.readyState!=="loading")initApp();
     delete out.settings.merchantGateway.apiKey;
     delete out.settings.merchantGateway.webhookSecret;
     if (!out.settings.monthlyTargets || typeof out.settings.monthlyTargets !== "object") out.settings.monthlyTargets = {};
-    ["customerRatings","storeDocuments","aiDiagLogs","paymentSessions","repairBookings","branchTransfers","bankReconciliations","liveNotifications","tradeInDeals"].forEach(k => {
+    ["customerRatings","storeDocuments","aiDiagLogs","paymentSessions","repairBookings","branchTransfers","bankReconciliations","liveNotifications","tradeInDeals","telecomOperators","telecomTxs","deviceHarvests","partnerLabs","outsourcedRepairs","workshopAssets","vanTrips"].forEach(k => {
       if (!Array.isArray(out[k])) out[k] = [];
     });
     out.seq = Object.assign({ doc: 0, paySession: 0 }, out.seq || {});
@@ -16895,7 +16895,7 @@ if(document.readyState!=="loading")initApp();
       surgePct: 8, overstockThreshold: 12, slowDays: 21, markdownPct: 10, minMarginPct: 12
     }, out.settings.dynamicPricing || {});
     out.settings.rolePermissions = Object.assign(JSON.parse(JSON.stringify(DEFAULT_ROLE_PERMS)), out.settings.rolePermissions || {});
-    ["repairBookings","branchTransfers","bankReconciliations","liveNotifications","tradeInDeals"].forEach(k => {
+    ["repairBookings","branchTransfers","bankReconciliations","liveNotifications","tradeInDeals","telecomOperators","telecomTxs","deviceHarvests","partnerLabs","outsourcedRepairs","workshopAssets","vanTrips"].forEach(k => {
       if (!Array.isArray(out[k])) out[k] = [];
     });
     out.seq = Object.assign({ booking: 0, branchReq: 0, tradeIn: 0, recon: 0 }, out.seq || {});
@@ -18995,6 +18995,2030 @@ if(document.readyState!=="loading")initApp();
     processHandsFreeVoiceActionV14, calcTradeInGradeResultV14
   };
   if (window.ATM_APP) window.ATM_APP.version = V14_VERSION;
+  render();
+})();
+</script>
+<!-- ==================== ترقية المنصة الشاملة إلى الإصدار v15.0.0 ==================== -->
+<style id="atm-v15-styles">
+  .v15-aging-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+    gap: 10px; margin-bottom: 14px;
+  }
+  .v15-bucket-card {
+    border: 1.5px solid var(--line); border-radius: 16px;
+    padding: 12px; background: var(--card);
+  }
+  .v15-bucket-card.b-ok   { border-right: 5px solid #0e9f6e; }
+  .v15-bucket-card.b-warn { border-right: 5px solid #e8a13a; }
+  .v15-bucket-card.b-hot  { border-right: 5px solid #f97316; }
+  .v15-bucket-card.b-bad  { border-right: 5px solid #e0483e; }
+  .v15-sig-pad {
+    width: 100%; height: 120px; border: 1.5px dashed var(--blue);
+    border-radius: 12px; background: #fff; touch-action: none; cursor: crosshair;
+  }
+  .v15-audit-pass {
+    background: #ecfdf5; border: 1.5px solid #10b981; color: #065f46;
+    border-radius: 14px; padding: 12px; margin-bottom: 10px;
+  }
+  html.dark .v15-audit-pass { background: #093124; border-color: #059669; color: #a7f3d0; }
+  .v15-audit-warn {
+    background: #fef2f2; border: 1.5px solid #ef4444; color: #991b1b;
+    border-radius: 14px; padding: 12px; margin-bottom: 10px;
+  }
+  html.dark .v15-audit-warn { background: #3b1212; border-color: #dc2626; color: #fecaca; }
+  .v15-pager-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; flex-wrap: wrap; padding: 10px 14px; margin: 8px 0 14px;
+    background: var(--card); border: 1px dashed var(--blue); border-radius: 14px;
+  }
+  .v15-sim-card {
+    border: 1px solid var(--line); border-radius: 16px; padding: 13px;
+    background: linear-gradient(145deg, var(--card), var(--bg));
+  }
+  .v15-contract-box {
+    border: 2px solid #1e293b; border-radius: 12px; padding: 16px;
+    line-height: 1.9; font-size: 13.5px; margin-bottom: 12px;
+  }
+  .v15-note-ticket {
+    border: 2px dashed #334155; border-radius: 12px; padding: 12px;
+    margin: 10px 0; page-break-inside: avoid;
+  }
+</style>
+
+<script id="atm-v15-upgrade">
+"use strict";
+(function(){
+  const V15_VERSION = "15.0.0";
+  const IDB_NAME = "ATM_ERP_IDB_V15";
+  const IDB_STORE = "account_states";
+  const DELTA_BASELINE_PREFIX = "ATM_V15_DELTA_BASE_";
+
+  document.title = "منصة أبوتميم ERP وإدارة المتجر v" + V15_VERSION;
+  const verBadge = document.querySelector("header .ver");
+  if (verBadge) verBadge.textContent = "v" + V15_VERSION;
+
+  const V15_SYNC_COLLECTIONS = [
+    "warehouses","accounts","products","customers","suppliers","sales","purchases","tickets",
+    "transactions","debts","journal","returns","quotes","contracts","contractInvoices",
+    "installments","stockMovements","cashClosings","staff","auditLog","warrantyClaims",
+    "parkedCarts","branches","attendance","payrolls","purchaseOrders","loyaltyLog",
+    "buybacks","supplierRma","currencyExchanges","drivers","deliveryOrders","fiscalClosings",
+    "whatsappLogs","deliveryZones","bundles","recurringExpenses","vouchers","serviceSubscriptions",
+    "paymentMethods","paymentLinks","webOrders","customerRatings","storeDocuments","aiDiagLogs",
+    "paymentSessions","repairBookings","branchTransfers","bankReconciliations","liveNotifications",
+    "tradeInDeals","telecomOperators","telecomTxs","deviceHarvests","partnerLabs",
+    "outsourcedRepairs","workshopAssets","vanTrips"
+  ];
+
+  function syncTokenV15(){
+    return sessionStorage.getItem("ATM_ERP_V60_SYNCTOK_" + (isGuest ? "guest" : (currentUser ? currentUser.id : "anon"))) || "";
+  }
+  function isReadOnlyV15(){
+    return !!(window.__atmActiveStaff && window.__atmActiveStaff.role === "محاسب خارجي");
+  }
+  function isFiscalLockedV15(dateStr){
+    const closed = S.settings && S.settings.closedThroughDate;
+    return !!(closed && String(dateStr || todayStr()).slice(0, 10) <= closed);
+  }
+  function canFinV15(){
+    const st = window.__atmActiveStaff;
+    if (!st) return true;
+    const rp = (S.settings && S.settings.rolePermissions && S.settings.rolePermissions[st.role]) || {};
+    if (typeof rp.allowFinance === "boolean") return rp.allowFinance;
+    return st.role === "مدير" || st.role === "محاسب" || st.role === "محاسب خارجي";
+  }
+  function canAdmV15(){
+    const st = window.__atmActiveStaff;
+    return !st || st.role === "مدير";
+  }
+  function addDaysV15(dStr, days){
+    const d = new Date(String(dStr || todayStr()).slice(0, 10) + "T00:00:00");
+    if (isNaN(d.getTime())) return todayStr();
+    d.setDate(d.getDate() + days);
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+  function daysBetweenV15(fromStr, toStr){
+    const a = new Date(String(fromStr || todayStr()).slice(0, 10) + "T00:00:00");
+    const b = new Date(String(toStr || todayStr()).slice(0, 10) + "T00:00:00");
+    if (isNaN(a.getTime()) || isNaN(b.getTime())) return 0;
+    return Math.max(0, Math.round((b - a) / 86400000));
+  }
+
+  Object.assign(F, {
+    v15ListLimit: 60,
+    telecomTab: "sell",
+    harvestPartsDraft: [
+      { name: "شاشة أصلية خلع", price: "" },
+      { name: "بطارية خلع أصلية", price: "" },
+      { name: "كاميرا خلفية خلع", price: "" }
+    ],
+    outFilter: "open",
+    agingFilter: "all",
+    assetTab: "licenses",
+    vanActiveTripId: ""
+  });
+
+  /* ==================== ١. توسيع وتطبيع الحالة للإصدار v15.0.0 ==================== */
+  const _v14DefaultState = defaultState;
+  defaultState = function(businessName){
+    const st = _v14DefaultState(businessName);
+    st.settings.maxGuaranteesPerPerson = 2;
+    st.settings.deltaSyncEnabled = true;
+    st.settings.printer = Object.assign({
+      width: 80, address: "", name: "", autoDrawer: false, transport: "bluetooth", labelSize: "50x30"
+    }, st.settings.printer || {});
+    st.telecomOperators = [];
+    st.telecomTxs = [];
+    st.deviceHarvests = [];
+    st.partnerLabs = [];
+    st.outsourcedRepairs = [];
+    st.workshopAssets = [];
+    st.vanTrips = [];
+    st.seq = Object.assign(st.seq || {}, {
+      telecom: 0, harvest: 0, outsourced: 0, asset: 0, vanTrip: 0
+    });
+    return st;
+  };
+
+  const _v14NormalizeState = normalizeState;
+  normalizeState = function(data, businessName){
+    const out = _v14NormalizeState(data, businessName);
+    if (out.settings.maxGuaranteesPerPerson === undefined) out.settings.maxGuaranteesPerPerson = 2;
+    if (typeof out.settings.deltaSyncEnabled !== "boolean") out.settings.deltaSyncEnabled = true;
+    out.settings.printer = Object.assign({
+      width: 80, address: "", name: "", autoDrawer: false, transport: "bluetooth", labelSize: "50x30"
+    }, out.settings.printer || {});
+    ["telecomOperators","telecomTxs","deviceHarvests","partnerLabs","outsourcedRepairs","workshopAssets","vanTrips"].forEach(k => {
+      if (!Array.isArray(out[k])) out[k] = [];
+    });
+    out.seq = Object.assign({ telecom: 0, harvest: 0, outsourced: 0, asset: 0, vanTrip: 0 }, out.seq || {});
+    (out.products || []).forEach(p => {
+      if (!p.imeiDates || typeof p.imeiDates !== "object") p.imeiDates = {};
+      p.createdAtDate = p.createdAtDate || todayStr();
+    });
+    (out.installments || []).forEach(pl => {
+      pl.buyerIdNo = pl.buyerIdNo || "";
+      pl.guarantorName = pl.guarantorName || "";
+      pl.guarantorIdNo = pl.guarantorIdNo || "";
+      pl.guarantorPhone = pl.guarantorPhone || "";
+      pl.buyerSig = pl.buyerSig || "";
+      pl.guarantorSig = pl.guarantorSig || "";
+    });
+    return out;
+  };
+  S = normalizeState(S);
+
+  /* ==================== ٢. محرك تخزين IndexedDB غير المتزامن والترحيل التلقائي (Engineering #1) ==================== */
+  let _idbInstance = null;
+  let _idbStatus = { ready: false, lastBytes: 0, slimFallbackUsed: false };
+
+  function openIdbV15(){
+    if (_idbInstance) return Promise.resolve(_idbInstance);
+    if (typeof indexedDB === "undefined") return Promise.resolve(null);
+    return new Promise((resolve) => {
+      try {
+        const req = indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = (ev) => {
+          const db = ev.target.result;
+          if (!db.objectStoreNames.contains(IDB_STORE)) {
+            db.createObjectStore(IDB_STORE, { keyPath: "storeKey" });
+          }
+        };
+        req.onsuccess = () => { _idbInstance = req.result; _idbStatus.ready = true; resolve(_idbInstance); };
+        req.onerror = () => resolve(null);
+      } catch (_) { resolve(null); }
+    });
+  }
+
+  async function idbReadAccountV15(storeKey){
+    const db = await openIdbV15();
+    if (!db || !storeKey) return null;
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction(IDB_STORE, "readonly");
+        const req = tx.objectStore(IDB_STORE).get(storeKey);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => resolve(null);
+      } catch (_) { resolve(null); }
+    });
+  }
+
+  async function idbWriteAccountV15(storeKey, stateObj){
+    const db = await openIdbV15();
+    if (!db || !storeKey || !stateObj) return false;
+    return new Promise((resolve) => {
+      try {
+        const clone = JSON.parse(JSON.stringify(stateObj));
+        const tx = db.transaction(IDB_STORE, "readwrite");
+        tx.objectStore(IDB_STORE).put({
+          storeKey,
+          savedAtMs: (clone.settings && clone.settings._savedAtMs) || Date.now(),
+          data: clone
+        });
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => resolve(false);
+      } catch (_) { resolve(false); }
+    });
+  }
+
+  async function hydrateFromIdbIfNewerV15(){
+    if (!currentUser && !isGuest) return;
+    const key = STORE_KEY;
+    const startMs = (S && S.settings && parseNum(S.settings._savedAtMs)) || 0;
+    const rec = await idbReadAccountV15(key);
+    if (STORE_KEY !== key) return; /* بُدّل الحساب أثناء القراءة */
+    const localMs = (S && S.settings && parseNum(S.settings._savedAtMs)) || 0;
+    if (localMs > startMs) return; /* حُفظ تعديل أحدث أثناء القراءة — لا نكتب فوقه */
+    if (rec && rec.data) {
+      const idbMs = parseNum(rec.savedAtMs);
+      if (idbMs > localMs || (S.settings && S.settings._slimLocalMirror)) {
+        S = normalizeState(rec.data, currentUser ? currentUser.businessName : "");
+        render();
+      }
+    } else if (S.settings && S.settings._slimLocalMirror) {
+      toast("⚠️ النسخة المحلية مرآة رشيقة بلا صور ولم تُوجد نسخة IndexedDB كاملة — استعد نسختك الاحتياطية إن نقصتك صور");
+    } else {
+      /* ترحيل تلقائي شفاف من localStorage إلى IndexedDB عند أول تشغيل */
+      await idbWriteAccountV15(key, S);
+    }
+  }
+
+  /* استبدال الحفظ الأساسي: IndexedDB خزنة رئيسية عالية السعة (حدّها مساحة الجهاز/المتصفح، ليست لا محدودة) + مرآة localStorage رشيقة عند تجاوز سقفها */
+  let _deltaDebounceTimer = null;
+  let _suppressV15AutoDelta = false;
+
+  save = function(){
+    if (!currentUser && !isGuest) return;
+    if (isReadOnlyV15()) return; /* حارس المحاسب الخارجي (قراءة فقط) كما في v11-v14 */
+    S.settings = S.settings || {};
+    S.settings._savedAtMs = Date.now();
+    delete S.settings._slimLocalMirror;
+    const fullJson = JSON.stringify(S);
+    _idbStatus.lastBytes = fullJson.length;
+    const _idbWriteP = idbWriteAccountV15(STORE_KEY, S);
+
+    try {
+      localStorage.setItem(STORE_KEY, fullJson);
+      _idbStatus.slimFallbackUsed = false;
+    } catch (e) {
+      /* تجاوز سقف 5MB في localStorage: حفظ نسخة رشيقة بدون الصور الثقيلة في localStorage بينما تبقى الصور ١٠٠٪ في IndexedDB */
+      try {
+        const slim = JSON.parse(fullJson);
+        slim.settings._slimLocalMirror = true;
+        (slim.products || []).forEach(p => { delete p.imageDataUrl; });
+        (slim.storeDocuments || []).forEach(d => { delete d.imageDataUrl; });
+        (slim.tickets || []).forEach(t => { t.intakePhotos = []; });
+        (slim.buybacks || []).forEach(b => { delete b.photo; });
+        localStorage.setItem(STORE_KEY, JSON.stringify(slim));
+        _idbStatus.slimFallbackUsed = true;
+      } catch (_) {
+        _idbWriteP.then(ok => toast(ok
+          ? "ℹ️ تجاوزت البيانات سقف localStorage؛ النسخة الكاملة في IndexedDB (حدّه مساحة الجهاز/المتصفح) — خذ نسخة احتياطية دورياً"
+          : "⚠️ تعذّر الحفظ الكامل محلياً (مساحة ممتلئة) — صدّر نسخة احتياطية الآن وحرّر مساحة"));
+      }
+    }
+
+    if (typeof window.broadcastPosToCustomerDisplayV14 === "function") {
+      window.broadcastPosToCustomerDisplayV14();
+    }
+
+    if (!_suppressV15AutoDelta && !isReadOnlyV15() && (S.settings.autoLiveSync || S.settings.autoCloudSync)) {
+      const base = (S.settings.syncUrl || "").replace(/\/+$/, ""), tok = syncTokenV15();
+      if (base && tok) {
+        if (typeof navigator !== "undefined" && navigator.onLine === false) {
+          try { localStorage.setItem("ATM_ERP_V11_PENDING_SYNC", "1"); } catch (_) {}
+        } else {
+          clearTimeout(_deltaDebounceTimer);
+          _deltaDebounceTimer = setTimeout(() => {
+            if (S.settings.autoLiveSync && S.settings.deltaSyncEnabled) pushDeltaSyncNowV15(true);
+            else if (typeof window.smartCloudSyncNow === "function") window.smartCloudSyncNow(true);
+          }, 1600);
+        }
+      }
+    }
+  };
+
+  const _v14LoadAccountData = loadAccountData;
+  loadAccountData = function(){
+    _v14LoadAccountData();
+    hydrateFromIdbIfNewerV15();
+  };
+  openIdbV15().then(() => hydrateFromIdbIfNewerV15());
+
+  /* ==================== ٣. المزامنة التفاضلية للسجلات المتغيرة (Delta Sync Engine — Engineering #2) ==================== */
+  let _deltaBaseMem = {};
+
+  function snapshotHashIndexV15(stateObj){
+    const idx = { cols: {}, settingsJson: "" };
+    const stCopy = Object.assign({}, stateObj.settings || {});
+    delete stCopy._savedAtMs; delete stCopy._slimLocalMirror;
+    delete stCopy.lastCloudSyncAt; delete stCopy.lastSyncedRevision;
+    if (stCopy.whatsappApi) { stCopy.whatsappApi = Object.assign({}, stCopy.whatsappApi); delete stCopy.whatsappApi.accessToken; delete stCopy.whatsappApi.webhookUrl; }
+    if (stCopy.merchantGateway) { stCopy.merchantGateway = Object.assign({}, stCopy.merchantGateway); delete stCopy.merchantGateway.apiKey; delete stCopy.merchantGateway.webhookSecret; }
+    idx.settingsJson = JSON.stringify(stCopy);
+    V15_SYNC_COLLECTIONS.forEach(col => {
+      const map = {};
+      (stateObj[col] || []).forEach(rec => {
+        if (rec && rec.id) map[rec.id] = JSON.stringify(rec);
+      });
+      idx.cols[col] = map;
+    });
+    return idx;
+  }
+
+  function rememberDeltaBaselineV15(stateObj){
+    _deltaBaseMem[STORE_KEY] = snapshotHashIndexV15(stateObj);
+  }
+
+  function computeDeltaOpsV15(baseIdx, curState){
+    if (!baseIdx) return null;
+    const ops = [];
+    V15_SYNC_COLLECTIONS.forEach(col => {
+      const prevMap = baseIdx.cols[col] || {};
+      const seen = new Set();
+      (curState[col] || []).forEach(rec => {
+        if (!rec || !rec.id) return;
+        seen.add(rec.id);
+        const s = JSON.stringify(rec);
+        if (prevMap[rec.id] !== s) {
+          const cleanRec = col === "staff" ? (function(){ const c = Object.assign({}, rec); delete c.pin; return c; })() : rec;
+          ops.push({ op: "upsert", col, id: rec.id, record: cleanRec });
+        }
+      });
+      Object.keys(prevMap).forEach(oldId => {
+        if (!seen.has(oldId)) ops.push({ op: "delete", col, id: oldId });
+      });
+    });
+    const stCopy = Object.assign({}, curState.settings || {});
+    delete stCopy._savedAtMs; delete stCopy._slimLocalMirror;
+    if (stCopy.whatsappApi) { stCopy.whatsappApi = Object.assign({}, stCopy.whatsappApi); delete stCopy.whatsappApi.accessToken; delete stCopy.whatsappApi.webhookUrl; }
+    if (stCopy.merchantGateway) { stCopy.merchantGateway = Object.assign({}, stCopy.merchantGateway); delete stCopy.merchantGateway.apiKey; delete stCopy.merchantGateway.webhookSecret; }
+    const curStJson = JSON.stringify(stCopy);
+    const settingsChanged = curStJson !== baseIdx.settingsJson ? stCopy : null;
+    return { ops, settings: settingsChanged, seq: curState.seq || {} };
+  }
+
+  function applyIncomingDeltaBatchV15(stateObj, deltaBatch){
+    if (!deltaBatch) return;
+    if (deltaBatch.settings && typeof deltaBatch.settings === "object") {
+      const keepDark = stateObj.settings.dark;
+      const keepWa = stateObj.settings.whatsappApi, keepGw = stateObj.settings.merchantGateway;
+      Object.assign(stateObj.settings, deltaBatch.settings);
+      stateObj.settings.dark = keepDark;
+      if (keepWa) stateObj.settings.whatsappApi = keepWa; /* أسرار المستخدم تبقى على جهازه */
+      if (keepGw) stateObj.settings.merchantGateway = keepGw;
+    }
+    if (deltaBatch.seq && typeof deltaBatch.seq === "object") {
+      Object.keys(deltaBatch.seq).forEach(k => {
+        stateObj.seq[k] = Math.max(parseNum(stateObj.seq[k]), parseNum(deltaBatch.seq[k]));
+      });
+    }
+    (deltaBatch.ops || []).forEach(item => {
+      if (!item || !item.col || V15_SYNC_COLLECTIONS.indexOf(item.col) < 0) return;
+      stateObj[item.col] = Array.isArray(stateObj[item.col]) ? stateObj[item.col] : [];
+      if (item.op === "delete") {
+        stateObj[item.col] = stateObj[item.col].filter(x => x && x.id !== item.id);
+      } else if (item.op === "upsert" && item.record && item.id) {
+        const idx = stateObj[item.col].findIndex(x => x && x.id === item.id);
+        if (idx >= 0) stateObj[item.col][idx] = item.record;
+        else stateObj[item.col].unshift(item.record);
+      }
+    });
+  }
+
+  let _deltaBusy = false;
+  window.pushDeltaSyncNowV15 = async function(silent){
+    if (_deltaBusy || isReadOnlyV15()) return;
+    const base = ((S.settings && S.settings.syncUrl) || "").replace(/\/+$/, ""), tok = syncTokenV15();
+    if (!base || !tok) { if (!silent && typeof openMultiDeviceSyncCenter === "function") openMultiDeviceSyncCenter(); return; }
+    if (typeof navigator !== "undefined" && navigator.onLine === false) return;
+
+    const baseIdx = _deltaBaseMem[STORE_KEY];
+    if (!baseIdx || !parseNum(S.settings.lastSyncedRevision)) {
+      if (typeof window.smartCloudSyncNow === "function") await window.smartCloudSyncNow(silent);
+      rememberDeltaBaselineV15(S);
+      return;
+    }
+    const diff = computeDeltaOpsV15(baseIdx, S);
+    if (!diff || (!diff.ops.length && !diff.settings)) {
+      if (!silent) toast("⚡ لا توجد تغييرات جديدة غير متزامنة");
+      return;
+    }
+    if (diff.ops.length > 250) {
+      if (typeof window.smartCloudSyncNow === "function") await window.smartCloudSyncNow(silent);
+      rememberDeltaBaselineV15(S);
+      return;
+    }
+
+    _deltaBusy = true;
+    try {
+      const devMeta = JSON.parse(localStorage.getItem("ATM_ERP_V11_DEVICE_META") || "{}");
+      const r = await fetch(base + "/api/sync/delta", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": "Bearer " + tok },
+        body: JSON.stringify({
+          version: V15_VERSION,
+          base_revision: parseNum(S.settings.lastSyncedRevision),
+          device_id: devMeta.id || "web",
+          device_name: devMeta.name || "جهاز",
+          ops: diff.ops,
+          settings: diff.settings,
+          seq: diff.seq
+        })
+      });
+      if (r.status === 404 || r.status === 409) {
+        _deltaBusy = false;
+        if (typeof window.smartCloudSyncNow === "function") await window.smartCloudSyncNow(silent);
+        rememberDeltaBaselineV15(S);
+        return;
+      }
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error || ("HTTP " + r.status));
+      if (Array.isArray(d.missed_deltas) && d.missed_deltas.length) {
+        d.missed_deltas.forEach(batch => applyIncomingDeltaBatchV15(S, batch));
+      }
+      S.settings.syncRevision = parseNum(d.revision);
+      S.settings.lastSyncedRevision = parseNum(d.revision);
+      S.settings.lastCloudSyncAt = d.updated_at || nowISO();
+      rememberDeltaBaselineV15(S);
+      _suppressV15AutoDelta = true;
+      try { save(); } finally { _suppressV15AutoDelta = false; }
+      if (!silent) toast("⚡ مزامنة تفاضلية فورية (" + diff.ops.length + " سجل متغير فقط — مراجعة #" + d.revision + ")");
+    } catch (e) {
+      if (!silent) toast("تعذرت المزامنة التفاضلية: " + e.message);
+    } finally {
+      _deltaBusy = false;
+    }
+  };
+
+  window.pullDeltaSyncNowV15 = async function(silent){
+    const base = ((S.settings && S.settings.syncUrl) || "").replace(/\/+$/, ""), tok = syncTokenV15();
+    if (!base || !tok) return;
+    const since = parseNum(S.settings.lastSyncedRevision);
+    if (!since) {
+      if (typeof window.smartCloudSyncNow === "function") await window.smartCloudSyncNow(silent);
+      rememberDeltaBaselineV15(S);
+      return;
+    }
+    try {
+      const r = await fetch(base + "/api/sync/delta?since_rev=" + since, {
+        headers: { "Authorization": "Bearer " + tok }
+      });
+      if (!r.ok) return;
+      const d = await r.json();
+      if (d.need_full_pull) {
+        if (typeof window.pullServerSnapshot === "function") await window.pullServerSnapshot();
+        rememberDeltaBaselineV15(S);
+        return;
+      }
+      if (Array.isArray(d.deltas) && d.deltas.length) {
+        d.deltas.forEach(batch => applyIncomingDeltaBatchV15(S, batch.ops_json || batch));
+        S = normalizeState(S, currentUser ? currentUser.businessName : "");
+        const through = parseNum(d.returned_through) || parseNum(d.latest_revision);
+        S.settings.syncRevision = through;
+        S.settings.lastSyncedRevision = through;
+        rememberDeltaBaselineV15(S);
+        _suppressV15AutoDelta = true;
+        try { save(); } finally { _suppressV15AutoDelta = false; }
+        render();
+        if (!silent) toast("⚡ سُحبت " + d.deltas.length + " دفعة تغييرات فورية");
+        if (through < parseNum(d.latest_revision)) return pullDeltaSyncNowV15(silent);
+      }
+    } catch (_) {}
+  };
+
+  /* ==================== ٤. المدقق المحاسبي الذاتي وفحص سلامة IMEI والبيانات (Engineering #4) ==================== */
+  function runAccountingAndImeiAuditV15(state){
+    const issues = [];
+    const stats = {
+      journalCount: (state.journal || []).length,
+      unbalancedEntries: 0,
+      orphanTxs: 0,
+      duplicateStockImeis: 0,
+      installmentMismatches: 0,
+      currencySummary: {}
+    };
+
+    /* ١. فحص توازن القيود المزدوجة لكل قيد ولكل عملة على حدة */
+    Object.keys(CURS).forEach(c => { stats.currencySummary[c] = { debit: 0, credit: 0, balanced: true }; });
+    (state.journal || []).forEach(je => {
+      if (!CURS[je.currency]) {
+        issues.push({ severity: "bad", kind: "journal", msg: "قيد بعملة غير معروفة (" + (je.currency || "فارغ") + "): " + (je.description || je.id) });
+        return;
+      }
+      let dr = 0, cr = 0;
+      (je.lines || []).forEach(l => { dr = round2(dr + parseNum(l.debit)); cr = round2(cr + parseNum(l.credit)); });
+      stats.currencySummary[je.currency].debit = round2(stats.currencySummary[je.currency].debit + dr);
+      stats.currencySummary[je.currency].credit = round2(stats.currencySummary[je.currency].credit + cr);
+      if (Math.abs(dr - cr) >= 0.01) {
+        stats.unbalancedEntries++;
+        stats.currencySummary[je.currency].balanced = false;
+        issues.push({ severity: "bad", kind: "journal", msg: "قيد غير متوازن (" + je.date + " — " + je.description + "): مدين " + fmt(dr) + " ≠ دائن " + fmt(cr) + " " + je.currency });
+      }
+    });
+
+    /* ٢. فحص ارتباط الحركات النقدية بالحسابات */
+    const accIds = new Set((state.accounts || []).map(a => a.id));
+    (state.transactions || []).forEach(tx => {
+      if (tx.accountId && !accIds.has(tx.accountId)) {
+        stats.orphanTxs++;
+        issues.push({ severity: "warn", kind: "tx", msg: "حركة مالية (" + tx.date + " — " + fmt(tx.amount) + " " + tx.currency + ") تشير لحساب محذوف" });
+      }
+    });
+
+    /* ٣. فحص تكرار أرقام IMEI النشطة في المخزون أو التداخل مع البضاعة في الطريق والتفكيك */
+    const stockImeiOwner = {};
+    (state.products || []).forEach(p => {
+      if (p.track !== "imei") return;
+      (p.imeis || []).forEach(im => {
+        const k = normImei(im); if (!k) return;
+        if (stockImeiOwner[k]) {
+          stats.duplicateStockImeis++;
+          issues.push({ severity: "bad", kind: "imei", msg: "رقم IMEI مكرر في المخزون النشط (" + im + ") بين «" + stockImeiOwner[k] + "» و«" + p.name + "»" });
+        } else {
+          stockImeiOwner[k] = p.name + " (" + whName(p.warehouseId) + ")";
+        }
+      });
+    });
+    (state.branchTransfers || []).filter(tr => tr.status === "في الطريق").forEach(tr => {
+      (tr.shippedImeis || []).forEach(im => {
+        const k = normImei(im);
+        if (k && stockImeiOwner[k]) {
+          issues.push({ severity: "warn", kind: "imei", msg: "رقم IMEI (" + im + ") مسجل «في الطريق» في " + tr.number + " وموجود بنفس الوقت في المخزون!" });
+        }
+      });
+    });
+
+    /* ٤. فحص تطابق خطط الأقساط النشطة مع متبقي الفواتير */
+    (state.installments || []).filter(pl => pl.status === "نشط").forEach(pl => {
+      const s = (state.sales || []).find(x => x.id === pl.saleId);
+      if (!s) return;
+      const saleRem = remaining(saleNetTotal(state, s), salePaidNet(state, s));
+      const instRem = round2((pl.items || []).reduce((sum, it) => sum + remaining(it.amount, it.paid || 0), 0));
+      if (instRem - saleRem > 0.05) {
+        stats.installmentMismatches++;
+        issues.push({ severity: "warn", kind: "installment", msg: "خطة تقسيط " + pl.number + ": مجموع الأقساط المتبقية (" + fmt(instRem) + ") أكبر من متبقي الفاتورة " + s.number + " (" + fmt(saleRem) + ")" });
+      }
+    });
+
+    return { ok: issues.length === 0, issues, stats, checkedAt: todayStr() + " " + new Date().toTimeString().slice(0, 5) };
+  }
+
+  window.runSafeIntegrityAutoFixV15 = function(){
+    if (isReadOnlyV15()) return;
+    let fixes = 0;
+    /* إزالة تكرار نفس IMEI داخل نفس المنتج */
+    (S.products || []).forEach(p => {
+      if (Array.isArray(p.imeis)) {
+        const seen = new Set();
+        const clean = [];
+        p.imeis.forEach(im => { const k = normImei(im); if (k && !seen.has(k)) { seen.add(k); clean.push(String(im).trim()); } else if (k) fixes++; });
+        p.imeis = clean;
+      }
+    });
+    /* تصحيح عدادات التسلسل S.seq لتكون دائماً أكبر أو تساوي عدد السجلات الفعلي */
+    [["sale","sales"],["purchase","purchases"],["ticket","tickets"],["ret","returns"],["installment","installments"],["buyback","buybacks"],["rma","supplierRma"]].forEach(([sk, col]) => {
+      const len = (S[col] || []).length;
+      if (parseNum(S.seq[sk]) < len) { S.seq[sk] = len; fixes++; }
+    });
+    /* إغلاق خطط التقسيط التي سُددت فواتيرها بالكامل */
+    (S.installments || []).filter(pl => pl.status === "نشط").forEach(pl => {
+      const s = (S.sales || []).find(x => x.id === pl.saleId);
+      if (s && remaining(saleNetTotal(S, s), salePaidNet(S, s)) <= 0) {
+        pl.status = "مكتمل"; fixes++;
+      }
+    });
+    save(); render();
+    toast("🛠️ اكتمل الإصلاح الآمن وتطبيع الفهارس (معالجات منفذة: " + fixes + ")");
+  };
+
+  function vIntegrityAudit(){
+    if (!canFinV15()) return "<div class='card'>" + emptyBox("🔒", "متاح للمالك أو المحاسب فقط") + "</div>";
+    const rep = runAccountingAndImeiAuditV15(S);
+    const idbKb = Math.round((_idbStatus.lastBytes || JSON.stringify(S).length) / 1024);
+
+    let h = "<div class='view-toolbar'><h2 style='margin:0'>🩺 المدقق المحاسبي الذاتي وسلامة المخزون وIndexedDB</h2>" +
+      "<div class='row keep2' style='flex:0 0 auto'>" +
+      (!isReadOnlyV15() ? "<button class='btn sm' onclick='runSafeIntegrityAutoFixV15()'>🛠️ فحص وتطبيع آمن</button>" : "") +
+      "<button class='btn sec sm' onclick=\"$('printArea').innerHTML=bizHeaderHtml()+document.getElementById('v15AuditReportArea').innerHTML;window.print()\">🖨️ طباعة الشهادة</button></div></div>";
+
+    h += "<div id='v15AuditReportArea'>";
+    h += rep.ok
+      ? "<div class='v15-audit-pass'><b>✅ لم يرصد المدقق ملاحظات ضمن فحوصه (" + esc(rep.checkedAt) + ")</b><div style='font-size:13px;margin-top:4px'>القيود المزدوجة المفحوصة متوازنة لكل عملة منفصلة، ولا تكرار IMEI في المخزون ولا تعارض أقساط ضمن نطاق الفحص — ليس تدقيقاً خارجياً معتمداً.</div></div>"
+      : "<div class='v15-audit-warn'><b>⚠️ رصد المدقق الذاتي (" + rep.issues.length + ") ملاحظة تحتاج مراجعتك:</b></div>";
+
+    h += "<div class='v14-cockpit-grid'>" +
+      "<div class='card' style='margin:0'><b>🗄️ محرك التخزين IndexedDB</b><div class='sub' style='margin-top:6px'>الحالة: <b>" + (_idbStatus.ready ? "🟢 نشط غير متزامن" : "🟡 محلي قياسي") + "</b><br>حجم قاعدة الحساب: <b>" + fmt(idbKb) + " KB</b>" + (_idbStatus.slimFallbackUsed ? "<br><span class='badge ok'>درع تجاوز 5MB نشط</span>" : "") + "</div></div>" +
+      "<div class='card' style='margin:0'><b>⚡ المزامنة التفاضلية Delta Sync</b><div class='sub' style='margin-top:6px'>المراجعة الحالية: <b>#" + parseNum(S.settings.syncRevision) + "</b><br>الوضع: <b>" + (S.settings.deltaSyncEnabled ? "تفاضلي (المتغير فقط)" : "لقطة كاملة") + "</b></div>" +
+      (!isReadOnlyV15() ? "<button class='btn sec sm' style='margin-top:6px' onclick='pushDeltaSyncNowV15(false)'>⚡ دفع تفاضلي الآن</button>" : "") + "</div>" +
+      "<div class='card' style='margin:0'><b>📖 قيود اليومية المفحوصة</b><div class='sub' style='margin-top:6px'>إجمالي القيود: <b>" + rep.stats.journalCount + "</b><br>غير المتوازنة: <b>" + rep.stats.unbalancedEntries + "</b></div></div>" +
+      "<div class='card' style='margin:0'><b>📱 فحص فرادة IMEI</b><div class='sub' style='margin-top:6px'>تكرارات المخزون: <b>" + rep.stats.duplicateStockImeis + "</b><br>تعارض الأقساط: <b>" + rep.stats.installmentMismatches + "</b></div></div></div>";
+
+    h += "<h3>⚖️ مطابقة توازن الدفاتر لكل عملة منفصلة</h3><div class='card'><table><tr><th>العملة</th><th>إجمالي المدين</th><th>إجمالي الدائن</th><th>الفرق</th><th>الحالة</th></tr>" +
+      Object.keys(CURS).map(c => {
+        const cs = rep.stats.currencySummary[c];
+        const diff = round2(cs.debit - cs.credit);
+        return "<tr><td><b>" + curLabel(c) + " (" + c + ")</b></td><td>" + fmt(cs.debit) + "</td><td>" + fmt(cs.credit) + "</td><td>" + fmt(diff) + "</td><td>" +
+          (Math.abs(diff) < 0.01 ? "<span class='badge ok'>✅ متوازن تماماً</span>" : "<span class='badge bad'>⚠️ فرق " + fmt(diff) + "</span>") + "</td></tr>";
+      }).join("") + "</table></div>";
+
+    if (rep.issues.length) {
+      h += "<h3>🔍 تفاصيل الملاحظات المرصودة</h3><div class='card'>" +
+        rep.issues.map(x => "<div class='item'><div class='grow'><span class='badge " + x.severity + "'>" + esc(x.kind) + "</span> " + esc(x.msg) + "</div></div>").join("") + "</div>";
+    }
+    h += "</div>";
+    return h;
+  }
+
+  /* ==================== ٥. فتح القفل السريع واعتماد المدير بالبصمة والوجه (Engineering #5 — WebAuthn/Biometric) ==================== */
+  function b64UrlDecodeV15(str){
+    let s = String(str || "").replace(/-/g, "+").replace(/_/g, "/");
+    while (s.length % 4) s += "=";
+    const bin = atob(s);
+    const arr = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    return arr.buffer;
+  }
+
+  window.verifyOwnerBiometricQuickV15 = async function(reasonTitle, onVerified){
+    const auth = loadAuth();
+    const u = currentUser
+      ? auth.users.find(x => x.id === currentUser.id)
+      : (lockedUsername ? auth.users.find(x => x.username.toLowerCase() === lockedUsername.toLowerCase()) : null);
+    if (!u || (!u.biometricCredId && !u.biometricAndroid)) {
+      return toast("فعّل بصمة الإصبع/الوجه أولاً من الإعدادات لحساب المالك");
+    }
+    if (window.AndroidBridge && typeof AndroidBridge.authenticateBiometric === "function" && u.biometricAndroid) {
+      window.__onAndroidBiometricResult = function(ok, msg){
+        if (ok) onVerified(u);
+        else toast(msg || "لم تكتمل مصادقة البصمة");
+      };
+      AndroidBridge.authenticateBiometric(reasonTitle || "تأكيد هوية المالك بالبصمة");
+      return;
+    }
+    if (!window.PublicKeyCredential || !navigator.credentials || !u.biometricCredId) {
+      return toast("البصمة غير متاحة في هذا المتصفح حالياً");
+    }
+    try {
+      const challenge = new Uint8Array(32); crypto.getRandomValues(challenge);
+      const assertion = await navigator.credentials.get({
+        publicKey: {
+          challenge,
+          allowCredentials: [{ type: "public-key", id: b64UrlDecodeV15(u.biometricCredId) }],
+          userVerification: "required",
+          timeout: 45000
+        }
+      });
+      if (assertion) onVerified(u);
+    } catch (e) {
+      toast("تعذّر التحقق بالبصمة: " + (e.message || "حاول بكلمة السر"));
+    }
+  };
+
+  /* ربط البصمة بنافذة العودة للمالك ونافذة تجاوز سقف الخصم */
+  const _v14SwitchToOwner = window.switchToOwner;
+  window.switchToOwner = function(){
+    _v14SwitchToOwner();
+    const box = $("modalBox");
+    if (box && $("own_pass") && !$("v15BioOwnerBtn")) {
+      const btn = document.createElement("button");
+      btn.id = "v15BioOwnerBtn";
+      btn.className = "btn ok block";
+      btn.style.marginTop = "8px";
+      btn.innerHTML = "🫆 تأكيد هوية المالك بالبصمة / الوجه فوراً";
+      btn.onclick = () => verifyOwnerBiometricQuickV15("العودة لصلاحية المالك", () => {
+        window.__atmActiveStaff = null;
+        if (window.__atmLogAudit) window.__atmLogAudit("تبديل مناوبة", "العودة لحساب المالك بالبصمة");
+        save(); closeModal(); render(); toast("🫆 مرحباً بك — صلاحية المالك نشطة");
+      });
+      box.appendChild(btn);
+    }
+  };
+
+  window.approveDiscountWithBiometricV15 = function(kind){
+    verifyOwnerBiometricQuickV15("اعتماد تجاوز سقف الخصم في الفاتورة", () => {
+      closeModal();
+      const rawInput = $("cart_discount");
+      /* تمرير الفاتورة بعد مصادقة المالك الحيوية */
+      const prevStaff = window.__atmActiveStaff;
+      window.__atmActiveStaff = null;
+      try { checkout(kind); }
+      finally { window.__atmActiveStaff = prevStaff; }
+      if (window.__atmLogAudit) window.__atmLogAudit("اعتماد خصم بالبصمة", "اعتماد استثنائي بالبصمة لفاتورة");
+    });
+  };
+
+  /* ==================== ٦. كاونتر خدمات الرصيد والشحن الإلكتروني وكروت الشبكات (Module #1 — vTelecomDesk) ==================== */
+  window.openTelecomOperatorModalV15 = function(opId){
+    if (isReadOnlyV15()) return;
+    const op = opId ? (S.telecomOperators || []).find(x => x.id === opId) : null;
+    openModal(op ? "تعديل شريحة / محفظة شحن" : "📲 إضافة شبكة اتصال / محفظة شحن رصيد وكروت",
+      "<label>اسم الشبكة أو الخدمة *</label><input id='tel_name' value='" + esc(op ? op.name : "") + "' placeholder='مثال: يمن موبايل جملة / سبأفون / YOU / كروت واي فاي / شحن ألعاب'>" +
+      "<div class='grid2'><div><label>العملة</label><select id='tel_cur'>" + curOptions(op ? op.currency : S.settings.defaultCurrency) + "</select></div>" +
+      "<div><label>الرصيد الافتتاحي في الشريحة</label><input id='tel_open' inputmode='decimal' value='" + (op ? op.balance : 0) + "' " + (op ? "disabled" : "") + "></div></div>" +
+      "<div class='grid2'><div><label>نسبة الربح/العمولة الافتراضية (٪)</label><input id='tel_comm' inputmode='decimal' value='" + (op ? op.defaultMarginPct || 3 : 3) + "'></div>" +
+      "<div><label>حد التنبيه قبل نفاد رصيد الشريحة</label><input id='tel_low' inputmode='decimal' value='" + (op ? op.lowAlert || 5000 : 5000) + "'></div></div>" +
+      "<button class='btn ok block' onclick=\"saveTelecomOperatorV15('" + (op ? op.id : "") + "')\">💾 حفظ الشبكة</button>");
+  };
+
+  window.saveTelecomOperatorV15 = function(opId){
+    const name = val("tel_name"); if (!name) return toast("أدخل اسم الشبكة");
+    if (opId) {
+      const op = (S.telecomOperators || []).find(x => x.id === opId);
+      if (op && val("tel_cur") !== op.currency && (parseNum(op.balance) > 0 || (S.telecomTxs || []).some(x => x.operatorId === op.id))) {
+        return toast("لا يمكن تغيير عملة شريحة لها رصيد أو عمليات — أنشئ شريحة جديدة بالعملة الأخرى");
+      }
+      if (op) { op.name = name; op.currency = val("tel_cur"); op.defaultMarginPct = Math.max(0, num("tel_comm")); op.lowAlert = Math.max(0, num("tel_low")); }
+    } else {
+      const openBal = Math.max(0, round2(num("tel_open")));
+      const cur = val("tel_cur");
+      const op = { id: uid("telop"), name, currency: cur, balance: openBal, defaultMarginPct: Math.max(0, num("tel_comm")), lowAlert: Math.max(0, num("tel_low")) };
+      S.telecomOperators.unshift(op);
+      if (openBal > 0) {
+        addJournal(todayStr(), "رصيد افتتاحي شريحة شحن — " + name, cur, [
+          { account: "مخزون", debit: openBal, credit: 0 },
+          { account: "رأس المال — أرصدة افتتاحية شحن", debit: 0, credit: openBal }
+        ]);
+      }
+    }
+    save(); closeModal(); render(); toast("📲 حُفظت محفظة شحن الاتصالات");
+  };
+
+  window.openTopupOperatorModalV15 = function(opId){
+    if (isReadOnlyV15()) return;
+    const op = (S.telecomOperators || []).find(x => x.id === opId); if (!op) return;
+    openModal("🔋 تغذية رصيد شريحة التاجر — " + op.name,
+      "<p class='sub'>الرصيد الحالي في الشريحة: <b>" + money(op.balance, op.currency) + "</b></p>" +
+      "<label>مبلغ الرصيد المضاف للشريحة (" + curLabel(op.currency) + ") *</label><input id='ttu_stock' inputmode='decimal' placeholder='قيمة الرصيد الواصل للشريحة'>" +
+      "<label>المبلغ المدفوع فعلياً للوكيل / الموزع *</label><input id='ttu_cost' inputmode='decimal' placeholder='اتركه مساوياً إن لم يوجد خصم منبع'>" +
+      "<label>طريقة السداد للوكيل</label><select id='ttu_mode' onchange=\"$('ttu_acc_w').style.display=this.value==='cash'?'block':'none';$('ttu_sup_w').style.display=this.value==='debt'?'block':'none'\">" +
+      "<option value='cash'>نقداً / تحويل فوري من حساب</option><option value='debt'>آجل (دين علينا لوكيل الاتصالات)</option></select>" +
+      "<div id='ttu_acc_w'><label>حساب الدفع (" + curLabel(op.currency) + ")</label><select id='ttu_acc'>" + accOptions(op.currency) + "</select></div>" +
+      "<div id='ttu_sup_w' style='display:none'><label>اسم الوكيل / الموزع *</label><input id='ttu_sup' placeholder='اسم وكيل الرصيد'></div>" +
+      "<button class='btn ok block' onclick=\"confirmTopupOperatorV15('" + op.id + "')\">✅ اعتماد تغذية الشريحة وترحيل القيد</button>");
+  };
+
+  window.confirmTopupOperatorV15 = function(opId){
+    if (isFiscalLockedV15(todayStr())) return toast("🔒 الفترة المالية مقفلة");
+    const op = (S.telecomOperators || []).find(x => x.id === opId); if (!op) return;
+    const stockAmt = round2(num("ttu_stock"));
+    const costAmt = val("ttu_cost") === "" ? stockAmt : round2(num("ttu_cost"));
+    if (stockAmt <= 0 || costAmt <= 0) return toast("أدخل مبالغ صحيحة أكبر من صفر");
+    const mode = val("ttu_mode");
+    const desc = "تغذية شريحة شحن " + op.name;
+
+    if (mode === "cash") {
+      const acc = S.accounts.find(a => a.id === val("ttu_acc"));
+      if (!acc || acc.currency !== op.currency) return toast("اختر حساب دفع بنفس عملة الشريحة");
+      addTx({ type: "expense", category: "مشتريات", amount: costAmt, currency: op.currency, accountId: acc.id, notes: desc });
+      const gain = round2(stockAmt - costAmt);
+      addJournal(todayStr(), desc, op.currency, [
+        { account: "مخزون", debit: stockAmt, credit: 0 },
+        { account: cashAccountName(acc.id), debit: 0, credit: costAmt },
+        { account: gain > 0 ? "إيرادات أخرى — عمولات رصيد وشحن إلكتروني" : "مصروفات — فروق تغذية رصيد", debit: gain < 0 ? Math.abs(gain) : 0, credit: gain > 0 ? gain : 0 }
+      ]);
+    } else {
+      const sup = val("ttu_sup") || "وكيل اتصالات";
+      S.debts.unshift({ id: uid("debt"), direction: "byUs", partyName: sup, phone: "", amount: costAmt, currency: op.currency, dueDate: "", notes: desc, date: todayStr() });
+      const gain = round2(stockAmt - costAmt);
+      addJournal(todayStr(), desc + " — آجل من " + sup, op.currency, [
+        { account: "مخزون", debit: stockAmt, credit: 0 },
+        { account: "ذمم موردين", debit: 0, credit: costAmt },
+        { account: gain > 0 ? "إيرادات أخرى — عمولات رصيد وشحن إلكتروني" : "مصروفات — فروق تغذية رصيد", debit: gain < 0 ? Math.abs(gain) : 0, credit: gain > 0 ? gain : 0 }
+      ]);
+    }
+    op.balance = round2(parseNum(op.balance) + stockAmt);
+    S.seq.telecom = (parseNum(S.seq.telecom) || 0) + 1;
+    S.telecomTxs.unshift({ id: uid("ttx"), number: "TOP-" + S.seq.telecom, kind: "تغذية شريحة", operatorId: op.id, operatorName: op.name, targetPhone: "", stockDeducted: stockAmt, saleAmount: costAmt, profit: round2(stockAmt - costAmt), currency: op.currency, date: todayStr() });
+    save(); closeModal(); render(); toast("🔋 تمت تغذية رصيد «" + op.name + "» بنجاح");
+  };
+
+  window.calcTelecomSalePreviewV15 = function(){
+    const op = (S.telecomOperators || []).find(x => x.id === val("ts_op"));
+    if (!op) return;
+    const cost = num("ts_cost");
+    if ($("ts_price") && document.activeElement === $("ts_cost") && cost > 0) {
+      $("ts_price").value = round2(cost * (1 + parseNum(op.defaultMarginPct || 0) / 100));
+    }
+    const price = num("ts_price");
+    if ($("ts_acc") && $("ts_acc").dataset.opId !== op.id) { $("ts_acc").innerHTML = accOptions(op.currency); $("ts_acc").dataset.opId = op.id; }
+    if ($("ts_prof_lbl")) $("ts_prof_lbl").textContent = "صافي العمولة المحققة: " + money(round2(price - cost), op.currency);
+  };
+
+  window.executeTelecomRechargeSaleV15 = function(){
+    if (isReadOnlyV15()) return;
+    if (isFiscalLockedV15(todayStr())) return toast("🔒 الفترة المالية مقفلة");
+    const op = (S.telecomOperators || []).find(x => x.id === val("ts_op"));
+    if (!op) return toast("أضف شريحة/محفظة شبكة أولاً");
+    const cost = round2(num("ts_cost")), price = round2(num("ts_price"));
+    const targetPh = val("ts_phone"), svcName = val("ts_svc") || "شحن رصيد / باقة";
+    if (cost <= 0 || price <= 0) return toast("أدخل مبلغ الرصيد المخصوم وسعر البيع للعميل");
+    if (cost > parseNum(op.balance)) return toast("رصيد شريحة «" + op.name + "» غير كافٍ (" + money(op.balance, op.currency) + ")");
+
+    const payMode = val("ts_paymode");
+    const custName = val("ts_cust") || "عميل شحن فوري";
+    const profit = round2(price - cost);
+    S.seq.telecom = (parseNum(S.seq.telecom) || 0) + 1;
+    const txNo = "RCH-" + S.seq.telecom;
+    const desc = txNo + " — " + op.name + " (" + svcName + (targetPh ? " رقم " + targetPh : "") + ")";
+
+    if (payMode === "cash") {
+      const acc = S.accounts.find(a => a.id === val("ts_acc"));
+      if (!acc || acc.currency !== op.currency) return toast("اختر حساب استلام بعملة " + curLabel(op.currency));
+      addTx({ type: "income", category: "مبيعات", amount: price, currency: op.currency, accountId: acc.id, notes: desc });
+      addJournal(todayStr(), desc, op.currency, [
+        { account: cashAccountName(acc.id), debit: price, credit: 0 },
+        { account: "مخزون", debit: 0, credit: cost },
+        { account: profit >= 0 ? "إيرادات أخرى — عمولات رصيد وشحن إلكتروني" : "مصروفات — خصم شحن رصيد", debit: profit < 0 ? Math.abs(profit) : 0, credit: profit > 0 ? profit : 0 }
+      ]);
+    } else {
+      if (!val("ts_cust")) return toast("أدخل اسم العميل لتسجيل مبلغ الشحن ديناً عليه");
+      S.debts.unshift({ id: uid("debt"), direction: "toUs", partyName: custName, phone: targetPh, amount: price, currency: op.currency, dueDate: "", notes: desc, date: todayStr() });
+      addJournal(todayStr(), desc + " — آجل على " + custName, op.currency, [
+        { account: "ذمم عملاء", debit: price, credit: 0 },
+        { account: "مخزون", debit: 0, credit: cost },
+        { account: profit >= 0 ? "إيرادات أخرى — عمولات رصيد وشحن إلكتروني" : "مصروفات — خصم شحن رصيد", debit: profit < 0 ? Math.abs(profit) : 0, credit: profit > 0 ? profit : 0 }
+      ]);
+    }
+    op.balance = round2(parseNum(op.balance) - cost);
+    S.telecomTxs.unshift({ id: uid("ttx"), number: txNo, kind: svcName, operatorId: op.id, operatorName: op.name, targetPhone: targetPh, customerName: custName, stockDeducted: cost, saleAmount: price, profit, currency: op.currency, date: todayStr() });
+    save(); render();
+    toast("📲 تم تنفيذ عملية الشحن " + txNo + " — العمولة: " + money(profit, op.currency));
+  };
+
+  function vTelecomDesk(){
+    const ops = S.telecomOperators || [];
+    const txs = S.telecomTxs || [];
+    const todayProf = totalsByCurrency(txs.filter(x => x.date === todayStr() && x.kind !== "تغذية شريحة"), x => x.profit, x => x.currency);
+
+    let h = "<div class='view-toolbar'><h2 style='margin:0'>📲 كاونتر الرصيد والشحن الإلكتروني وكروت الشبكات</h2>" +
+      (!isReadOnlyV15() ? "<button class='btn sm' onclick=\"openTelecomOperatorModalV15('')\">➕ إضافة شريحة / شبكة</button>" : "") + "</div>" +
+      "<p class='sub'>يدير أرصدة شرائح الجملة ومحافظ شحن الاتصالات وكروت الواي فاي والألعاب، ويحسب صافي العمولة محاسبياً دون خلطها بمبيعات الأجهزة.</p>";
+
+    h += "<div class='v14-cockpit-grid'>" +
+      "<div class='card' style='margin:0'><b>💰 صافي عمولات الشحن اليوم</b><div class='sub' style='margin-top:6px'>" + esc(moneyLines(todayProf)) + "</div></div>" +
+      ops.map(op => {
+        const isLow = parseNum(op.balance) <= parseNum(op.lowAlert || 0);
+        return "<div class='v15-sim-card'><div style='display:flex;justify-content:space-between;align-items:center'><b>📶 " + esc(op.name) + "</b>" +
+          "<span class='badge " + (isLow ? "bad" : "ok") + "'>" + (isLow ? "رصيد منخفض" : "متاح") + "</span></div>" +
+          "<div style='font-size:20px;font-weight:900;color:var(--blue);margin:6px 0'>" + money(op.balance, op.currency) + "</div>" +
+          "<div class='row keep2'><button class='btn ok sm' onclick=\"openTopupOperatorModalV15('" + op.id + "')\">🔋 تغذية</button>" +
+          "<button class='btn sec sm' onclick=\"openTelecomOperatorModalV15('" + op.id + "')\">⚙️</button></div></div>";
+      }).join("") + "</div>";
+
+    if (ops.length && !isReadOnlyV15()) {
+      h += "<div class='card'><h3>⚡ تنفيذ شحن فوري / باقة / كرت رقمي</h3>" +
+        "<div class='grid2'><div><label>الشبكة / المحفظة *</label><select id='ts_op' onchange='calcTelecomSalePreviewV15()'>" +
+        ops.map(op => "<option value='" + esc(op.id) + "'>" + esc(op.name) + " — متاح: " + money(op.balance, op.currency) + "</option>").join("") + "</select></div>" +
+        "<div><label>نوع العملية</label><input id='ts_svc' value='شحن رصيد / باقة فورية' placeholder='باقة مزايا / كرت واي فاي / شدات'></div>" +
+        "<div><label>رقم هاتف المشترك / المعرّف</label><input id='ts_phone' inputmode='tel' placeholder='77xxxxxxx'></div>" +
+        "<div><label>الخصم من رصيد الشريحة (التكلفة) *</label><input id='ts_cost' inputmode='decimal' oninput='calcTelecomSalePreviewV15()'></div>" +
+        "<div><label>سعر البيع للعميل *</label><input id='ts_price' inputmode='decimal' oninput='calcTelecomSalePreviewV15()'></div>" +
+        "<div><label>طريقة التحصيل</label><select id='ts_paymode' onchange=\"$('ts_acc_wrap').style.display=this.value==='cash'?'block':'none'\"><option value='cash'>نقداً / محفظة</option><option value='debt'>آجل (دين على عميل)</option></select></div></div>" +
+        "<div class='grid2'><div id='ts_acc_wrap'><label>حساب الاستلام</label><select id='ts_acc'>" + accOptions(ops[0].currency) + "</select></div>" +
+        "<div><label>اسم العميل (إلزامي للآجل)</label><input id='ts_cust' placeholder='اختياري للنقدي'></div></div>" +
+        "<div id='ts_prof_lbl' class='sub' style='font-weight:800;color:var(--ok);margin-bottom:8px'>صافي العمولة المحققة: 0</div>" +
+        "<button class='btn ok block' onclick='executeTelecomRechargeSaleV15()'>📲 تنفيذ الشحن وترحيل العمولة</button></div>";
+    }
+
+    h += "<h3>📜 آخر عمليات الرصيد والشحن (" + txs.length + ")</h3><div class='card'>" +
+      (!txs.length ? emptyBox("📲", "لا عمليات شحن بعد") :
+        txs.slice(0, 30).map(x => "<div class='item'><div class='grow'><b>" + esc(x.number) + " — " + esc(x.operatorName) + " (" + esc(x.kind) + ")</b>" +
+          "<div class='sub'>" + esc(x.date) + (x.targetPhone ? " • الرقم: <code>" + esc(x.targetPhone) + "</code>" : "") + (x.customerName ? " • " + esc(x.customerName) : "") +
+          " • خُصم من الشريحة: " + fmt(x.stockDeducted) + " • العمولة: <b>" + money(x.profit, x.currency) + "</b></div></div>" +
+          "<span class='money'>" + money(x.saleAmount, x.currency) + "</span></div>").join("")) + "</div>";
+    return h;
+  }
+
+  /* ==================== ٧. الطباعة المباشرة عبر WebUSB + Bluetooth + ملصقات الباركود TSPL (Module #2) ==================== */
+  let _usbDevice = null, _usbOutEndpoint = null;
+
+  async function usbWriteRawBytesV15(bytes){
+    if (!navigator.usb) throw new Error("هذا المتصفح لا يدعم WebUSB المباشر — استخدم Chrome/Edge عبر HTTPS أو البلوتوث");
+    if (!_usbDevice || !_usbDevice.opened) {
+      _usbDevice = await navigator.usb.requestDevice({ filters: [] });
+      await _usbDevice.open();
+      if (_usbDevice.configuration === null) await _usbDevice.selectConfiguration(1);
+      let foundIface = null, foundEp = null;
+      for (const iface of _usbDevice.configuration.interfaces) {
+        for (const alt of iface.alternates) {
+          const ep = (alt.endpoints || []).find(e => e.direction === "out" && e.type === "bulk");
+          if (ep) { foundIface = iface.interfaceNumber; foundEp = ep.endpointNumber; break; }
+        }
+        if (foundEp !== null) break;
+      }
+      if (foundEp === null) throw new Error("لم يُعثر على منفذ طباعة Bulk OUT في جهاز USB المختار");
+      await _usbDevice.claimInterface(foundIface);
+      _usbOutEndpoint = foundEp;
+    }
+    const data = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+    for (let i = 0; i < data.length; i += 512) {
+      await _usbDevice.transferOut(_usbOutEndpoint, data.slice(i, i + 512));
+    }
+  }
+
+  /* مولد أوامر TSPL / TSPL2 القياسي لطابعات ملصقات الباركود الحرارية (Xprinter / TSC / Zebra TSPL) */
+  function buildTsplBarcodeLabelBytesV15(opts){
+    const size = ((S.settings.printer || {}).labelSize === "40x30") ? [40, 30] : [50, 30];
+    const cleanCode = String(opts.code || "0000").replace(/[^A-Za-z0-9\-]/g, "") || "ITEM";
+    const titleAscii = String(opts.title || "").replace(/[^\x20-\x7E]/g, " ").replace(/"/g, " ").trim().slice(0, 28);
+    const priceLine = String(opts.priceText || "").replace(/["\r\n]/g, " ");
+    const cmds = [
+      "SIZE " + size[0] + " mm, " + size[1] + " mm",
+      "GAP 2 mm, 0 mm",
+      "DIRECTION 1",
+      "CLS",
+      'TEXT 20,18,"3",0,1,1,"' + (titleAscii || "ABU TAMIM ERP") + '"',
+      'BARCODE 20,52,"128",68,1,0,2,2,"' + cleanCode + '"',
+      priceLine ? ('TEXT 20,155,"3",0,1,1,"' + priceLine + '"') : "",
+      "PRINT 1,1",
+      ""
+    ].filter(Boolean).join("\r\n");
+    return new TextEncoder().encode(cmds);
+  }
+
+  window.directPrintTsplLabelV15 = async function(code, title, priceText){
+    try {
+      const bytes = buildTsplBarcodeLabelBytesV15({ code, title, priceText });
+      const pr = S.settings.printer || {};
+      if (pr.transport === "webusb") {
+        await usbWriteRawBytesV15(bytes);
+      } else if (window.AndroidBridge && typeof AndroidBridge.btPrint === "function" && pr.address) {
+        let bin = ""; bytes.forEach(b => { bin += String.fromCharCode(b); });
+        const res = AndroidBridge.btPrint(pr.address, btoa(bin));
+        if (res !== "ok") throw new Error(res);
+      } else if (navigator.usb) {
+        await usbWriteRawBytesV15(bytes);
+      } else {
+        throw new Error("اختر طابعة بلوتوث مقترنة أو طابعة WebUSB أولاً");
+      }
+      toast("🏷️ أُرسل ملصق الباركود TSPL مباشرةً للطابعة");
+    } catch (e) {
+      toast("⚠️ " + (e.message || "تعذر الإرسال المباشر للملصق"));
+    }
+  };
+
+  window.directUsbPrintInvoiceV15 = async function(saleId){
+    const s = (S.sales || []).find(x => x.id === saleId); if (!s) return;
+    const pr = S.settings.printer || {};
+    if (pr.transport !== "webusb" && typeof window.btPrintSale === "function") {
+      return window.btPrintSale(saleId);
+    }
+    try {
+      const txt = invoiceText(s) + "\n\n\n";
+      const init = new Uint8Array([0x1B, 0x40]);
+      const body = new TextEncoder().encode(txt);
+      const cut = new Uint8Array(pr.autoDrawer ? [0x1B, 0x70, 0x00, 0x19, 0xFA, 0x1D, 0x56, 0x42, 0x00] : [0x1D, 0x56, 0x42, 0x00]);
+      const merged = new Uint8Array(init.length + body.length + cut.length);
+      merged.set(init, 0); merged.set(body, init.length); merged.set(cut, init.length + body.length);
+      await usbWriteRawBytesV15(merged);
+      toast("🖨️ طُبعت الفاتورة مباشرةً عبر USB" + (pr.autoDrawer ? " وفُتح الدرج" : ""));
+    } catch (e) {
+      toast("⚠️ تعذرت طباعة WebUSB: " + e.message);
+    }
+  };
+
+  const _v14OpenPrinterSettings = window.openPrinterSettings;
+  window.openPrinterSettings = function(){
+    if (typeof _v14OpenPrinterSettings === "function") _v14OpenPrinterSettings();
+    const box = $("modalBox"); if (!box) return;
+    const pr = S.settings.printer || {};
+    const ext = document.createElement("div");
+    ext.className = "card"; ext.style.background = "var(--bg)"; ext.style.marginTop = "10px";
+    ext.innerHTML = "<b>🔌 ترقية الطباعة المباشرة (v15 — WebUSB & TSPL Labels):</b>" +
+      "<div class='grid2' style='margin-top:6px'><div><label>منفذ الاتصال المباشر</label><select id='pr_transport' onchange=\"S.settings.printer.transport=this.value;save()\">" +
+      "<option value='bluetooth'" + (pr.transport !== "webusb" ? " selected" : "") + ">Bluetooth ESC/POS</option>" +
+      "<option value='webusb'" + (pr.transport === "webusb" ? " selected" : "") + ">كابل مباشر WebUSB (حراري + TSPL)</option></select></div>" +
+      "<div><label>مقاس ملصق الباركود TSPL</label><select onchange=\"S.settings.printer.labelSize=this.value;save()\">" +
+      "<option value='50x30'" + (pr.labelSize !== "40x30" ? " selected" : "") + ">50 × 30 mm</option>" +
+      "<option value='40x30'" + (pr.labelSize === "40x30" ? " selected" : "") + ">40 × 30 mm</option></select></div></div>" +
+      "<button class='btn sec block' onclick=\"directPrintTsplLabelV15('ATM-V15-TEST','ABU TAMIM ERP','PRICE: 100')\">🏷️ اختبار طباعة ملصق باركود TSPL مباشر</button>";
+    box.appendChild(ext);
+  };
+
+  /* حقن زر الطباعة الحرارية المباشرة وطباعة TSPL داخل الفاتورة وملصقات الباركود */
+  const _v14ShowInvoice = showInvoice;
+  showInvoice = function(id){
+    _v14ShowInvoice(id);
+    const box = $("modalBox");
+    if (box && !$("v15DirectThermalBtn")) {
+      const b = document.createElement("button");
+      b.id = "v15DirectThermalBtn";
+      b.className = "btn ok block";
+      b.style.marginTop = "8px";
+      b.innerHTML = "⚡ طباعة حرارية مباشرة (Bluetooth / USB بدون معاينة)";
+      b.onclick = () => directUsbPrintInvoiceV15(id);
+      box.insertBefore(b, box.lastElementChild);
+    }
+  };
+
+  const _v14ShowProdLbl = window.showProductBarcodeLabel;
+  if (typeof _v14ShowProdLbl === "function") {
+    window.showProductBarcodeLabel = function(pid){
+      _v14ShowProdLbl(pid);
+      const p = prodById(pid), box = $("modalBox");
+      if (p && box && !$("v15TsplProdBtn")) {
+        const code = (p.sku && p.sku.trim()) ? p.sku.trim() : p.id.slice(-8).toUpperCase();
+        const b = document.createElement("button");
+        b.id = "v15TsplProdBtn";
+        b.className = "btn ok block";
+        b.style.marginTop = "8px";
+        b.innerHTML = "🏷️ طباعة ملصق TSPL مباشر على طابعة الباركود";
+        b.onclick = () => directPrintTsplLabelV15(code, p.name, p.price + " " + p.currency);
+        box.appendChild(b);
+      }
+    };
+  }
+
+  /* ==================== ٨. تفكيك الأجهزة التالفة إلى قطع غيار خلع أصلية (Module #3 — Device Harvesting) ==================== */
+  window.addHarvestDraftLineV15 = function(){
+    F.harvestPartsDraft = F.harvestPartsDraft || [];
+    F.harvestPartsDraft.push({ name: "", price: "" });
+    render();
+  };
+
+  window.executeDeviceHarvestV15 = function(){
+    if (isReadOnlyV15()) return;
+    const srcProd = prodById(val("hrv_prod"));
+    if (!srcProd || prodQty(srcProd) <= 0) return toast("اختر جهازاً متوفراً في المخزون لتفكيكه");
+    const chosenImei = srcProd.track === "imei" ? val("hrv_imei") : "";
+    if (srcProd.track === "imei" && !chosenImei) return toast("اختر رقم IMEI للجهاز المراد تفكيكه");
+    const compatModel = val("hrv_model") || srcProd.name.replace(/\(مستعمل\)/g, "").trim();
+
+    const rawLines = [];
+    (F.harvestPartsDraft || []).forEach((_, idx) => {
+      const nm = val("hrv_pn_" + idx);
+      const pr = round2(num("hrv_pp_" + idx));
+      if (nm && pr > 0) rawLines.push({ name: nm, salePrice: pr });
+    });
+    if (!rawLines.length) return toast("أدخل قطعة غيار مستخرجة واحدة على الأقل مع سعر بيعها التقديري");
+
+    const sourceCost = round2(parseNum(srcProd.cost));
+    const totalEstRetail = round2(rawLines.reduce((s, l) => s + l.salePrice, 0));
+    let allocatedSum = 0;
+    const allocatedParts = rawLines.map((l, idx) => {
+      const unitCost = (idx === rawLines.length - 1)
+        ? round2(Math.max(0, sourceCost - allocatedSum))
+        : Math.min(round2(Math.max(0, sourceCost - allocatedSum)),
+            totalEstRetail > 0 ? round2(sourceCost * (l.salePrice / totalEstRetail)) : round2(sourceCost / rawLines.length));
+      allocatedSum = round2(allocatedSum + unitCost);
+      return { name: l.name + " — " + compatModel, salePrice: l.salePrice, allocatedCost: unitCost };
+    });
+
+    /* ١. خصم الجهاز المفكك من مخزون الأجهزة */
+    if (srcProd.track === "imei") {
+      srcProd.imeis = (srcProd.imeis || []).filter(x => x !== chosenImei);
+      if (srcProd.imeiDates) delete srcProd.imeiDates[chosenImei];
+    } else {
+      srcProd.qty = Math.max(0, parseNum(srcProd.qty) - 1);
+    }
+
+    /* ٢. إدخال القطع المستخرجة في المخزون كقطع غيار خلع أصلية متوافقة مع الموديل */
+    if (S.productCategories.indexOf("قطع غيار") < 0) S.productCategories.push("قطع غيار");
+    allocatedParts.forEach(ap => {
+      const p = {
+        id: uid("pr"), name: ap.name, sku: "", category: "قطع غيار",
+        price: ap.salePrice, cost: ap.allocatedCost, currency: srcProd.currency,
+        warehouseId: srcProd.warehouseId || (S.warehouses[0] && S.warehouses[0].id) || "wh_main",
+        track: "qty", qty: 1, imeis: [], isSparePart: true,
+        partGrade: "خلع أصلي", compatibleModels: [compatModel], shelfLocation: val("hrv_shelf") || "قسم الخلع",
+        createdAtDate: todayStr()
+      };
+      S.products.unshift(p);
+    });
+
+    S.seq.harvest = (parseNum(S.seq.harvest) || 0) + 1;
+    const hrv = {
+      id: uid("hrv"), number: "HRV-" + S.seq.harvest, date: todayStr(),
+      sourceProductId: srcProd.id, sourceDeviceName: srcProd.name, sourceImei: chosenImei,
+      sourceCost, currency: srcProd.currency, compatibleModel: compatModel,
+      parts: allocatedParts, notes: val("hrv_notes")
+    };
+    S.deviceHarvests.unshift(hrv);
+    if (window.__atmLogAudit) window.__atmLogAudit("تفكيك جهاز لقطع خلع", hrv.number + " — " + srcProd.name + (chosenImei ? " IMEI:" + chosenImei : ""));
+    save(); render();
+    toast("🔩 تم تفكيك الجهاز (" + hrv.number + ") وإدخال " + allocatedParts.length + " قطع خلع أصلية للمخزون بتوزيع تكلفة متوازن ١٠٠٪");
+  };
+
+  /* ربط الأجهزة المفككة بسجل وفاحص IMEI حتى يظهر تاريخها بوضوح */
+  const _v14LookupImei = lookupImei;
+  lookupImei = function(state, query, today){
+    const res = _v14LookupImei(state, query, today);
+    const q = normImei(query);
+    if (!q) return res;
+    const hrv = (state.deviceHarvests || []).find(h => normImei(h.sourceImei) === q);
+    if (hrv) {
+      res.found = true;
+      res.productName = res.productName || hrv.sourceDeviceName;
+      if (!res.inStock.length) res.status = "مفكّك لقطع غيار خلع (" + hrv.number + ")";
+      res.harvestInfo = hrv;
+    }
+    return res;
+  };
+
+  function vDeviceHarvest(){
+    const avail = (S.products || []).filter(p => prodQty(p) > 0 && !p.isSparePart);
+    const selProd = avail[0] || null;
+    const list = S.deviceHarvests || [];
+
+    let h = "<div class='view-toolbar'><h2 style='margin:0'>🔩 تفكيك الأجهزة التالفة إلى قطع غيار خلع أصلية (Harvesting)</h2>" +
+      "<button class='btn sec sm' onclick=\"go('spare_parts')\">🔩 مصفوفة قطع الغيار</button></div>" +
+      "<p class='sub'>يحوّل أي جهاز تالف البورد أو مستعمل إلى قطع غيار خلع أصلية مفردة في المخزون، مع <b>توزيع تكلفة الجهاز الدفترية نسبياً وبدقة السنت</b> على القطع المستخرجة دون أي خلل في تقييم المخزون.</p>";
+
+    if (!isReadOnlyV15()) {
+      h += "<div class='card'><h3>١) الجهاز المصدر المراد تفكيكه</h3>" +
+        (!avail.length ? emptyBox("📱", "لا توجد أجهزة متوفرة حالياً في المخزون لتفكيكها") :
+          "<div class='grid2'><div><label>اختر الجهاز من المخزون *</label><select id='hrv_prod' onchange=\"const p=prodById(this.value);if(p&&$('hrv_imei_w')){$('hrv_imei_w').innerHTML=p.track==='imei'?'<label>رقم IMEI</label><select id=hrv_imei>'+(p.imeis||[]).map(x=>'<option>'+esc(x)+'</option>').join('')+'</select>':'';}\">" +
+          avail.map(p => "<option value='" + esc(p.id) + "'>" + esc(p.name) + " — التكلفة الدفترية: " + money(p.cost, p.currency) + " (متوفر: " + prodQty(p) + ")</option>").join("") + "</select></div>" +
+          "<div id='hrv_imei_w'>" + (selProd && selProd.track === "imei" ? "<label>رقم IMEI *</label><select id='hrv_imei'>" + (selProd.imeis || []).map(x => "<option>" + esc(x) + "</option>").join("") + "</select>" : "") + "</div></div>" +
+          "<div class='grid2'><div><label>الموديل المتوافق للقطع المستخرجة</label><input id='hrv_model' placeholder='مثال: iPhone 13 Pro'></div>" +
+          "<div><label>موقع الدرج / الرف للقطع</label><input id='hrv_shelf' value='درج خلع وكالة'></div></div>" +
+          "<h3>٢) القطع السليمة المستخرجة وسعر بيعها التقديري</h3>" +
+          (F.harvestPartsDraft || []).map((ln, i) =>
+            "<div class='grid2'><input id='hrv_pn_" + i + "' value='" + esc(ln.name) + "' placeholder='اسم القطعة (مثال: شاشة خلع أصلية)' oninput=\"F.harvestPartsDraft[" + i + "].name=this.value\">" +
+            "<input id='hrv_pp_" + i + "' inputmode='decimal' value='" + esc(ln.price) + "' placeholder='سعر البيع المتوقع' oninput=\"F.harvestPartsDraft[" + i + "].price=this.value\"></div>"
+          ).join("") +
+          "<button class='btn sec sm' style='margin-bottom:10px' onclick='addHarvestDraftLineV15()'>➕ سطر قطعة إضافية</button>" +
+          "<label>ملاحظة الفك</label><input id='hrv_notes' placeholder='سبب التفكيك (بورد تالف / iCloud / شاسيه مكسور...)'>" +
+          "<button class='btn ok block' onclick='executeDeviceHarvestV15()'>🔩 اعتماد التفكيك وتوزيع التكلفة وإدخال القطع للمخزون</button>") +
+        "</div>";
+    }
+
+    h += "<h3>📜 سجل عمليات التفكيك السابقة (" + list.length + ")</h3><div class='card'>" +
+      (!list.length ? emptyBox("🔩", "لا عمليات تفكيك مسجلة بعد") :
+        list.map(hr => "<div class='item'><div class='grow'><b>" + esc(hr.number) + " — " + esc(hr.sourceDeviceName) + "</b>" +
+          (hr.sourceImei ? " <code>IMEI: " + esc(hr.sourceImei) + "</code>" : "") +
+          "<div class='sub'>" + esc(hr.date) + " • التكلفة الموزعة: <b>" + money(hr.sourceCost, hr.currency) + "</b><br>" +
+          "القطع المستخرجة: " + (hr.parts || []).map(pt => esc(pt.name) + " (تكلفة: " + fmt(pt.allocatedCost) + " / بيع: " + fmt(pt.salePrice) + ")").join(" • ") + "</div></div></div>").join("")) + "</div>";
+    return h;
+  }
+
+  /* ==================== ٩. الصيانة الخارجية بالباطن مع الورش الشريكة (Module #4 — Outsourced Lab Repairs) ==================== */
+  window.openPartnerLabModalV15 = function(){
+    if (isReadOnlyV15()) return;
+    openModal("🏭 إضافة ورشة شريكة للصيانة بالباطن",
+      "<label>اسم الورشة الشريكة / المختبر *</label><input id='plb_name' placeholder='مثال: مختبر الدقة للمعالجات والليزر'>" +
+      "<div class='grid2'><div><label>التخصص</label><input id='plb_spec' placeholder='معالجات CPU / ليزر ظهر / سواكت'></div>" +
+      "<div><label>الهاتف / واتساب</label><input id='plb_ph' inputmode='tel'></div></div>" +
+      "<button class='btn ok block' onclick=\"if(!val('plb_name'))return toast('أدخل اسم الورشة');S.partnerLabs.unshift({id:uid('plb'),name:val('plb_name'),specialty:val('plb_spec'),phone:val('plb_ph')});save();closeModal();render();toast('🏭 أُضيفت الورشة الشريكة')\">💾 حفظ الورشة الشريكة</button>");
+  };
+
+  window.openOutsourceDispatchModalV15 = function(){
+    if (isReadOnlyV15()) return;
+    const openTks = (S.tickets || []).filter(t => TICKET_TERMINAL.indexOf(t.status) < 0);
+    if (!openTks.length) return toast("افتح تذكرة صيانة للعميل أولاً لإرسالها لورشة شريكة");
+    if (!(S.partnerLabs || []).length) return openPartnerLabModalV15();
+    openModal("📤 إرسال جهاز صيانة بالباطن لورشة شريكة",
+      "<label>تذكرة الصيانة المرتبطة *</label><select id='out_tk'>" +
+      openTks.map(t => "<option value='" + esc(t.id) + "'>" + esc(t.number) + " — " + esc(t.device) + " (" + esc(t.customerName) + " — سعرنا للعميل: " + money(t.cost, t.currency) + ")</option>").join("") + "</select>" +
+      "<label>الورشة الشريكة المستلمة *</label><select id='out_lab'>" +
+      S.partnerLabs.map(l => "<option value='" + esc(l.id) + "'>" + esc(l.name) + (l.specialty ? " — " + esc(l.specialty) : "") + "</option>").join("") + "</select>" +
+      "<div class='grid2'><div><label>تكلفة الورشة الشريكة علينا *</label><input id='out_cost' inputmode='decimal' value='0'></div>" +
+      "<div><label>موعد العودة المتوقع</label><input id='out_due' type='date' value='" + addDaysV15(todayStr(), 2) + "'></div></div>" +
+      "<label>العمل المطلوب من الورشة الشريكة</label><input id='out_task' placeholder='مثال: شبلنة معالج / تخطي شورت بورد'>" +
+      "<button class='btn ok block' onclick='saveOutsourceDispatchV15()'>📤 تسجيل الإرسال للورشة الشريكة</button>");
+  };
+
+  window.saveOutsourceDispatchV15 = function(){
+    const tk = S.tickets.find(t => t.id === val("out_tk"));
+    const lab = (S.partnerLabs || []).find(l => l.id === val("out_lab"));
+    if (!tk || !lab) return toast("اختر التذكرة والورشة الشريكة");
+    if ((S.outsourcedRepairs || []).some(o => o.ticketId === tk.id && !o.qcPassed)) {
+      return toast("هذه التذكرة مسجلة لدى ورشة شريكة ولم تجتز QC بعد — لا إرسال مكرر");
+    }
+    S.seq.outsourced = (parseNum(S.seq.outsourced) || 0) + 1;
+    const rec = {
+      id: uid("out"), number: "OUT-" + S.seq.outsourced,
+      ticketId: tk.id, ticketNumber: tk.number, device: tk.device, customerName: tk.customerName,
+      customerPrice: parseNum(tk.cost), currency: tk.currency,
+      labId: lab.id, labName: lab.name, labPhone: lab.phone || "",
+      labCost: Math.max(0, round2(num("out_cost"))),
+      taskDesc: val("out_task"), sentDate: todayStr(), expectedDate: val("out_due"),
+      status: "لدى الورشة الشريكة", qcPassed: false
+    };
+    S.outsourcedRepairs.unshift(rec);
+    tk.status = "قيد الإصلاح";
+    save(); closeModal(); render();
+    toast("📤 أُرسلت التذكرة " + tk.number + " إلى «" + lab.name + "» برقم متابعة " + rec.number);
+  };
+
+  window.openReceiveOutsourcedQcModalV15 = function(outId){
+    if (isReadOnlyV15()) return;
+    const o = (S.outsourcedRepairs || []).find(x => x.id === outId); if (!o) return;
+    openModal("✅ استلام الجهاز من الورشة الشريكة وفحص الجودة — " + o.number,
+      "<p class='sub'>التذكرة: <b>" + esc(o.ticketNumber) + " (" + esc(o.device) + ")</b> • الورشة: <b>" + esc(o.labName) + "</b></p>" +
+      "<label>التكلفة النهائية المعتمدة للورشة الشريكة (" + curLabel(o.currency) + ")</label><input id='oqc_cost' inputmode='decimal' value='" + o.labCost + "'>" +
+      "<label>نتيجة فحص الجودة الداخلي (QC) *</label><select id='oqc_res'><option value='pass'>✅ ناجح ومطابق — جاهز لتسليم العميل</option><option value='fail'>❌ تعذّر الإصلاح لدى الورشة (بدون تكلفة)</option></select>" +
+      "<label>طريقة سداد الورشة الشريكة</label><select id='oqc_pay' onchange=\"$('oqc_acc_w').style.display=this.value==='cash'?'block':'none'\"><option value='debt'>تسجيل في ذمة الورشة الشريكة (آجل)</option><option value='cash'>سداد نقدي فوري من حساب</option></select>" +
+      "<div id='oqc_acc_w' style='display:none'><label>حساب الدفع (" + curLabel(o.currency) + ")</label><select id='oqc_acc'>" + accOptions(o.currency) + "</select></div>" +
+      "<button class='btn ok block' onclick=\"confirmReceiveOutsourcedQcV15('" + o.id + "')\">✅ اعتماد فحص الجودة وترحيل التكلفة</button>");
+  };
+
+  window.confirmReceiveOutsourcedQcV15 = function(outId){
+    if (isFiscalLockedV15(todayStr())) return toast("🔒 الفترة المالية مقفلة");
+    const o = (S.outsourcedRepairs || []).find(x => x.id === outId); if (!o || o.qcPassed) return;
+    const res = val("oqc_res");
+    const finalCost = res === "fail" ? 0 : Math.max(0, round2(num("oqc_cost")));
+    if (res !== "fail" && finalCost > 0 && val("oqc_pay") === "cash") {
+      const acc0 = S.accounts.find(a => a.id === val("oqc_acc"));
+      if (!acc0 || acc0.currency !== o.currency) return toast("اختر حساب دفع بعملة " + curLabel(o.currency));
+    }
+    const tk = S.tickets.find(t => t.id === o.ticketId);
+    o.labCost = finalCost;
+    o.returnedDate = todayStr();
+
+    if (res === "fail") {
+      o.status = "أُعيد دون إصلاح";
+      o.qcPassed = true;
+      if (tk) tk.status = "تعذّر الإصلاح";
+      save(); closeModal(); render();
+      return toast("سُجلت عودة الجهاز دون إصلاح");
+    }
+
+    const payMode = val("oqc_pay");
+    const desc = "تكلفة صيانة خارجية بالباطن " + o.number + " (" + o.ticketNumber + ") — " + o.labName;
+    if (finalCost > 0) {
+      if (payMode === "cash") {
+        const acc = S.accounts.find(a => a.id === val("oqc_acc"));
+        if (!acc || acc.currency !== o.currency) return toast("اختر حساب دفع بعملة " + curLabel(o.currency));
+        addTx({ type: "expense", category: "أخرى", amount: finalCost, currency: o.currency, accountId: acc.id, notes: desc });
+        addJournal(todayStr(), desc, o.currency, [
+          { account: "مصروفات — صيانة خارجية بالباطن", debit: finalCost, credit: 0 },
+          { account: cashAccountName(acc.id), debit: 0, credit: finalCost }
+        ]);
+      } else {
+        if (!S.suppliers.some(s => s.name === o.labName)) {
+          S.suppliers.unshift({ id: uid("su"), name: o.labName, phone: o.labPhone || "", notes: "ورشة صيانة شريكة بالباطن" });
+        }
+        S.debts.unshift({ id: uid("debt"), direction: "byUs", partyName: o.labName, phone: o.labPhone || "", amount: finalCost, currency: o.currency, dueDate: "", notes: desc, date: todayStr() });
+        addJournal(todayStr(), desc, o.currency, [
+          { account: "مصروفات — صيانة خارجية بالباطن", debit: finalCost, credit: 0 },
+          { account: "ذمم موردين", debit: 0, credit: finalCost }
+        ]);
+      }
+    }
+    o.qcPassed = true;
+    o.status = "مستلم واجتاز QC ✓";
+    if (tk) tk.status = "جاهز للاستلام";
+    save(); closeModal(); render();
+    toast("✅ اجتاز الجهاز فحص الجودة وحُوّلت التذكرة لـ «جاهز للاستلام»");
+  };
+
+  /* بوابة حماية: منع تسليم تذكرة صيانة للعميل ما دامت في ورشة خارجية ولم تجتز فحص الجودة QC */
+  const _v14ApplyTicketStatus = applyTicketStatus;
+  applyTicketStatus = function(id, st){
+    if (st === "تم التسليم") {
+      const pendingOut = (S.outsourcedRepairs || []).find(o => o.ticketId === id && !o.qcPassed);
+      if (pendingOut) return toast("🛑 لا يمكن تسليم الجهاز قبل استلامه واجتياز فحص الجودة من الورشة الشريكة (" + pendingOut.labName + ")");
+    }
+    return _v14ApplyTicketStatus(id, st);
+  };
+  const _v14ConfirmDeliver = window.confirmDeliverTicket;
+  if (typeof _v14ConfirmDeliver === "function") {
+    window.confirmDeliverTicket = function(id){
+      const pendingOut = (S.outsourcedRepairs || []).find(o => o.ticketId === id && !o.qcPassed);
+      if (pendingOut) return toast("🛑 الجهاز لا يزال مسجلاً لدى الورشة الشريكة (" + pendingOut.labName + ") ولم يجتز QC بعد!");
+      return _v14ConfirmDeliver(id);
+    };
+  }
+
+  function vOutsourcedRepairs(){
+    const labs = S.partnerLabs || [];
+    const list = S.outsourcedRepairs || [];
+    let h = "<div class='view-toolbar'><h2 style='margin:0'>🏭 الصيانة الخارجية بالباطن مع الورش الشريكة</h2>" +
+      (!isReadOnlyV15() ? "<div class='row keep2' style='flex:0 0 auto'><button class='btn sm' onclick='openOutsourceDispatchModalV15()'>📤 إرسال تذكرة لورشة</button>" +
+      "<button class='btn sec sm' onclick='openPartnerLabModalV15()'>➕ ورشة شريكة (" + labs.length + ")</button></div>" : "") + "</div>" +
+      "<p class='sub'>يتتبع الأجهزة المرسلة للمختبرات الشريكة، يحسب هامش ربح المحل الصافي، يمنع التسليم قبل فحص الجودة عند العودة، ويرحّل مستحقات الورش محاسبياً.</p>";
+
+    h += "<div class='card'>" + (!list.length ? emptyBox("🏭", "لا توجد تذاكر مرسلة لورش خارجية بعد") :
+      list.map(o => {
+        const netMargin = round2(parseNum(o.customerPrice) - parseNum(o.labCost));
+        return "<div class='item'><div class='grow'><b>" + esc(o.number) + " — تذكرة " + esc(o.ticketNumber) + " (" + esc(o.device) + ")</b> " +
+          "<span class='badge " + (o.qcPassed ? "ok" : "warn") + "'>" + esc(o.status) + "</span>" +
+          "<div class='sub'>الورشة الشريكة: <b>" + esc(o.labName) + "</b> • الإرسال: " + esc(o.sentDate) + (o.expectedDate ? " • المتوقع: " + esc(o.expectedDate) : "") +
+          (o.taskDesc ? "<br>العمل المطلوب: " + esc(o.taskDesc) : "") +
+          "<br>سعر العميل: " + money(o.customerPrice, o.currency) + " − تكلفة الورشة: " + money(o.labCost, o.currency) + " = هامش المحل: <b>" + money(netMargin, o.currency) + "</b></div></div>" +
+          (!o.qcPassed && !isReadOnlyV15() ? "<button class='btn ok sm' onclick=\"openReceiveOutsourcedQcModalV15('" + o.id + "')\">✅ استلام وQC</button>" : "") +
+          "</div>";
+      }).join("")) + "</div>";
+    return h;
+  }
+
+  /* ==================== ١٠. عقود التقسيط القانونية وسندات الأمر وفحص تعثّر الضامن (Module #5) ==================== */
+  function evaluateGuarantorRiskV15(gName, gIdNo, gPhone){
+    const nameLow = String(gName || "").trim().toLowerCase();
+    const idNorm = String(gIdNo || "").trim();
+    const phNorm = String(gPhone || "").replace(/\D/g, "");
+    if (!nameLow && !idNorm) return { ok: true, activeCount: 0, reasons: [] };
+
+    const today = todayStr();
+    const reasons = [];
+    /* ١. هل الضامن نفسه مدين بدين متأخر؟ */
+    const ownOverdue = computeDebts(S).filter(d => d.direction === "toUs" && d.dueDate && d.dueDate < today &&
+      ((nameLow && String(d.party || "").toLowerCase() === nameLow) || (phNorm && String(d.phone || "").replace(/\D/g, "") === phNorm)));
+    if (ownOverdue.length) reasons.push("الضامن نفسه عليه دين شخصي متأخر عن الاستحقاق (" + ownOverdue.length + ")");
+
+    /* ٢. فحص الكفالات النشطة والمتعثرة للضامن */
+    const activeGuarantees = (S.installments || []).filter(pl => pl.status === "نشط" && (
+      (idNorm && pl.guarantorIdNo && pl.guarantorIdNo === idNorm) ||
+      (nameLow && pl.guarantorName && pl.guarantorName.toLowerCase() === nameLow) ||
+      (phNorm && pl.guarantorPhone && String(pl.guarantorPhone).replace(/\D/g, "") === phNorm)
+    ));
+    const defaultedGuarantees = activeGuarantees.filter(pl =>
+      (pl.items || []).some(it => remaining(it.amount, it.paid || 0) > 0 && it.dueDate < today)
+    );
+    if (defaultedGuarantees.length) {
+      reasons.push("الضامن يكفل حالياً عقداً متعثراً متأخر السداد (" + defaultedGuarantees.map(p => p.number).join("، ") + ")");
+    }
+    const maxCap = Math.max(1, parseNum(S.settings.maxGuaranteesPerPerson || 2));
+    if (activeGuarantees.length >= maxCap) {
+      reasons.push("تجاوز سقف الكفالات النشطة المسموح للشخص الواحد (" + activeGuarantees.length + " من أصل " + maxCap + ")");
+    }
+    return { ok: reasons.length === 0, activeCount: activeGuarantees.length, maxCap, reasons };
+  }
+
+  /* توسيع نافذة إنشاء خطة التقسيط بحقول الضامن وفحص الأهلية اللحظي */
+  const _v14OpenInstBuilder = window.openInstallmentBuilder;
+  window.openInstallmentBuilder = function(saleId){
+    _v14OpenInstBuilder(saleId);
+    const notesIn = $("ib_notes");
+    if (!notesIn || $("ib_guar_name")) return;
+    const gBox = document.createElement("div");
+    gBox.className = "card"; gBox.style.background = "var(--bg)";
+    gBox.innerHTML = "<b>⚖️ بيانات الهوية والضامن الكفيل (مع فحص التعثّر التلقائي):</b>" +
+      "<div class='grid2'><div><label>رقم هوية المشتري</label><input id='ib_buyer_id' placeholder='رقم البطاقة / الجواز'></div>" +
+      "<div><label>اسم الضامن الكفيل رباعياً</label><input id='ib_guar_name' oninput='refreshGuarantorGuardV15()' placeholder='اسم الضامن'></div>" +
+      "<div><label>رقم هوية الضامن</label><input id='ib_guar_id' oninput='refreshGuarantorGuardV15()'></div>" +
+      "<div><label>هاتف الضامن</label><input id='ib_guar_ph' inputmode='tel' oninput='refreshGuarantorGuardV15()'></div></div>" +
+      "<div id='ib_guar_guard_msg' class='sub'>أدخل بيانات الضامن لفحص سجل كفالاته وتعثّره آلياً.</div>";
+    notesIn.parentNode.insertBefore(gBox, notesIn);
+  };
+
+  window.refreshGuarantorGuardV15 = function(){
+    const box = $("ib_guar_guard_msg"); if (!box) return;
+    const ev = evaluateGuarantorRiskV15(val("ib_guar_name"), val("ib_guar_id"), val("ib_guar_ph"));
+    if (!val("ib_guar_name") && !val("ib_guar_id")) {
+      box.innerHTML = "أدخل بيانات الضامن لفحص سجل كفالاته آلياً.";
+      return;
+    }
+    box.innerHTML = ev.ok
+      ? "<span style='color:var(--ok);font-weight:800'>✅ الضامن مؤهل للكفالة (كفالاته النشطة الحالية: " + ev.activeCount + " من " + ev.maxCap + ")</span>"
+      : "<span style='color:var(--bad);font-weight:800'>🛑 تنبيه مخاطر ضامن: " + esc(ev.reasons.join(" • ")) + "</span>";
+  };
+
+  const _v14SaveInstPlan = window.saveInstallmentPlan;
+  window.saveInstallmentPlan = function(){
+    const gName = val("ib_guar_name"), gId = val("ib_guar_id"), gPh = val("ib_guar_ph"), bId = val("ib_buyer_id");
+    if (gName || gId) {
+      const ev = evaluateGuarantorRiskV15(gName, gId, gPh);
+      if (!ev.ok && !canAdmV15()) {
+        return toast("🛑 مرفوض: " + ev.reasons[0] + " — يتطلب اعتماد المدير");
+      }
+      if (!ev.ok && window.__atmLogAudit) {
+        window.__atmLogAudit("تجاوز حارس الضامن باعتماد المدير", gName + ": " + ev.reasons.join(" • "));
+      }
+    }
+    const prevLen = (S.installments || []).length;
+    _v14SaveInstPlan();
+    if ((S.installments || []).length > prevLen) {
+      const pl = S.installments[0];
+      pl.buyerIdNo = bId; pl.guarantorName = gName; pl.guarantorIdNo = gId; pl.guarantorPhone = gPh;
+      save(); render();
+    }
+  };
+
+  function bindSignatureCanvasV15(canvasId){
+    const c = $(canvasId); if (!c) return;
+    const ctx = c.getContext("2d");
+    ctx.lineWidth = 2.2; ctx.lineCap = "round"; ctx.strokeStyle = "#0a1f44";
+    let drawing = false;
+    const pos = (ev) => {
+      const r = c.getBoundingClientRect();
+      const pt = ev.touches && ev.touches[0] ? ev.touches[0] : ev;
+      return { x: (pt.clientX - r.left) * (c.width / r.width), y: (pt.clientY - r.top) * (c.height / r.height) };
+    };
+    c.onpointerdown = (ev) => { drawing = true; c.dataset.dirty = "1"; const p = pos(ev); ctx.beginPath(); ctx.moveTo(p.x, p.y); };
+    c.onpointermove = (ev) => { if (!drawing) return; const p = pos(ev); ctx.lineTo(p.x, p.y); ctx.stroke(); };
+    c.onpointerup = () => { drawing = false; };
+    c.onpointerleave = () => { drawing = false; };
+  }
+
+  window.openLegalInstallmentContractModalV15 = function(planId){
+    const pl = (S.installments || []).find(x => x.id === planId); if (!pl) return;
+    const sale = (S.sales || []).find(s => s.id === pl.saleId);
+    const itemsDesc = sale ? (sale.items || []).map(i => i.name + (i.imei ? " [IMEI: " + i.imei + "]" : "") + " ×" + i.qty).join("، ") : ("فاتورة " + pl.saleNumber);
+    const unpaidItems = (pl.items || []).filter(it => remaining(it.amount, it.paid || 0) > 0);
+
+    const contractHtml = bizHeaderHtml() +
+      "<div class='v15-contract-box'>" +
+      "<h3 style='text-align:center;margin:0 0 8px'>📜 عقد بيع بالتقسيط وإقرار كفالة تضامنية (" + esc(pl.number) + ")</h3>" +
+      "<div>إنه في يوم <b>" + esc(pl.createdAt || todayStr()) + "</b> تم الاتفاق بين كل من:</div>" +
+      "<div><b>الطرف الأول (البائع):</b> " + esc(S.settings.name || "المتجر") + (S.settings.phone ? " — هاتف: " + esc(S.settings.phone) : "") + "</div>" +
+      "<div><b>الطرف الثاني (المشتري):</b> " + esc(pl.customerName) + (pl.buyerIdNo ? " — هوية رقم: <b>" + esc(pl.buyerIdNo) + "</b>" : "") + (pl.phone ? " — هاتف: " + esc(pl.phone) : "") + "</div>" +
+      (pl.guarantorName ? "<div><b>الطرف الثالث (الكفيل الضامن الغارم):</b> " + esc(pl.guarantorName) + (pl.guarantorIdNo ? " — هوية رقم: <b>" + esc(pl.guarantorIdNo) + "</b>" : "") + (pl.guarantorPhone ? " — هاتف: " + esc(pl.guarantorPhone) : "") + "</div>" : "") +
+      "<hr style='border:0;border-top:1px solid #cbd5e1;margin:8px 0'>" +
+      "<div><b>البند الأول (المبيع):</b> باع الطرف الأول للطرف الثاني البضاعة الموصوفة في الفاتورة (<b>" + esc(pl.saleNumber) + "</b>) وهي: " + esc(itemsDesc) + " وقد عاينها المشتري واستلمها بحالة سليمة.</div>" +
+      "<div><b>البند الثاني (المديونية والأقساط):</b> يقر المشتري بانشغال ذمته بمبلغ متبقٍّ قدره <b>" + money(pl.totalScheduled, pl.currency) + "</b> يُسدّد على (<b>" + (pl.items || []).length + "</b>) أقساط وفق الجدول وسندات الأمر أدناه، وفي حال التأخر عن سداد قسطين متتاليين تحل باقي الأقساط فوراً.</div>" +
+      (pl.guarantorName ? "<div><b>البند الثالث (الكفالة التضامنية):</b> يكفل الطرف الثالث الضامن الطرف الثاني كفالة حضور وغرم وأداء تضامنية في سداد كافة الأقساط بمواعيدها.</div>" : "") +
+      "<div style='display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:12px;text-align:center'>" +
+      "<div><b>توقيع المشتري</b><br>" + (pl.buyerSig ? "<img src='" + esc(pl.buyerSig) + "' style='max-height:70px'>" : "....................") + "</div>" +
+      "<div><b>توقيع الضامن الكفيل</b><br>" + (pl.guarantorSig ? "<img src='" + esc(pl.guarantorSig) + "' style='max-height:70px'>" : "....................") + "</div></div></div>" +
+
+      "<h3>🧾 سندات لأمر / كمبيالات الأقساط المستحقة (" + unpaidItems.length + ")</h3>" +
+      unpaidItems.map(it =>
+        "<div class='v15-note-ticket'><div style='display:flex;justify-content:space-between'><b>سند لأمر رقم: " + esc(pl.number) + "-S" + it.seq + "</b><b>المبلغ: " + money(remaining(it.amount, it.paid || 0), pl.currency) + "</b></div>" +
+        "<div style='font-size:13px;margin-top:4px'>أتعهد أنا الموقع أدناه <b>" + esc(pl.customerName) + "</b>" + (pl.guarantorName ? " وبكفالة <b>" + esc(pl.guarantorName) + "</b>" : "") +
+        " بأن أدفع بموجب هذا السند بلا قيد أو شرط لأمر <b>" + esc(S.settings.name || "المتجر") + "</b> المبلغ المرقوم أعلاه في تاريخ الاستحقاق: <b>" + esc(it.dueDate) + "</b>.</div></div>"
+      ).join("");
+
+    window._v15LastContractPrint = contractHtml;
+    openModal("📜 العقد القانوني وسندات الأمر — " + pl.number,
+      contractHtml +
+      (!isReadOnlyV15() ? "<div class='card' style='background:var(--bg)'><b>✍️ التوقيع الإلكتروني المباشر على الشاشة:</b>" +
+      "<div class='grid2'><div><label>توقيع المشتري</label><canvas id='v15_bsig' width='260' height='110' class='v15-sig-pad'></canvas></div>" +
+      "<div><label>توقيع الضامن الكفيل</label><canvas id='v15_gsig' width='260' height='110' class='v15-sig-pad'></canvas></div></div>" +
+      "<button class='btn sec sm block' onclick=\"saveInstallmentSignaturesV15('" + pl.id + "')\">💾 حفظ التوقيعين على العقد</button></div>" : "") +
+      "<button class='btn ok block' onclick=\"$('printArea').innerHTML=window._v15LastContractPrint;window.print()\">🖨️ طباعة العقد وسندات الأمر (A4)</button>");
+
+    setTimeout(() => { bindSignatureCanvasV15("v15_bsig"); bindSignatureCanvasV15("v15_gsig"); }, 40);
+  };
+
+  window.saveInstallmentSignaturesV15 = function(planId){
+    const pl = (S.installments || []).find(x => x.id === planId); if (!pl) return;
+    if ($("v15_bsig") && $("v15_bsig").dataset.dirty) pl.buyerSig = $("v15_bsig").toDataURL("image/png");
+    if ($("v15_gsig") && $("v15_gsig").dataset.dirty) pl.guarantorSig = $("v15_gsig").toDataURL("image/png");
+    save(); openLegalInstallmentContractModalV15(planId);
+    toast("✍️ حُفظ التوقيع الإلكتروني على عقد التقسيط");
+  };
+
+  /* ==================== ١١. رادار تآكل أسعار الهواتف وتقادم IMEI (Module #6 — IMEI Aging Radar) ==================== */
+  function stampProductImeiDatesV15(prod, dateStr){
+    if (!prod || prod.track !== "imei") return;
+    prod.imeiDates = prod.imeiDates || {};
+    const dt = dateStr || todayStr();
+    (prod.imeis || []).forEach(im => { if (!prod.imeiDates[im]) prod.imeiDates[im] = dt; });
+  }
+  const _v14SaveProduct = saveProduct;
+  saveProduct = function(id){
+    _v14SaveProduct(id);
+    const p = id ? prodById(id) : S.products[0];
+    if (p) { stampProductImeiDatesV15(p, todayStr()); save(); }
+  };
+  const _v14SavePurchase = savePurchase;
+  savePurchase = function(){
+    const prev = (S.purchases || []).length;
+    _v14SavePurchase();
+    if ((S.purchases || []).length > prev) {
+      const pur = S.purchases[0];
+      (pur.items || []).forEach(it => {
+        const p = prodById(it.productId);
+        if (p && p.track === "imei") {
+          p.imeiDates = p.imeiDates || {};
+          (it.imeis || []).forEach(im => { p.imeiDates[im] = pur.date; });
+        }
+      });
+      save();
+    }
+  };
+
+  function buildImeiAgingListV15(){
+    const today = todayStr();
+    const purDateByImei = {};
+    (S.purchases || []).forEach(pur => {
+      (pur.items || []).forEach(it => (it.imeis || []).forEach(im => { purDateByImei[normImei(im)] = pur.date; }));
+    });
+    (S.buybacks || []).forEach(b => { if (b.imei) purDateByImei[normImei(b.imei)] = b.date; });
+    const purDateByProd = {};
+    (S.purchases || []).forEach(pur => {
+      (pur.items || []).forEach(it => {
+        if (it.productId && (!purDateByProd[it.productId] || pur.date < purDateByProd[it.productId])) purDateByProd[it.productId] = pur.date;
+      });
+    });
+
+    const rows = [];
+    (S.products || []).forEach(p => {
+      if (prodQty(p) <= 0 || p.isSparePart) return;
+      if (p.track === "imei") {
+        (p.imeis || []).forEach(im => {
+          const entryDate = (p.imeiDates && p.imeiDates[im]) || purDateByImei[normImei(im)] || p.createdAtDate || today;
+          const ageDays = daysBetweenV15(entryDate, today);
+          const bucket = ageDays >= 90 ? "90+" : ageDays >= 60 ? "60-89" : ageDays >= 30 ? "30-59" : "0-29";
+          rows.push({ productId: p.id, name: p.name, imei: im, entryDate, ageDays, bucket, cost: parseNum(p.cost), price: parseNum(p.price), minPrice: parseNum(p.minSalePrice), currency: p.currency });
+        });
+      } else {
+        const entryDate = purDateByProd[p.id] || p.createdAtDate || today;
+        const ageDays = daysBetweenV15(entryDate, today);
+        const bucket = ageDays >= 90 ? "90+" : ageDays >= 60 ? "60-89" : ageDays >= 30 ? "30-59" : "0-29";
+        rows.push({ productId: p.id, name: p.name + " (×" + prodQty(p) + ")", imei: "", entryDate, ageDays, bucket, cost: round2(parseNum(p.cost) * prodQty(p)), price: parseNum(p.price), minPrice: parseNum(p.minSalePrice), currency: p.currency });
+      }
+    });
+    return rows.sort((a, b) => b.ageDays - a.ageDays);
+  }
+
+  window.applySafeAgingMarkdownV15 = function(pid, pct){
+    if (isReadOnlyV15()) return;
+    const p = prodById(pid); if (!p) return;
+    const floor = Math.max(parseNum(p.minSalePrice), round2(parseNum(p.cost) * 1.03));
+    const nextPrice = Math.max(floor, round2(parseNum(p.price) * (1 - pct / 100)));
+    p.price = nextPrice;
+    save(); render();
+    toast("🏷️ خُفّض سعر «" + p.name + "» بأمان إلى " + money(nextPrice, p.currency) + " لتسريع دورانه");
+  };
+
+  function vImeiAgingRadar(){
+    const all = buildImeiAgingListV15();
+    const b0 = all.filter(x => x.bucket === "0-29"), b30 = all.filter(x => x.bucket === "30-59"), b60 = all.filter(x => x.bucket === "60-89"), b90 = all.filter(x => x.bucket === "90+");
+    const list = F.agingFilter === "all" ? all : all.filter(x => x.bucket === F.agingFilter);
+    const lockedRisk = totalsByCurrency(b60.concat(b90), x => x.cost, x => x.currency);
+
+    let h = "<div class='view-toolbar'><h2 style='margin:0'>📡 رادار تقادم أرقام IMEI وتآكل أسعار الهواتف</h2>" +
+      "<button class='btn sec sm' onclick=\"go('bundles')\">🎁 عروض الباقات الذكية</button></div>" +
+      "<p class='sub'>يرصد عمر كل جهاز فردي بالـ <code>IMEI</code> في المخزون قبل نزول سعره السوقي، مع إجراءات تصفية محمية التكلفة أو دمج في باقات.</p>";
+
+    h += "<div class='v15-aging-grid'>" +
+      "<div class='v15-bucket-card b-ok' onclick=\"F.agingFilter='0-29';render()\" style='cursor:pointer'><b>🟢 طازج (0–29 يوماً)</b><div style='font-size:22px;font-weight:900'>" + b0.length + " جهاز</div></div>" +
+      "<div class='v15-bucket-card b-warn' onclick=\"F.agingFilter='30-59';render()\" style='cursor:pointer'><b>🟡 متقادم (30–59 يوماً)</b><div style='font-size:22px;font-weight:900'>" + b30.length + " جهاز</div></div>" +
+      "<div class='v15-bucket-card b-hot' onclick=\"F.agingFilter='60-89';render()\" style='cursor:pointer'><b>🟠 خطر تآكل السعر (60–89ي)</b><div style='font-size:22px;font-weight:900'>" + b60.length + " جهاز</div></div>" +
+      "<div class='v15-bucket-card b-bad' onclick=\"F.agingFilter='90+';render()\" style='cursor:pointer'><b>🔴 راكد حرج (90+ يوماً)</b><div style='font-size:22px;font-weight:900'>" + b90.length + " جهاز</div></div></div>";
+
+    h += "<div class='card'><b>💰 رأس المال المجمد في الأجهزة المعرضة لتآكل السعر (60+ يوم):</b> " + esc(moneyLines(lockedRisk)) +
+      (F.agingFilter !== "all" ? " <button class='btn sec sm' style='margin-right:10px' onclick=\"F.agingFilter='all';render()\">عرض الكل</button>" : "") + "</div>";
+
+    h += "<div class='card'><table><tr><th>الجهاز</th><th>IMEI</th><th>تاريخ الدخول</th><th>العمر بالمخزون</th><th>التكلفة</th><th>السعر الحالي</th><th>إجراء تسريع البيع</th></tr>" +
+      (!list.length ? "<tr><td colspan='7'>لا أجهزة مطابقة في هذه الفئة العمرية</td></tr>" :
+        list.slice(0, F.v15ListLimit || 60).map(r =>
+          "<tr><td><b>" + esc(r.name) + "</b></td><td><code>" + esc(r.imei || "كمية") + "</code></td><td>" + esc(r.entryDate) + "</td>" +
+          "<td><span class='badge " + (r.ageDays >= 90 ? "bad" : r.ageDays >= 60 ? "warn" : "ok") + "'>" + r.ageDays + " يوم</span></td>" +
+          "<td>" + ( activeStaffHideCostCheckV15() ? "•••" : fmt(r.cost) ) + "</td><td class='money'>" + money(r.price, r.currency) + "</td>" +
+          "<td>" + (!isReadOnlyV15() && r.ageDays >= 30 ? "<button class='btn warn sm' onclick=\"applySafeAgingMarkdownV15('" + r.productId + "',5)\">🏷️ تخفيض 5%</button>" : "—") + "</td></tr>"
+        ).join("")) + "</table></div>";
+    return h;
+  }
+  function activeStaffHideCostCheckV15(){
+    const st = window.__atmActiveStaff; if (!st) return false;
+    const rp = (S.settings.rolePermissions && S.settings.rolePermissions[st.role]) || {};
+    return !!rp.hideCostPrice;
+  }
+
+  /* ==================== ١٢. عُهدة معدات الورشة واشتراكات بوكسات السوفتوير (Module #7 — Workshop Assets & Box Licenses) ==================== */
+  window.openWorkshopAssetModalV15 = function(kind){
+    if (isReadOnlyV15()) return;
+    const isLic = kind === "license";
+    const techs = (S.staff || []).map(s => s.name);
+    openModal(isLic ? "🔐 إضافة اشتراك بوكس / أداة سوفتوير ومخططات" : "🔬 إضافة معدة ورشة وتوثيق عُهدة فني",
+      "<label>" + (isLic ? "اسم الأداة / البوكس / المخطط *" : "اسم المعدة / الجهاز *") + "</label>" +
+      "<input id='wa_name' placeholder='" + (isLic ? "مثال: UnlockTool / Chimera / Borneo Schematics" : "مثال: ميكروسكوب ثلاثي / هوت إير Quick 861DW") + "'>" +
+      "<div class='grid2'><div><label>السيريال / اسم الحساب</label><input id='wa_sn' placeholder='SN / Username'></div>" +
+      "<div><label>الفني المستلم للعهدة</label><input id='wa_cust' list='v15TechList' placeholder='اسم المهندس'></div></div>" +
+      "<datalist id='v15TechList'>" + techs.map(n => "<option value='" + esc(n) + "'>").join("") + "</datalist>" +
+      "<div class='grid2'><div><label>" + (isLic ? "تكلفة الاشتراك السنوي/الدوري" : "تكلفة الشراء") + "</label><input id='wa_cost' inputmode='decimal' value='0'></div>" +
+      "<div><label>العملة</label><select id='wa_cur'>" + curOptions(S.settings.defaultCurrency) + "</select></div></div>" +
+      (isLic
+        ? "<label>تاريخ انتهاء الاشتراك (للتنبيه قبل ١٤ يوماً) *</label><input id='wa_exp' type='date' value='" + addDaysV15(todayStr(), 365) + "'>"
+        : "<label>العمر الافتراضي بالأشهر (لحساب قيد الإهلاك الاختياري)</label><input id='wa_life' inputmode='numeric' value='36'>") +
+      "<button class='btn ok block' onclick=\"saveWorkshopAssetV15('" + kind + "')\">💾 حفظ في سجل الورشة</button>");
+  };
+
+  window.saveWorkshopAssetV15 = function(kind){
+    const name = val("wa_name"); if (!name) return toast("أدخل الاسم");
+    S.seq.asset = (parseNum(S.seq.asset) || 0) + 1;
+    S.workshopAssets.unshift({
+      id: uid("ast"), number: "AST-" + S.seq.asset, kind, name,
+      serialOrUser: val("wa_sn"), custodian: val("wa_cust"),
+      cost: Math.max(0, round2(num("wa_cost"))), accumulatedDep: 0,
+      currency: val("wa_cur"), acquiredDate: todayStr(),
+      expiryDate: kind === "license" ? val("wa_exp") : "",
+      usefulLifeMonths: kind === "tool" ? Math.max(1, Math.floor(num("wa_life") || 36)) : 0,
+      status: "نشط"
+    });
+    save(); closeModal(); render(); toast("✅ حُفظ السجل في أصول واشتراكات الورشة");
+  };
+
+  window.renewSoftwareBoxLicenseV15 = function(astId){
+    if (isReadOnlyV15() || isFiscalLockedV15(todayStr())) return toast("غير مسموح في وضع القراءة أو فترة مقفلة");
+    const a = (S.workshopAssets || []).find(x => x.id === astId); if (!a) return;
+    const acc = S.accounts.find(x => x.currency === a.currency);
+    if (a.cost > 0 && !acc) return toast("أنشئ حساب صندوق/بنك بعملة " + curLabel(a.currency) + " أولاً");
+    const baseDate = (a.expiryDate && a.expiryDate > todayStr()) ? a.expiryDate : todayStr();
+    a.expiryDate = addDaysV15(baseDate, 365);
+    if (a.cost > 0 && acc) {
+      const desc = "تجديد اشتراك سوفتوير ورشة — " + a.name;
+      addTx({ type: "expense", category: "أخرى", amount: a.cost, currency: a.currency, accountId: acc.id, notes: desc });
+      addJournal(todayStr(), desc, a.currency, [
+        { account: "مصروفات — اشتراكات بوكسات وسوفتوير", debit: a.cost, credit: 0 },
+        { account: cashAccountName(acc.id), debit: 0, credit: a.cost }
+      ]);
+    }
+    save(); render(); toast("🔐 جُدّد اشتراك «" + a.name + "» لمدة سنة حتى " + a.expiryDate);
+  };
+
+  window.postMonthlyToolDepreciationV15 = function(astId){
+    if (isReadOnlyV15() || isFiscalLockedV15(todayStr())) return;
+    const a = (S.workshopAssets || []).find(x => x.id === astId); if (!a || a.cost <= 0) return;
+    const remBook = round2(a.cost - parseNum(a.accumulatedDep));
+    if (remBook <= 0) return toast("هذه المعدة مهلكة دفترياً بالكامل");
+    const monthly = Math.min(remBook, round2(a.cost / Math.max(1, parseNum(a.usefulLifeMonths || 36))));
+    a.accumulatedDep = round2(parseNum(a.accumulatedDep) + monthly);
+    addJournal(todayStr(), "قسط إهلاك شهري معدة ورشة — " + a.name, a.currency, [
+      { account: "مصروفات — إهلاك معدات ورشة", debit: monthly, credit: 0 },
+      { account: "مجمع إهلاك معدات الورشة", debit: 0, credit: monthly }
+    ]);
+    save(); render(); toast("📉 سُجّل قيد إهلاك شهري (" + money(monthly, a.currency) + ")");
+  };
+
+  function vWorkshopAssets(){
+    const tab = F.assetTab || "licenses";
+    const list = (S.workshopAssets || []).filter(a => a.kind === (tab === "licenses" ? "license" : "tool"));
+    const today = todayStr(), soon14 = addDaysV15(today, 14);
+
+    let h = "<div class='view-toolbar'><h2 style='margin:0'>🔬 عُهدة معدات الورشة واشتراكات بوكسات السوفتوير</h2>" +
+      (!isReadOnlyV15() ? "<div class='row keep2' style='flex:0 0 auto'><button class='btn sm' onclick=\"openWorkshopAssetModalV15('license')\">➕ اشتراك بوكس/مخطط</button>" +
+      "<button class='btn sec sm' onclick=\"openWorkshopAssetModalV15('tool')\">➕ عُهدة معدة</button></div>" : "") + "</div>";
+
+    h += "<div class='tabs'>" +
+      "<button class='" + (tab === "licenses" ? "on" : "") + "' onclick=\"F.assetTab='licenses';render()\">🔐 بوكسات واشتراكات السوفتوير</button>" +
+      "<button class='" + (tab === "tools" ? "on" : "") + "' onclick=\"F.assetTab='tools';render()\">🔬 معدات وعُهد الفنيين</button></div>";
+
+    h += "<div class='card'>" + (!list.length ? emptyBox("🔬", "لا سجلات مضافة في هذا التبويب بعد") :
+      list.map(a => {
+        if (a.kind === "license") {
+          const stCls = !a.expiryDate ? "blue" : a.expiryDate < today ? "bad" : a.expiryDate <= soon14 ? "warn" : "ok";
+          const stTxt = !a.expiryDate ? "دائم" : a.expiryDate < today ? "منتهي (" + a.expiryDate + ")" : a.expiryDate <= soon14 ? "ينتهي قريباً (" + a.expiryDate + ")" : "سارٍ حتى " + a.expiryDate;
+          return "<div class='item'><div class='grow'><b>🔐 " + esc(a.name) + "</b> <span class='badge " + stCls + "'>" + esc(stTxt) + "</span>" +
+            "<div class='sub'>الحساب/السيريال: <code>" + esc(a.serialOrUser || "—") + "</code> • عُهدة: <b>" + esc(a.custodian || "الورشة") + "</b> • التجديد: " + money(a.cost, a.currency) + "</div></div>" +
+            (!isReadOnlyV15() ? "<button class='btn ok sm' onclick=\"renewSoftwareBoxLicenseV15('" + a.id + "')\">🔄 تجديد سنة</button>" : "") + "</div>";
+        }
+        const netBook = round2(a.cost - parseNum(a.accumulatedDep));
+        return "<div class='item'><div class='grow'><b>🔬 " + esc(a.name) + "</b> <span class='badge blue'>عُهدة: " + esc(a.custodian || "عام") + "</span>" +
+          "<div class='sub'>SN: <code>" + esc(a.serialOrUser || "—") + "</code> • التكلفة: " + money(a.cost, a.currency) + " • القيمة الدفترية الصافية: <b>" + money(netBook, a.currency) + "</b></div></div>" +
+          (!isReadOnlyV15() && netBook > 0 ? "<button class='btn sec sm' onclick=\"postMonthlyToolDepreciationV15('" + a.id + "')\">📉 إهلاك شهر</button>" : "") + "</div>";
+      }).join("")) + "</div>";
+    return h;
+  }
+
+  /* ==================== ١٣. وضع المندوب الميداني وتحصيل الجملة أوفلاين (Module #8 — Field Van-Sales & Collection) ==================== */
+  window.openNewVanTripModalV15 = function(){
+    if (isReadOnlyV15()) return;
+    const avail = (S.products || []).filter(p => prodQty(p) > 0 && !p.isVirtualVanStock);
+    openModal("🚐 فتح رحلة مندوب توزيع وتحصيل ميداني (Van-Sales)",
+      "<div class='grid2'><div><label>اسم المندوب *</label><input id='van_rep' placeholder='اسم مندوب الجملة'></div>" +
+      "<div><label>خط السير / المنطقة</label><input id='van_route' placeholder='مثال: خط شارع تعز — المحلات'></div></div>" +
+      "<label>تحميل بضاعة من المستودع في عُهدة سيارة المندوب (اختياري — يمكن فتح رحلة تحصيل فقط)</label>" +
+      "<select id='van_prod'><option value=''>— رحلة تحصيل ذمم فقط بدون بضاعة —</option>" +
+      avail.map(p => "<option value='" + esc(p.id) + "'>" + esc(p.name) + " (متوفر: " + prodQty(p) + " — جملة: " + money(p.priceWholesale || p.price, p.currency) + ")</option>").join("") + "</select>" +
+      "<label>الكمية المحمّلة مع المندوب</label><input id='van_qty' inputmode='numeric' value='1'>" +
+      "<button class='btn ok block' onclick='startNewVanTripV15()'>🚐 بدء الرحلة وتحميل العُهدة</button>");
+  };
+
+  window.startNewVanTripV15 = function(){
+    const rep = val("van_rep"); if (!rep) return toast("أدخل اسم المندوب");
+    let vanWh = (S.warehouses || []).find(w => w.name === "مستودع عهدة مندوب ميداني");
+    if (!vanWh) { vanWh = { id: uid("wh"), name: "مستودع عهدة مندوب ميداني" }; S.warehouses.push(vanWh); }
+
+    const loadedItems = [];
+    const src = prodById(val("van_prod"));
+    if (src) {
+      const q = Math.max(1, Math.floor(num("van_qty")));
+      if (q > prodQty(src)) return toast("الكمية أكبر من المتوفر بالمخزون");
+      let movedImeis = [];
+      if (src.track === "imei") { movedImeis = (src.imeis || []).slice(0, q); src.imeis = (src.imeis || []).slice(q); }
+      else { src.qty = parseNum(src.qty) - q; }
+
+      const vanProd = {
+        id: uid("pr"), name: src.name + " [عهدة " + rep + "]", baseProductId: src.id,
+        sku: src.sku || "", category: src.category, price: src.priceWholesale > 0 ? src.priceWholesale : src.price,
+        priceWholesale: src.priceWholesale, cost: src.cost, currency: src.currency,
+        warehouseId: vanWh.id, track: src.track, qty: src.track === "imei" ? 0 : q, imeis: movedImeis,
+        isVirtualVanStock: true
+      };
+      S.products.unshift(vanProd);
+      loadedItems.push({ vanProductId: vanProd.id, baseProductId: src.id, name: src.name, loadedQty: q, imeis: movedImeis });
+    }
+
+    S.seq.vanTrip = (parseNum(S.seq.vanTrip) || 0) + 1;
+    const trip = {
+      id: uid("van"), number: "VAN-" + S.seq.vanTrip, date: todayStr(),
+      repName: rep, route: val("van_route"), vanWarehouseId: vanWh.id,
+      loadedItems, collections: [], salesNumbers: [], status: "جولة ميدانية نشطة"
+    };
+    S.vanTrips.unshift(trip);
+    F.vanActiveTripId = trip.id;
+    save(); closeModal(); render();
+    toast("🚐 بدأت رحلة المندوب " + trip.number + " — يعمل التحصيل والفوترة دون إنترنت!");
+  };
+
+  window.openVanDebtCollectionModalV15 = function(tripId){
+    if (isReadOnlyV15()) return;
+    const trip = (S.vanTrips || []).find(t => t.id === tripId); if (!trip) return;
+    const debts = computeDebts(S).filter(d => d.direction === "toUs");
+    if (!debts.length) return toast("لا توجد ذمم عملاء مستحقة حالياً للتحصيل");
+    openModal("💵 سند قبض تحصيل ميداني مختوم QR — " + trip.number,
+      "<label>اختر العميل / الذمة المستحقة *</label><select id='vc_debt'>" +
+      debts.map((d, i) => "<option value='" + i + "'>" + esc(d.party) + " — " + esc(d.label) + " (المتبقي: " + money(d.rem, d.currency) + ")</option>").join("") + "</select>" +
+      "<label>المبلغ المحصّل نقداً بيد المندوب *</label><input id='vc_amt' inputmode='decimal' value='" + debts[0].rem + "'>" +
+      "<button class='btn ok block' onclick=\"confirmVanDebtCollectionV15('" + trip.id + "')\">💵 إصدار سند قبض ميداني QR</button>");
+  };
+
+  window.confirmVanDebtCollectionV15 = function(tripId){
+    const trip = (S.vanTrips || []).find(t => t.id === tripId); if (!trip) return;
+    const debts = computeDebts(S).filter(d => d.direction === "toUs");
+    const d = debts[Math.floor(num("vc_debt"))]; if (!d) return;
+    const amt = round2(num("vc_amt"));
+    const pendingSame = (S.vanTrips || []).reduce((sum, t) => sum + (t.collections || [])
+      .filter(c => !c.settledToAccount && c.debtKind === d.kind && c.debtId === d.id)
+      .reduce((s2, c) => s2 + parseNum(c.amount), 0), 0);
+    const collectible = round2(d.rem - pendingSame);
+    if (amt <= 0 || amt > collectible) return toast("المبلغ يجب أن يكون بين 0 و " + fmt(Math.max(0, collectible)) + (pendingSame > 0 ? " (منها " + fmt(pendingSame) + " محصلة بيد مندوب لم تُسوَّ بعد)" : ""));
+
+    const seal = fallbackHash([trip.number, d.party, amt, d.currency, todayStr()].join("|")).slice(2, 10).toUpperCase();
+    const rec = {
+      id: uid("vcol"), receiptNo: "VRC-" + Date.now().toString(36).slice(-5).toUpperCase(),
+      date: todayStr(), party: d.party, phone: d.phone || "", debtKind: d.kind, debtId: d.id,
+      debtLabel: d.label, amount: amt, currency: d.currency, seal, settledToAccount: false
+    };
+    trip.collections.unshift(rec);
+    save(); closeModal(); render();
+    const txt = bizHeaderText() + "\nسند قبض ميداني: " + rec.receiptNo + "\nالعميل: " + rec.party + "\nالمبلغ المستلم: " + money(rec.amount, rec.currency) + "\nالمندوب: " + trip.repName + "\nختم التحقق QR: " + rec.seal;
+    shareText(txt, "سند قبض " + rec.receiptNo);
+  };
+
+  window.settleAndCloseVanTripV15 = function(tripId){
+    if (isReadOnlyV15() || isFiscalLockedV15(todayStr())) return toast("غير مسموح في فترة مقفلة");
+    const trip = (S.vanTrips || []).find(t => t.id === tripId); if (!trip || trip.status !== "جولة ميدانية نشطة") return;
+
+    /* فحص مسبق: حساب صندوق لكل عملة محصلة قبل ترحيل أي قيد (لا تسوية جزئية) */
+    for (const col of (trip.collections || [])) {
+      if (!col.settledToAccount && !S.accounts.find(a => a.currency === col.currency)) {
+        return toast("أنشئ حساب صندوق بعملة " + curLabel(col.currency) + " أولاً لتسليم عهدة المندوب");
+      }
+    }
+    /* ١. ترحيل كافة تحصيلات المندوب النقدية إلى الصندوق الرئيسي لكل عملة */
+    for (const col of (trip.collections || [])) {
+      if (col.settledToAccount) continue;
+      const acc = S.accounts.find(a => a.currency === col.currency);
+      if (!acc) return toast("أنشئ حساب صندوق بعملة " + curLabel(col.currency) + " أولاً لتسليم عهدة المندوب");
+      const note = "تسوية تحصيل مندوب " + trip.number + " (" + col.receiptNo + ") — " + col.party;
+      addTx({ type: "income", category: "تحصيل دين", amount: col.amount, currency: col.currency, accountId: acc.id, notes: note, refType: col.debtKind, refId: col.debtId });
+      addJournal(todayStr(), note, col.currency, [
+        { account: cashAccountName(acc.id), debit: col.amount, credit: 0 },
+        { account: col.debtKind === "ticket" ? "إيراد صيانة" : "ذمم عملاء", debit: 0, credit: col.amount }
+      ]);
+      col.settledToAccount = true;
+    }
+
+    /* ٢. إعادة البضاعة غير المباعة من سيارة المندوب إلى المستودع الأصلي */
+    (trip.loadedItems || []).forEach(li => {
+      const vp = prodById(li.vanProductId);
+      const bp = prodById(li.baseProductId);
+      if (vp && bp) {
+        const remQ = prodQty(vp);
+        if (remQ > 0) {
+          if (vp.track === "imei") { bp.imeis = [...new Set([...(bp.imeis || []), ...(vp.imeis || [])])]; vp.imeis = []; }
+          else { bp.qty = parseNum(bp.qty) + remQ; vp.qty = 0; }
+        }
+        S.products = S.products.filter(x => x.id !== vp.id);
+      }
+    });
+
+    trip.status = "مقفلة ومسواة ✓";
+    trip.closedAt = todayStr();
+    save(); render();
+    toast("🏁 تمت تسوية عُهدة المندوب المالية والمخزنية للرحلة " + trip.number + " بنجاح!");
+  };
+
+  function vFieldVanSales(){
+    const trips = S.vanTrips || [];
+    let h = "<div class='view-toolbar'><h2 style='margin:0'>🚐 وضع المندوب الميداني وتحصيل الجملة أوفلاين (Van-Sales)</h2>" +
+      (!isReadOnlyV15() ? "<button class='btn sm' onclick='openNewVanTripModalV15()'>➕ فتح رحلة مندوب جديدة</button>" : "") + "</div>" +
+      "<p class='sub'>يمكّن مندوب التوزيع من أخذ عُهدة مخزنية، البيع بسعر الجملة، وإصدار سندات قبض مختومة بـ <code>QR</code> دون اتصال بالإنترنت، ثم تسوية النقد والمرتجع للمركز بضغطة زر.</p>";
+
+    if (!trips.length) return h + "<div class='card'>" + emptyBox("🚐", "لا توجد رحلات مناديب مسجلة بعد") + "</div>";
+
+    trips.forEach(tr => {
+      const colTotals = totalsByCurrency(tr.collections || [], c => c.amount, c => c.currency);
+      const active = tr.status === "جولة ميدانية نشطة";
+      h += "<div class='card'><div style='display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px'>" +
+        "<div><b>" + esc(tr.number) + " — المندوب: " + esc(tr.repName) + "</b> " +
+        "<span class='badge " + (active ? "ok" : "blue") + "'>" + esc(tr.status) + "</span>" +
+        "<div class='sub'>خط السير: " + esc(tr.route || "عام") + " • التاريخ: " + esc(tr.date) +
+        " • إجمالي التحصيل بيد المندوب: <b>" + esc(moneyLines(colTotals)) + "</b></div></div>" +
+        (active && !isReadOnlyV15() ? "<div class='row keep2' style='flex:0 0 auto'>" +
+          "<button class='btn ok sm' onclick=\"openVanDebtCollectionModalV15('" + tr.id + "')\">💵 تحصيل ذمة QR</button>" +
+          "<button class='btn sec sm' onclick=\"F.storeWh='" + esc(tr.vanWarehouseId) + "';F.cartTier='wholesale';go('store')\">🧾 بيع من السيارة</button>" +
+          "<button class='btn warn sm' onclick=\"settleAndCloseVanTripV15('" + tr.id + "')\">🏁 تسوية وإقفال العهدة</button></div>" : "") +
+        "</div>";
+      if ((tr.collections || []).length) {
+        h += "<div style='margin-top:8px;border-top:1px dashed var(--line);padding-top:8px'>" +
+          tr.collections.map(c => "<div class='sub'>• سند <code>" + esc(c.receiptNo) + "</code> — " + esc(c.party) + ": <b>" + money(c.amount, c.currency) + "</b> (ختم: " + esc(c.seal) + ")</div>").join("") + "</div>";
+      }
+      h += "</div>";
+    });
+    return h;
+  }
+
+  /* ==================== ١٤. تنبيهات v15 + حماية القطع المحجوزة + التقسيم المتدرج للقوائم (Engineering #3 & #6) ==================== */
+  const _v14CompAlerts = computeAlerts;
+  computeAlerts = function(state, today){
+    const base = _v14CompAlerts(state, today);
+    const soon14 = addDaysV15(today, 14);
+    base.boxLicensesExpiring = (state.workshopAssets || []).filter(a => a.kind === "license" && a.expiryDate && a.expiryDate <= soon14);
+    base.lowTelecomSims = (state.telecomOperators || []).filter(op => parseNum(op.balance) <= parseNum(op.lowAlert || 0));
+    return base;
+  };
+
+  const _v14AlertsView = vAlerts;
+  vAlerts = function(){
+    let h = _v14AlertsView();
+    const a = computeAlerts(S, todayStr());
+    if ((a.boxLicensesExpiring && a.boxLicensesExpiring.length) || (a.lowTelecomSims && a.lowTelecomSims.length)) {
+      h += "<h3>🔐 اشتراكات بوكسات الورشة وأرصدة شرائح الشحن</h3><div class='card'>" +
+        (a.boxLicensesExpiring || []).map(x => "<div class='item'><div class='grow'><b>🔐 " + esc(x.name) + "</b><div class='sub'>انتهاء الاشتراك: " + esc(x.expiryDate) + "</div></div><button class='btn sm' onclick=\"go('workshop_assets')\">تجديد</button></div>").join("") +
+        (a.lowTelecomSims || []).map(op => "<div class='item'><div class='grow'><b>📶 شريحة " + esc(op.name) + "</b><div class='sub'>الرصيد المتبقي: " + money(op.balance, op.currency) + "</div></div><button class='btn ok sm' onclick=\"go('telecom_desk')\">تغذية</button></div>").join("") +
+        "</div>";
+    }
+    return h;
+  };
+
+  /* حماية قطع الغيار المحجوزة لحجوزات الصيانة السريعة ٣٠ دقيقة من البيع بالخطأ في الكاشير */
+  const _v14AddToCart = addToCart;
+  addToCart = function(kind, pid, imei){
+    const p = prodById(pid);
+    if (p && (p.isSparePart || p.category === "قطع غيار")) {
+      const held = (S.repairBookings || []).filter(b => b.status === "مؤكد" && b.reservedPartId === pid && b.date >= todayStr()).length;
+      if (held > 0) {
+        const inCart = (cartOf(kind).find(i => i.productId === pid) || {}).qty || 0;
+        if (inCart + 1 > prodQty(p) - held) {
+          return toast("🛑 هذه القطعة محجوزة لموعد صيانة سريعة مؤكد اليوم (" + held + " محجوزة) — راجع تقويم الورشة أولاً!");
+        }
+      }
+    }
+    return _v14AddToCart(kind, pid, imei);
+  };
+
+  /* ==================== ١٥. ربط كافة شاشات وأدوات v15.0.0 في التنقل والواجهات ==================== */
+  const _v14More = vMore;
+  vMore = function(){
+    let base = _v14More().replace(/v14\.0\.0/g, "v" + V15_VERSION);
+    const v15Tiles = [
+      ["📲","كاونتر الرصيد والشحن","محافظ اتصالات وكروت وعمولة","c-emerald",(S.telecomOperators || []).length,"go('telecom_desk')"],
+      ["🔩","تفكيك أجهزة لقطع خلع","توزيع التكلفة محاسبياً ١٠٠٪","c-amber",(S.deviceHarvests || []).length,"go('device_harvest')"],
+      ["🏭","صيانة خارجية بالباطن","ورش شريكة وبوابة فحص QC","c-purple",(S.outsourcedRepairs || []).filter(o => !o.qcPassed).length,"go('outsourced_repairs')"],
+      ["📡","رادار تقادم أسعار IMEI","رصد الراكد وتآكل السعر","c-rose",0,"go('imei_aging')"],
+      ["🔬","عُهدة الورشة والبوكسات","معدات الفنيين وتراخيص السوفت","c-cyan",(S.workshopAssets || []).length,"go('workshop_assets')"],
+      ["🚐","وضع المندوب الميداني","توزيع وتحصيل جملة أوفلاين","c-emerald",(S.vanTrips || []).filter(t => t.status === "جولة ميدانية نشطة").length,"go('van_sales')"],
+      ["🩺","المدقق المحاسبي الذاتي","فحص توازن القيود وIndexedDB","c-purple",0,"go('integrity_audit')"],
+      ["🏷️","طباعة USB وملصقات TSPL","WebUSB + Bluetooth مباشر","c-amber",0,"openPrinterSettings()"]
+    ];
+    const sec = "<h3>💎 منظومات وبنية الإصدار الخامس عشر (v" + V15_VERSION + ")</h3>" +
+      "<div class='app-icon-grid cols-" + ((S.settings && S.settings.gridCols) || "auto") + "'>" +
+      v15Tiles.map(t =>
+        "<button type='button' class='icon-tile' onclick=\"" + t[5] + "\">" +
+        (t[4] > 0 ? "<span class='tile-cnt'>" + t[4] + "</span>" : "") +
+        "<span class='tile-ic " + t[3] + "'>" + t[0] + "</span>" +
+        "<span class='tile-lbl'>" + t[1] + "</span>" +
+        "<span class='tile-sub'>" + t[2] + "</span></button>"
+      ).join("") + "</div>";
+    const anchor = base.indexOf("<h3>");
+    return anchor >= 0 ? base.slice(0, anchor) + sec + base.slice(anchor) : base + sec;
+  };
+
+  const _v14Home = vHome;
+  vHome = function(){
+    let h = _v14Home();
+    const extraHome =
+      "<button onclick=\"go('telecom_desk')\">📲 كاونتر الرصيد والشحن</button>" +
+      "<button onclick=\"go('imei_aging')\">📡 رادار تقادم IMEI</button>" +
+      "<button onclick=\"go('integrity_audit')\">🩺 المدقق المحاسبي</button>";
+    h = h.replace(
+      "<button onclick=\"go('workshop_cal')\">📅 تقويم الورشة و٣٠د</button>",
+      "<button onclick=\"go('workshop_cal')\">📅 تقويم الورشة و٣٠د</button>" + extraHome
+    );
+    return h;
+  };
+
+  const _v14Render = render;
+  render = function(){
+    const v15Views = {
+      telecom_desk: vTelecomDesk,
+      device_harvest: vDeviceHarvest,
+      outsourced_repairs: vOutsourcedRepairs,
+      imei_aging: vImeiAgingRadar,
+      workshop_assets: vWorkshopAssets,
+      van_sales: vFieldVanSales,
+      integrity_audit: vIntegrityAudit
+    };
+
+    if (v15Views[view] && (currentUser || isGuest)) {
+      const tv = view; view = "home"; _v14Render(); view = tv;
+      renderNav(); updateBackBtn();
+      $("view").innerHTML = v15Views[view]();
+    } else {
+      _v14Render();
+    }
+
+    const vEl = $("view");
+    if (!vEl) return;
+
+    /* تحديث رقم الإصدار في شاشة الدخول وإضافة زر فتح القفل السريع بالبصمة عند القفل */
+    if (view === "auth") {
+      vEl.innerHTML = vEl.innerHTML.replace(/v12\.0\.0|v13\.0\.0|v14\.0\.0/g, "v" + V15_VERSION);
+      if (lockedUsername && !$("v15BioLockBtn")) {
+        const loginBtn = vEl.querySelector("button[onclick*='loginUser']");
+        if (loginBtn) {
+          const b = document.createElement("button");
+          b.id = "v15BioLockBtn";
+          b.className = "btn ok block";
+          b.style.marginTop = "8px";
+          b.innerHTML = "🫆 فتح القفل فوراً بالبصمة / الوجه (" + esc(lockedUsername) + ")";
+          b.onclick = () => { if (typeof window.loginWithBiometric === "function") window.loginWithBiometric(lockedUsername); };
+          loginBtn.parentNode.insertBefore(b, loginBtn.nextSibling);
+        }
+      }
+    }
+
+    /* حقن زر العقد القانوني وسندات الأمر في بطاقات خطط التقسيط */
+    if (view === "installments") {
+      (S.installments || []).forEach(pl => {
+        const invBtn = vEl.querySelector(`button[onclick*="showInvoice('${pl.saleId}')"]`);
+        if (invBtn && !invBtn.parentNode.querySelector(".v15-legal-btn")) {
+          const b = document.createElement("button");
+          b.className = "btn sm v15-legal-btn";
+          b.innerHTML = "📜 العقد وسندات الأمر";
+          b.onclick = () => openLegalInstallmentContractModalV15(pl.id);
+          invBtn.parentNode.insertBefore(b, invBtn);
+        }
+      });
+    }
+
+    /* حقن أزرار الورشة المتقدمة (التفكيك + الصيانة بالباطن + البوكسات) في شاشة الصيانة */
+    if (view === "maintenance" && $("v13MaintBar") && !$("v15OutMaintBtn")) {
+      const bOut = document.createElement("button");
+      bOut.id = "v15OutMaintBtn";
+      bOut.className = "btn sec sm";
+      bOut.innerHTML = "🏭 صيانة بالباطن";
+      bOut.onclick = () => go("outsourced_repairs");
+      $("v13MaintBar").appendChild(bOut);
+
+      const bHrv = document.createElement("button");
+      bHrv.className = "btn sec sm";
+      bHrv.innerHTML = "🔩 تفكيك خلع";
+      bHrv.onclick = () => go("device_harvest");
+      $("v13MaintBar").appendChild(bHrv);
+    }
+
+    /* العرض الافتراضي المتدرج (Virtual Pagination Bar) للقوائم الضخمة لتحقيق سلاسة فورية */
+    if ((view === "store" || view === "pos" || view === "inventory") && !$("v15VirtualPager")) {
+      const grid = vEl.querySelector(".entity-grid");
+      if (grid && grid.children.length > (F.v15ListLimit || 60)) {
+        const totalNodes = grid.children.length;
+        const lim = F.v15ListLimit || 60;
+        Array.from(grid.children).slice(lim).forEach(ch => { ch.style.display = "none"; });
+        const pager = document.createElement("div");
+        pager.id = "v15VirtualPager";
+        pager.className = "v15-pager-bar";
+        pager.innerHTML = "<span>⚡ العرض المتدرج السريع: معروض <b>" + lim + "</b> من أصل <b>" + totalNodes + "</b> صنف</span>" +
+          "<div class='row keep2' style='flex:0 0 auto'><button class='btn sm' onclick='F.v15ListLimit=(F.v15ListLimit||60)+60;render()'>➕ عرض 60 إضافية</button>" +
+          "<button class='btn sec sm' onclick='F.v15ListLimit=99999;render()'>عرض الكل</button></div>";
+        grid.parentNode.insertBefore(pager, grid.nextSibling);
+      }
+    }
+  };
+
+  /* ربط زر البصمة في نافذة تجاوز سقف الخصم تلقائياً عند فتحها */
+  const _v14OpenModal = openModal;
+  openModal = function(title, html){
+    _v14OpenModal(title, html);
+    if (String(title || "").indexOf("تجاوز سقف الخصم") >= 0 && $("mgr_ovr_pin") && !$("v15BioDiscBtn")) {
+      const b = document.createElement("button");
+      b.id = "v15BioDiscBtn";
+      b.className = "btn block";
+      b.style.marginTop = "8px";
+      b.innerHTML = "🫆 اعتماد المدير فوراً بالبصمة / الوجه";
+      b.onclick = () => approveDiscountWithBiometricV15(view === "store" ? "store" : "pos");
+      $("modalBox").appendChild(b);
+    }
+  };
+
+  /* التقاط حدث المزامنة التفاضلية delta_update في البث الحي SSE */
+  const _v14ConnectSse = window.connectSecureLiveSyncV13;
+  if (typeof _v14ConnectSse === "function") {
+    window.connectSecureLiveSyncV13 = async function(){
+      await _v14ConnectSse();
+      rememberDeltaBaselineV15(S);
+    };
+  }
+
+  window.ATM_V15_FEATURES = {
+    version: V15_VERSION,
+    vTelecomDesk, vDeviceHarvest, vOutsourcedRepairs,
+    vImeiAgingRadar, vWorkshopAssets, vFieldVanSales, vIntegrityAudit,
+    runAccountingAndImeiAuditV15, evaluateGuarantorRiskV15,
+    buildTsplBarcodeLabelBytesV15, pushDeltaSyncNowV15, pullDeltaSyncNowV15,
+    computeDeltaOpsV15, applyIncomingDeltaBatchV15, snapshotHashIndexV15, buildImeiAgingListV15,
+    openLegalInstallmentContractModalV15, verifyOwnerBiometricQuickV15
+  };
+  if (window.ATM_APP) window.ATM_APP.version = V15_VERSION;
   render();
 })();
 </script>
