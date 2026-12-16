@@ -1,0 +1,19 @@
+{
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.21.0",
+    "pg": "^8.13.0"
+  },
+  "description": "منصة أبوتميم لإدارة المتاجر وصيانة الهواتف ERP v13.0.0 — الإصدار المؤسسي المتكامل مع تشخيص الأعطال بالصورة ودفع التاجر وتطبيق العميل ومصفوفة قطع الغيار",
+  "engines": {
+    "node": ">=18"
+  },
+  "main": "backend/api_server.js",
+  "name": "store-repair-erp-platform",
+  "private": true,
+  "scripts": {
+    "start": "node backend/api_server.js",
+    "check": "node --check backend/api_server.js && node --check api/index.js"
+  },
+  "version": "13.0.0"
+}
